@@ -2,6 +2,8 @@
 
 状态：`gaia2-reference-repair-simple-v1-candidate` 已对应到来源版本，尚未激活。活动清单为 `data/tau2/benchmarks/gaia2.json`，修订 `gaia2-release-v3-reference-status`，其 `conditions.reference_data` 保存候选对应关系。本轮只更新版本说明，没有覆盖活动任务文件或伪造封存状态。
 
+历史 DeepSeek 审查结果已单独归档到[参考答案审查数据](validation-history/gaia2-reference-review/README.md)：包含 1200 份参考答案审查、800 份题意审查及原始汇总，压缩后约 14.5 MB。模型输出均标为证据不完整，不能将这些审查记录视为参考答案正确性认证。
+
 ## 1. 活动来源与候选产物
 
 活动主任务 1000 道，另有 200 个变体；修复产物分别为：
