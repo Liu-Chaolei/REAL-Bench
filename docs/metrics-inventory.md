@@ -127,4 +127,4 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 本次验证使用离线小用例和 mock，不向评测运行中添加验收流程，不重新生成或封存数据，不调用真实模型。
 
 
-状态交互 v2 已接入同次诊断报告，需在 measures 中显式选择 `state_interaction`。语义解释使用该角色的模型配置和共享请求预算；不再隐式创建另一配置评分。发言有用性不再作为当前统一配置的评测项；历史 interaction 结果仍可读取。实现说明见 [状态交互实施记录](state-interaction-implementation-plan.md)。
+状态交互 v2 已接入同次诊断报告，需在 measures 中显式选择 `state_interaction`。语义解释使用该角色的模型配置；在线与离线 State 评分均不设裁判请求数量上限，保留实际请求计数，不消耗其他诊断的共享请求预算。发言有用性不再作为当前统一配置的评测项；历史 interaction 结果仍可读取。实现说明见 [状态交互实施记录](state-interaction-implementation-plan.md)。

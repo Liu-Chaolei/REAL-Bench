@@ -1,6 +1,7 @@
 """Playback authorization races, with deterministic futures and no API calls."""
 
 from concurrent.futures import Future
+from threading import Event
 
 import pytest
 
@@ -13,7 +14,10 @@ from tau2.data_model.message import (
     UserMessage,
 )
 from tau2.data_model.voice import SynthesisConfig, VoiceSettings
-from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
+from tau2.user.user_simulator_streaming import (
+    UserAudioStreamingState,
+    VoiceStreamingUserSimulator,
+)
 
 
 class ControlledExecutor:
@@ -39,7 +43,9 @@ class ControlledExecutor:
         elif isinstance(message, TurnTakingAction):
             future.set_result(message)
         else:
-            snapshot = args[-1]
+            snapshot = next(
+                arg for arg in args if isinstance(arg, UserAudioStreamingState)
+            )
             snapshot.user_utterance_count += int(message.has_audio_content())
             snapshot._llm_generation_seconds = 0.1
             snapshot._tts_synthesis_seconds = (
@@ -126,26 +132,112 @@ def start(user, state, origin="normal", action="generate_message"):
     )[0]
 
 
-@pytest.mark.parametrize("silent_ticks", [26, 65, 149, 150, 200])
-def test_silence_checkins_wait_for_cooldown(caller, monkeypatch, silent_ticks):
-    """A silent agent gets at least 30 seconds after the caller finishes."""
+@pytest.mark.parametrize("renderer", ["standard", "saasr"])
+@pytest.mark.parametrize("wording", ["fixed", "dynamic", "fallback"])
+def test_scripted_commit_records_complete_request(caller, renderer, wording):
+    from types import SimpleNamespace
+
+    user, state, executor = caller
+    source = "Create the meeting. Use Friday at 15:00 and the contact address."
+    rewritten = (
+        "Thanks for the contact. Create the meeting on Friday at 15:00 at that address."
+    )
+    expected = rewritten if wording == "dynamic" else source
+    if renderer == "saasr":
+        user.saasr_session = SimpleNamespace(
+            close=lambda: None, cancelled=Event(), commit=lambda message: 0
+        )
+    user.scenario_stage_ids = {"series_s2_user"}
+    user.queue_scenario_input("series_s2_user", source)
+    before = list(state.system_messages)
+    start(user, state)
+    message = utterance(
+        expected.split(". ")[0] + "." if renderer == "saasr" else expected
+    )
+    message.raw_data = {"scenario_input_id": "series_s2_user"}
+    if renderer == "saasr":
+        message.raw_data["saasr_foreground"] = {
+            "speech_samples": 3200,
+            "transport_gain": 1.0,
+            "utterance": 0,
+        }
+    if wording != "fixed":
+        message.raw_data["dynamic_followup"] = {
+            "generated_utterance": expected,
+            "accepted": wording == "dynamic",
+            "fallback": wording == "fallback",
+        }
+    executor.finish(message)
+
+    # Preparation has completed, but the live caller still has its old context.
+    assert user._released_scenario_facts == []
+    assert state.system_messages == before
+    assert start(user, state).contains_speech
+    assert user._released_scenario_facts == [expected]
+    assert user._scenario_inputs == []
+    prompts = state.system_messages[len(before) :]
+    assert len(prompts) == 2
+    assert f"Your CURRENT request is: {expected}" in prompts[0].content
+    assert (
+        prompts[1].content == "Additional user information now available: " + expected
+    )
+
+
+@pytest.mark.parametrize("outcome", ["cancelled", "failed", "no_audio"])
+def test_uncommitted_saasr_request_keeps_live_stage_context(caller, outcome):
+    from types import SimpleNamespace
+
+    user, state, executor = caller
+    user.saasr_session = SimpleNamespace(close=lambda: None, cancelled=Event())
+    source = "Create the meeting. Use Friday at 15:00 and the contact address."
+    user.scenario_stage_ids = {"series_s2_user"}
+    user.queue_scenario_input("series_s2_user", source)
+    before = list(state.system_messages)
+    start(user, state)
+    if outcome == "failed":
+        executor.finish(error=RuntimeError("TTS unavailable"))
+        with pytest.raises(RuntimeError, match="TTS unavailable"):
+            start(user, state)
+    else:
+        message = (
+            UserMessage(role="user", content=source, cost=0)
+            if outcome == "no_audio"
+            else utterance(source.split(". ")[0] + ".")
+        )
+        message.raw_data = {"scenario_input_id": "series_s2_user"}
+        executor.finish(message)
+        if outcome == "cancelled":
+            user._discard_task(user._generation_task, state, "simulation_ended")
+        assert not start(user, state).contains_speech
+    assert user._released_scenario_facts == []
+    assert state.system_messages == before
+    assert user._scenario_inputs == [("series_s2_user", source)]
+
+
+@pytest.mark.parametrize("realtime", [False, True])
+@pytest.mark.parametrize("silent_ticks", [26, 150, 6000, 12000])
+def test_silence_never_triggers_another_user_turn(
+    caller, monkeypatch, realtime, silent_ticks
+):
+    """After the request, elapsed silence cannot create another model call."""
     user, state, _ = caller
     monkeypatch.setattr(
         user,
         "_compute_turn_taking_action",
         VoiceStreamingUserSimulator._compute_turn_taking_action.__get__(user),
     )
-    user.silence_checkin_threshold = 150
+    user.realtime_generation = realtime
     state.user_utterance_count = 1
-    state.tick_count = 1000
+    state.tick_count = silent_ticks
     state.time_since_last_talk = silent_ticks
-    state.time_since_last_other_talk = 1000
+    state.time_since_last_other_talk = silent_ticks
     action = user._next_turn_taking_action(state)
-    assert action.action == ("wait" if silent_ticks < 150 else "generate_message")
+    assert action.action == "wait"
 
 
 @pytest.mark.parametrize("speech", [False, True])
-def test_fresh_agent_input_bypasses_silence_cooldown(caller, monkeypatch, speech):
+@pytest.mark.parametrize("realtime", [False, True])
+def test_fresh_agent_input_allows_a_user_reply(caller, monkeypatch, speech, realtime):
     """Questions and approvals retain the ordinary response delay."""
     user, state, _ = caller
     monkeypatch.setattr(
@@ -153,7 +245,7 @@ def test_fresh_agent_input_bypasses_silence_cooldown(caller, monkeypatch, speech
         "_compute_turn_taking_action",
         VoiceStreamingUserSimulator._compute_turn_taking_action.__get__(user),
     )
-    user.silence_checkin_threshold = 150
+    user.realtime_generation = realtime
     state.user_utterance_count = 1
     state.tick_count = 1000
     state.time_since_last_talk = 26
@@ -162,17 +254,33 @@ def test_fresh_agent_input_bypasses_silence_cooldown(caller, monkeypatch, speech
     assert user._next_turn_taking_action(state).action == "generate_message"
 
 
-def test_initial_request_and_disabled_cooldown_keep_original_timing(caller):
+@pytest.mark.parametrize(
+    "trigger", ["initial", "scripted", "tool_reply", "tool_result"]
+)
+@pytest.mark.parametrize("realtime", [False, True])
+def test_expected_user_input_keeps_normal_response_timing(
+    caller, monkeypatch, trigger, realtime
+):
+    """Removing unsolicited turns must not block released requests or tool replies."""
     user, state, _ = caller
-    user.silence_checkin_threshold = 150
+    monkeypatch.setattr(
+        user,
+        "_compute_turn_taking_action",
+        VoiceStreamingUserSimulator._compute_turn_taking_action.__get__(user),
+    )
+    user.realtime_generation = realtime
     state.tick_count = 26
     state.time_since_last_talk = state.time_since_last_other_talk = 26
-    decide = VoiceStreamingUserSimulator._compute_turn_taking_action
-    assert decide(user, state).action == "generate_message"
-    state.user_utterance_count = 1
-    assert decide(user, state).action == "wait"
-    user.silence_checkin_threshold = 0
-    assert decide(user, state).action == "generate_message"
+    state.user_utterance_count = int(trigger != "initial")
+    if trigger == "scripted":
+        user._scenario_inputs = [("series_s1_user", "Read the contact record.")]
+    elif trigger == "tool_reply":
+        user._needs_tool_reply = True
+    elif trigger == "tool_result":
+        state.input_turn_taking_buffer = [
+            ToolMessage(role="tool", id="result", content="Done", requestor="user")
+        ]
+    assert user._next_turn_taking_action(state).action == "generate_message"
 
 
 @pytest.mark.parametrize(
@@ -525,6 +633,8 @@ def test_final_simulation_includes_unplayed_cost_and_diagnostics(additional, exp
         ),
         agent_state=None,
         user_state=None,
+        environment=SimpleNamespace(),
+        watchdog=None,
         pending_agent_tool_results=[],
         pending_user_tool_results=[],
         _run_start_perf=perf_counter(),

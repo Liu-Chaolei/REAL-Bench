@@ -150,7 +150,7 @@ DEFAULT_TEXT_STREAMING_CONFIG = {
 # =============================================================================
 # VOICE USER SIMULATOR (fixed versioning + overridable model)
 # =============================================================================
-VOICE_USER_SIMULATOR_VERSION = "v1.6"  # fixed, bump on changes
+VOICE_USER_SIMULATOR_VERSION = "v1.8"  # fixed, bump on changes
 DEFAULT_USER_CANDIDATE_RETRIES = 2
 DEFAULT_ASR_RECHECK_BUFFER_SECONDS = 60.0
 DEFAULT_ASR_RECHECK_MAX_SECONDS = 20.0
@@ -312,8 +312,6 @@ DEFAULT_QWEN_AGENT_ASR_MODEL = "nova-3"
 DEFAULT_QWEN_AGENT_MAX_BUFFER_SECONDS = 30.0
 DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE = 10000
 DEFAULT_USER_SILENCE_CHECKIN_SECONDS = 0.0
-# Compatibility name for historical Qwen configuration loaders.
-DEFAULT_QWEN_AGENT_USER_SILENCE_CHECKIN_SECONDS = DEFAULT_USER_SILENCE_CHECKIN_SECONDS
 
 # =============================================================================
 # PROVIDER REGISTRY (derived from above)

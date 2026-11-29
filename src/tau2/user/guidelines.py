@@ -12,7 +12,7 @@ from tau2.data_model.language import RuntimePersona
 from tau2.data_model.persona import PersonaConfig
 
 # Bump on any change to scaffold, directive or reminder wording.
-GUIDELINE_TEMPLATE_VERSION = "language-guidelines-v4"
+GUIDELINE_TEMPLATE_VERSION = "language-guidelines-v5"
 
 CallMode = Literal["text", "voice"]
 
@@ -86,12 +86,8 @@ ${spellout_section}
 - Vary your speech patterns - sometimes brief, sometimes more verbose
 
 ## Handling Agent Silence
-If it is the agent's turn to respond and the agent doesn't say anything for an extended period:
-- Check in with the agent to see if they're still there or if there are any updates on your previous questions
-- Examples: ${silence_checkins}
-- Do NOT volunteer new information during these check-ins - only inquire about the current status
-- If the agent continues to not respond after 2 check-ins, show signs of frustration and end the call
-- Examples of frustrated endings: ${frustrated_endings}
+Wait silently while the agent works. Do not ask whether it is still there or request progress merely because time has passed.
+Respond when the agent provides new speech or information, asks a question, or confirms a result.
 
 ## Information Disclosure
 - **Only share information that is explicitly provided in the scenario instructions.**
@@ -158,12 +154,8 @@ ${spellout_section}
 - Vary your speech patterns - sometimes brief, sometimes more verbose
 
 ## Handling Agent Silence
-If it is the agent's turn to respond and the agent doesn't say anything for an extended period:
-- Check in with the agent to see if they're still there or if there are any updates on your previous questions
-- Examples: ${silence_checkins}
-- Do NOT volunteer new information during these check-ins - only inquire about the current status
-- If the agent continues to not respond after 2 check-ins, show signs of frustration and end the call
-- Examples of frustrated endings: ${frustrated_endings}
+Wait silently while the agent works. Do not ask whether it is still there or request progress merely because time has passed.
+Respond when the agent provides new speech or information, asks a question, or confirms a result.
 
 ## Tool Usage in Voice Calls
 - When the agent asks you to perform an action, acknowledge verbally first: ${tool_acknowledgment}

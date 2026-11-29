@@ -3,24 +3,193 @@
 import time
 from threading import Event
 
+import pytest
+
+from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
+from tau2.data_model.dynamic_followup import (
+    DynamicFollowupCandidate,
+    DynamicFollowupConfig,
+    DynamicFollowupContext,
+    DynamicFollowupVerification,
+)
+from tau2.data_model.message import AssistantMessage
+from tau2.data_model.voice import SynthesisConfig, VoiceSettings
+from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
 from tau2.voice.saasr import SaasrSession, SaasrStream
+from tau2.voice.saasr_worker import SaasrWorkerError
 
 
 class FakeSaasrSession:
     def __init__(self):
         self.calls = []
         self.block_after_first = Event()
+        self.cancelled = Event()
 
     def synthesize(self, text):
         self.calls.append(text)
         if len(self.calls) > 1:
             self.block_after_first.wait(1)
         time.sleep(0.02)
-        return text.encode(), {
+        return b"\x01\x00" * 160, {
             "utterance": len(self.calls) - 1,
-            "speech_samples": len(text),
+            "speech_samples": 160,
             "transport_gain": 1.0,
         }
+
+    synthesize_stream = SaasrSession.synthesize_stream
+
+    def commit(self, message):
+        return 0
+
+    def close(self):
+        self.block_after_first.set()
+
+
+@pytest.fixture
+def stage_caller(monkeypatch):
+    monkeypatch.setattr(
+        "tau2.voice.synthesis.audio_effects.speech_generator.OutOfTurnSpeechGenerator.generate_all",
+        lambda *a, **kw: None,
+    )
+    user = VoiceStreamingUserSimulator(
+        tools=None,
+        instructions="Find the contact, then arrange the meeting.",
+        llm="unused",
+        voice_settings=VoiceSettings(
+            transcription_config=None, synthesis_config=SynthesisConfig()
+        ),
+        realtime_generation=False,
+        use_llm_backchannel=False,
+    )
+    user.scenario_stage_ids = {"series_s2_user"}
+    session = FakeSaasrSession()
+
+    def synthesize(message, state, **kwargs):
+        return message.model_copy(
+            update={
+                "is_audio": True,
+                "audio_content": audio_bytes_to_string(b"\x01\x00" * 160),
+                "audio_format": AudioFormat(
+                    encoding=AudioEncoding.PCM_S16LE, sample_rate=16000
+                ),
+            }
+        )
+
+    monkeypatch.setattr(user, "synthesize_voice", synthesize)
+    monkeypatch.setattr(
+        "tau2.user.user_simulator_streaming.generate",
+        lambda **kw: pytest.fail("Scripted requests must not call the user LLM"),
+    )
+    state = user.get_init_state()
+    try:
+        yield user, state, session
+    finally:
+        session.close()
+        user.stop(state=state)
+
+
+@pytest.mark.parametrize("renderer", ["standard", "saasr"])
+@pytest.mark.parametrize("wording", ["fixed", "dynamic", "fallback"])
+def test_stage_context_contains_whole_request_after_audio_is_ready(
+    stage_caller, monkeypatch, renderer, wording
+):
+    user, state, session = stage_caller
+    source = "Create the meeting. Use Friday at 15:00 and the contact address."
+    rewritten = (
+        "Thanks for the contact. Create the meeting on Friday at 15:00 at that address."
+    )
+    expected = rewritten if wording == "dynamic" else source
+    if renderer == "saasr":
+        user.saasr_session = session
+    if wording != "fixed":
+        user.dynamic_followup_config = DynamicFollowupConfig(enabled=True)
+        user.scenario_dynamic_stage_ids = {"series_s2_user": 2}
+        reply = AssistantMessage(
+            role="assistant", content="unused", cost=0, generation_time_seconds=0
+        )
+        monkeypatch.setattr(
+            "tau2.user.user_simulator_streaming.classify_status_affect",
+            lambda **kw: (
+                DynamicFollowupContext(status="completed", affect="neutral"),
+                reply,
+            ),
+        )
+
+        def followup(**kwargs):
+            if wording == "fallback":
+                raise ValueError("Use the existing source-request fallback")
+            return (
+                DynamicFollowupCandidate(utterance=rewritten),
+                reply,
+                DynamicFollowupVerification(valid=True),
+                reply,
+            )
+
+        monkeypatch.setattr(
+            "tau2.user.user_simulator_streaming.generate_dynamic_followup", followup
+        )
+    user.queue_scenario_input("series_s2_user", source)
+    before = len(state.system_messages)
+
+    message, _ = user._generate_full_duplex_voice_message(None, state)
+
+    assert message.has_audio_content()
+    assert user._released_scenario_facts == [expected]
+    reminders = state.system_messages[before:]
+    assert len(reminders) == 1
+    assert f"Your CURRENT request is: {expected}" in reminders[0].content
+    if renderer == "saasr":
+        assert message.content == expected.split(". ")[0] + "."
+        assert not user._saasr_stream.completed.is_set()
+        user._saasr_stream.session.block_after_first.set()
+        assert user._saasr_stream.completed.wait(timeout=2)
+        assert user._poll_saasr_segment(state) == (True, False)
+        assert user._released_scenario_facts == [expected]
+        assert len(state.system_messages) == before + 1
+
+
+@pytest.mark.parametrize("outcome", ["cancelled", "failed"])
+def test_missing_first_audio_does_not_release_stage_context(
+    stage_caller, monkeypatch, outcome
+):
+    user, state, session = stage_caller
+    user.saasr_session = session
+    user.queue_scenario_input(
+        "series_s2_user", "Create the meeting. Use the contact address."
+    )
+    before = list(state.system_messages)
+    if outcome == "cancelled":
+        monkeypatch.setattr(user, "_wait_for_saasr_first_audio", lambda stream: None)
+        message, _ = user._generate_full_duplex_voice_message(None, state)
+        assert not message.has_audio_content()
+    else:
+
+        def fail(text):
+            raise RuntimeError("TTS unavailable")
+
+        monkeypatch.setattr(session, "synthesize", fail)
+        with pytest.raises(SaasrWorkerError):
+            user._generate_full_duplex_voice_message(None, state)
+    assert user._released_scenario_facts == []
+    assert state.system_messages == before
+
+
+@pytest.mark.parametrize("renderer", ["standard", "saasr"])
+def test_normal_reply_does_not_change_stage_context(
+    stage_caller, monkeypatch, renderer
+):
+    user, state, session = stage_caller
+    if renderer == "saasr":
+        user.saasr_session = session
+    monkeypatch.setattr(
+        "tau2.user.user_simulator_streaming.generate",
+        lambda **kw: AssistantMessage(role="assistant", content="Yes, please.", cost=0),
+    )
+    before = list(state.system_messages)
+    message, _ = user._generate_full_duplex_voice_message(None, state)
+    assert message.has_audio_content()
+    assert user._released_scenario_facts == []
+    assert state.system_messages == before
 
 
 def test_saasr_stream_releases_first_segment_before_completion():

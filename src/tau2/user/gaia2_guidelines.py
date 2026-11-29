@@ -4,7 +4,7 @@ from tau2.data_model.language import CallMode, RuntimePersona
 from tau2.data_model.persona import PersonaConfig
 from tau2.user.guidelines import default_persona, language_directive
 
-GAIA2_USER_GUIDELINES_VERSION = "gaia2-neutral-user-v3-asr-aware"
+GAIA2_USER_GUIDELINES_VERSION = "gaia2-neutral-user-v4-input-driven"
 
 GAIA2_ROLE_REMINDER = (
     "REMINDER: You are the human user who gave the AI agent the current task. "
@@ -32,8 +32,8 @@ _VOICE_GUIDELINES = """## Voice interaction
 - You are communicating through speech. Generate one natural spoken utterance at a time.
 - Respond to what you actually hear. If something is unclear, ask for repetition or clarification.
 - Use natural spoken language, including occasional pauses or restarts where appropriate.
-- During extended silence, you may check whether the agent is still there or ask about progress on the current request, without adding new requirements.
-- If the agent continues not to respond after two check-ins, end the interaction.
+- Wait silently while the agent works. Do not ask whether it is still there or request progress merely because time has passed.
+- Respond when the agent provides new speech or information, asks a question, or confirms a result. A progress announcement alone does not require another status question.
 """
 
 _VOICE_TRANSCRIPT_GUIDELINES = """## Interpreting the agent's speech transcript

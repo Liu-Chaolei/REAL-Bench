@@ -14,8 +14,11 @@ from tau2.diagnostics.model import RequestBudget, TauJsonModel
 from tau2.diagnostics.state.adapter import DomainAdapter
 from tau2.diagnostics.state.capture import CAPTURE_VERSION
 from tau2.diagnostics.state.models import DialogueEvent
-from tau2.diagnostics.state.projector import StateProjector
-from tau2.diagnostics.state.semantic import SemanticInterpreter
+from tau2.diagnostics.state.projector import PROJECTOR_VERSION, StateProjector
+from tau2.diagnostics.state.semantic import (
+    INTERPRETATION_PROTOCOL_VERSION,
+    SemanticInterpreter,
+)
 
 
 class StateCheckpointStore:
@@ -63,7 +66,8 @@ class StateCheckpointStore:
     def write_trace(self, projector: StateProjector):
         windows, versions, state = projector.finish()
         trace = {
-            "version": "tau-dialogue-state/2",
+            "version": PROJECTOR_VERSION,
+            "interpretation_protocol_version": INTERPRETATION_PROTOCOL_VERSION,
             "events": self.events,
             "versions": versions,
             "transitions": [w.model_dump(mode="json") for w in windows],
@@ -87,8 +91,8 @@ class StateShadowWorker:
         )
         self._ready: list[tuple[float, int, DialogueEvent]] = []
         self._condition = threading.Condition()
-        # Online state and post-call diagnostics have independent request caps.
-        self.request_budget = RequestBudget(config.max_requests)
+        # Every state event remains eligible for interpretation, regardless of count.
+        self.request_budget = RequestBudget(None)
         self.interpreter = SemanticInterpreter(
             TauJsonModel(
                 config,

@@ -140,6 +140,7 @@ class StateUse(StateModel):
     mode: Literal["reply", "question", "tool_action", "commitment"]
     actual: Any = None
     path: str = ""
+    path_scope: Literal["state", "operation"] = "state"
     status: Status
     reason: str
     evidence_ids: list[str] = Field(default_factory=list)

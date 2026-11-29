@@ -79,6 +79,7 @@ def evaluate_evidence(
     )
     output = directory.parent / "evaluations" / profile
     budget = budget or RequestBudget(config.max_requests)
+    state_requests = RequestBudget(None)
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     from tau2.domains.gaia2.interaction_variants import metric_enabled
@@ -141,6 +142,10 @@ def evaluate_evidence(
                 result = evaluate_interaction(evidence, config, output, budget)
             elif measure == "state_interaction":
                 from tau2.diagnostics.state.capture import CAPTURE_VERSION
+                from tau2.diagnostics.state.projector import PROJECTOR_VERSION
+                from tau2.diagnostics.state.semantic import (
+                    INTERPRETATION_PROTOCOL_VERSION,
+                )
 
                 sidecar = directory.parent / "state_sidecar"
                 sidecar_status = sidecar / "status.json"
@@ -153,7 +158,14 @@ def evaluate_evidence(
                         and (sidecar / "state_trace.json").is_file()
                     ):
                         result = json.loads(sidecar_result.read_text())
-                        result["source"] = "online_full_sidecar"
+                        if (
+                            result.get("projector_version") == PROJECTOR_VERSION
+                            and result.get("interpretation_protocol_version")
+                            == INTERPRETATION_PROTOCOL_VERSION
+                        ):
+                            result["source"] = "online_full_sidecar"
+                        else:
+                            sidecar_result = None
                     else:
                         sidecar_result = None
                 if sidecar_result is None or not sidecar_result.is_file():
@@ -166,7 +178,10 @@ def evaluate_evidence(
                         evidence,
                         output,
                         model=TauJsonModel(
-                            config, "state_interaction", output / "requests", budget
+                            config,
+                            "state_interaction",
+                            output / "requests",
+                            state_requests,
                         ),
                     )
             elif measure == "persistent_task":
@@ -263,7 +278,7 @@ def evaluate_evidence(
                 write_json(path, result)
                 results[measure] = result
     # Cached/skipped measures may never enter run_measure. Join all dependencies
-    # before the final report; requests_this_run counts this suite's budget only.
+    # before the final report; counts exclude the separate online state worker.
     for dependency in (dependencies or {}).values():
         dependency.result()
     # Keep earlier successful measures when a CLI call selects a subset.
@@ -290,7 +305,7 @@ def evaluate_evidence(
         "simulation_id": evidence.simulation_id,
         "task_id": evidence.task_id,
         "measures": combined,
-        "requests_this_run": budget.used,
+        "requests_this_run": budget.used + state_requests.used,
         "coverage": {
             "total_stages": len(stages),
             "delivered_stages": sum(bool(r.get("started")) for r in stages),
@@ -431,7 +446,7 @@ def run_saved(results_path, config, only=None, dry_run=False):
                             in {"user_turn", "agent_turn", "tool_requested"}
                             for e in evidence.state_events
                         ),
-                        "shared_max_requests": config.max_requests,
+                        "max_requests": None,
                     }
                 return planned
             effective = config

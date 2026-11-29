@@ -156,8 +156,8 @@ def add_benchmark_run_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--benchmark",
         default=None,
-        choices=("gaia2", "none"),
-        help="Gaia2 release manifest; use 'none' for an explicit Gaia2 task-set run.",
+        choices=("none", *preset_names()),
+        help="Installed released benchmark manifest; use 'none' for an explicit Gaia2 task-set run.",
     )
     parser.add_argument(
         "--dry-run",

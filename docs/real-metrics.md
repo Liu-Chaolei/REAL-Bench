@@ -53,7 +53,9 @@ tau2 metrics export data/simulations/metrics-example --output metrics.json
 
 `run` resumes successful cached requests and evaluates missing/error results.
 `--dry-run`, `summarize` and `export` make no model calls. Concurrency bounds the
-number of independently graded saved calls. Request budgets apply per call.
+number of independently graded saved calls. Request budgets apply per call to
+diagnostics other than `state_interaction`. Online and saved-evidence State
+interpretation have no request-count cap; their actual requests are still counted.
 Different configurations/code produce separate content-addressed profiles;
 reports group different profiles instead of pooling them. The latest sidecar
 is displayed by `tau2 view`, including offline evaluations.

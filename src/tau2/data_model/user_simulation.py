@@ -160,9 +160,8 @@ class UserSimulationConfig(BaseModel):
         default=DEFAULT_USER_SILENCE_CHECKIN_SECONDS,
         ge=0,
         allow_inf_nan=False,
-        description="Minimum silence before an unsolicited user check-in; "
-        "fresh agent speech and normal replies retain their existing timing. "
-        "Disabled by default; set to a positive value to enable it.",
+        description="Historical result/configuration field, retained for reading. "
+        "Unsolicited silence check-ins have been removed; this value has no runtime effect.",
     )
 
 

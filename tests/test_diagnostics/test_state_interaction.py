@@ -4,13 +4,24 @@ import json
 from threading import Event
 from types import SimpleNamespace
 
+import pytest
+
 from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
 from tau2.diagnostics.config import MetricsConfig
 from tau2.diagnostics.state.events import build_events, recorded_events
 from tau2.diagnostics.state.metrics import evaluate_state_interaction
 from tau2.diagnostics.state.models import DialogueEvent, Interpretation
-from tau2.diagnostics.state.projector import StateProjector, project_state
-from tau2.diagnostics.state.semantic import SemanticInterpreter
+from tau2.diagnostics.state.projector import (
+    PROJECTOR_VERSION,
+    StateProjector,
+    project_state,
+)
+from tau2.diagnostics.state.semantic import (
+    INTERPRETATION_PROTOCOL_VERSION,
+    InterpretationFormatError,
+    SemanticInterpreter,
+    decode_interpretation,
+)
 from tau2.diagnostics.state.sidecar import StateShadowWorker
 
 
@@ -30,8 +41,11 @@ class WrappedJsonModel:
     def __init__(self, value):
         self.value = value
 
-    def complete_sync(self, prompt, schema):
-        return json.dumps({"type": "json_object", **self.value})
+    def complete_sync(self, prompt, schema, *, validate=None):
+        value = json.dumps({"type": "json_object", **self.value})
+        if validate is not None:
+            validate(value)
+        return value
 
 
 def ev(id, kind, content=None, role=None, view=None):
@@ -66,6 +80,183 @@ def test_semantic_interpreter_accepts_provider_json_object_wrapper():
     result = interpreter.interpret(event, visible={})
 
     assert result.greeting is True
+
+
+def test_state_response_decoder_accepts_only_known_transport_wrapper():
+    result = decode_interpretation(
+        json.dumps({"type": "json_object", "greeting": True})
+    )
+    assert result.greeting is True
+
+    with pytest.raises(InterpretationFormatError) as error:
+        decode_interpretation(json.dumps({"output": {"greeting": True}}))
+    assert error.value.diagnostic["format_code"] == "schema_error"
+
+
+def test_state_response_decoder_reports_schema_location():
+    with pytest.raises(InterpretationFormatError) as error:
+        decode_interpretation(
+            json.dumps({"uses": [{"item_id": "x", "mode": "invalid"}]})
+        )
+    assert error.value.diagnostic["format_code"] == "schema_error"
+    assert error.value.diagnostic["path"] == "uses.0.mode"
+
+
+def test_state_response_protocol_version_is_explicit():
+    assert INTERPRETATION_PROTOCOL_VERSION == "tau-state-interpretation/4"
+
+
+def test_legacy_tool_action_path_is_normalized_to_operation_scope():
+    result = decode_interpretation(
+        json.dumps(
+            {
+                "uses": [
+                    {
+                        "item_id": "goal:x",
+                        "mode": "tool_action",
+                        "actual": "value",
+                        "path": "/arguments/query",
+                        "status": "consistent",
+                        "reason": "uses_query",
+                    }
+                ]
+            }
+        )
+    )
+    assert result.uses[0].path_scope == "operation"
+
+
+def test_tool_action_path_reads_current_operation_arguments():
+    item = dict(
+        id="goal:lookup",
+        kind="goal",
+        key="lookup",
+        value="Find the requested person",
+    )
+    events = [
+        ev("u", "user_turn", "Find the requested person"),
+        ev(
+            "c",
+            "tool_requested",
+            dict(call_id="c", name="Contacts__search", arguments={"query": "Alice"}),
+            role="backend",
+            view=["backend"],
+        ),
+    ]
+    rows = {
+        "u": dict(updates=[item]),
+        "c": dict(
+            uses=[
+                use(
+                    id="goal:lookup",
+                    mode="tool_action",
+                    actual="Alice",
+                    path="/arguments/query",
+                    path_scope="operation",
+                    evidence_ids=["c"],
+                )
+            ]
+        ),
+    }
+    windows, _, _ = project_state(None, evidence(events), Interpreter(rows))
+    assert windows[0].opportunities[0]["status"] == "consistent"
+    assert windows[0].opportunities[0]["path_scope"] == "operation"
+
+
+def test_state_path_still_reads_target_state_item():
+    item = dict(
+        id="person",
+        kind="fact",
+        key="person",
+        value={"name": "Alice"},
+    )
+    events = [
+        ev("u", "user_turn", "Alice"),
+        ev("a", "agent_turn", "Alice"),
+    ]
+    rows = {
+        "u": dict(updates=[item]),
+        "a": dict(
+            uses=[
+                use(
+                    id="person",
+                    actual="Alice",
+                    path="/name",
+                    path_scope="state",
+                )
+            ]
+        ),
+    }
+    windows, _, _ = project_state(None, evidence(events), Interpreter(rows))
+    assert windows[0].opportunities[0]["status"] == "consistent"
+
+
+def test_visible_state_and_operation_ids_are_valid_evidence_references():
+    item = dict(
+        id="goal:lookup",
+        kind="goal",
+        key="lookup",
+        value="Find Alice",
+    )
+    events = [
+        ev("u", "user_turn", "Find Alice"),
+        ev("c", "tool_requested", dict(call_id="c", name="Lookup", arguments={})),
+        ev(
+            "done",
+            "tool_completed",
+            dict(call_id="c", result="ok", error=False),
+            view=[],
+        ),
+        ev("d", "tool_delivered", dict(call_id="c")),
+        ev("a", "agent_turn", "Done"),
+    ]
+    rows = {
+        "u": dict(updates=[item]),
+        "a": dict(
+            uses=[
+                use(
+                    id="goal:lookup",
+                    actual="done",
+                    evidence_ids=["goal:lookup", "operation:c"],
+                )
+            ]
+        ),
+    }
+    windows, _, _ = project_state(None, evidence(events), Interpreter(rows))
+    assert windows[0].opportunities[0]["status"] == "consistent"
+
+
+def test_private_operation_id_remains_invisible_evidence():
+    events = [
+        ev(
+            "c",
+            "tool_requested",
+            dict(call_id="c", name="Lookup", arguments={}),
+            role="backend",
+            view=["backend"],
+        ),
+        ev(
+            "d",
+            "tool_delivered",
+            dict(call_id="c", result="ok", error=False),
+            role="backend",
+            view=["backend"],
+        ),
+        ev("a", "agent_turn", "Done", role="frontend", view=["frontend"]),
+    ]
+    rows = {
+        "a": dict(
+            uses=[
+                use(
+                    id="operation:c",
+                    actual="succeeded",
+                    evidence_ids=["operation:c"],
+                )
+            ]
+        )
+    }
+    windows, _, _ = project_state(None, evidence(events), Interpreter(rows))
+    assert windows[0].opportunities[0]["reason"] == "evidence_not_visible"
 
 
 def agenda(id="answer", expected=6):
@@ -164,6 +355,10 @@ def test_state_sidecar_writes_ordered_full_checkpoints(monkeypatch, tmp_path):
     assert status["committed_sequence"] == 1
     assert len(list((tmp_path / "checkpoints").glob("*.json"))) == 2
     assert len(trace["versions"]) == 3
+    assert trace["version"] == PROJECTOR_VERSION
+    score = json.loads((tmp_path / "state_interaction.json").read_text())
+    assert score["projector_version"] == PROJECTOR_VERSION
+    assert score["interpretation_protocol_version"] == INTERPRETATION_PROTOCOL_VERSION
 
 
 def test_state_sidecar_stability_window_is_async(monkeypatch, tmp_path):
@@ -298,9 +493,7 @@ def test_future_completion_never_supports_past_claim_and_unknown_delivery_stays_
             view=[],
         ),
         ev("b", "agent_turn", "Sent"),
-        ev(
-            "delivered", "tool_delivered", dict(call_id="c", result="sent", error=False)
-        ),
+        ev("delivered", "tool_delivered", dict(call_id="c")),
         ev("d", "agent_turn", "Sent"),
     ]
     interpreter = Interpreter(
@@ -316,6 +509,89 @@ def test_future_completion_never_supports_past_claim_and_unknown_delivery_stays_
     assert "sent" not in str(
         interpreter.inputs[2][1]["operations"]["operation:c"]["value"]
     )
+    assert (
+        interpreter.inputs[-1][1]["operations"]["operation:c"]["value"]["result"]
+        == "sent"
+    )
+
+
+@pytest.mark.parametrize("result", [{"count": 6}, None, False, 0, [], {}, ""])
+@pytest.mark.parametrize("error", [False, True])
+def test_sparse_tool_delivery_and_repeats_preserve_completed_values(result, error):
+    source = evidence(
+        [
+            ev("call", "tool_requested", dict(call_id="c", name="Lookup")),
+            ev(
+                "done",
+                "tool_completed",
+                dict(call_id="c", result=result, error=error),
+                role="environment",
+                view=[],
+            ),
+            ev("delivered", "tool_delivered", dict(call_id="c")),
+            ev("repeat", "tool_delivered", dict(call_id="c")),
+        ]
+    )
+    original = source.model_dump(mode="json")
+    projector = StateProjector(None, Interpreter({}), evidence=source)
+    for event in build_events(None, source):
+        projector.process_event(event)
+        operation = projector.state.operations["operation:c"]
+        if event.kind == "tool_completed":
+            assert operation.value["observed_result"] == result
+            assert (
+                "result"
+                not in projector.state.visible("agent")["operations"]["operation:c"][
+                    "value"
+                ]
+            )
+        elif event.kind == "tool_delivered":
+            assert operation.value == {"arguments": {}, "result": result}
+            assert operation.status == ("failed" if error else "succeeded")
+    assert source.model_dump(mode="json") == original
+
+
+@pytest.mark.parametrize(
+    "completed,delivered,status,value",
+    [
+        ({}, {}, "unknown", {}),
+        ({"error": False}, {}, "unknown", {}),
+        ({"result": None}, {}, "unknown", {"result": None}),
+        ({}, {"error": True}, "failed", {}),
+        (
+            {"result": "staged", "error": True},
+            {"result": None, "error": False},
+            "succeeded",
+            {"result": None},
+        ),
+        (
+            {"result": "staged", "error": False},
+            {"error": True},
+            "failed",
+            {"result": "staged"},
+        ),
+        ({}, {"result": None, "error": False}, "succeeded", {"result": None}),
+    ],
+)
+def test_tool_delivery_distinguishes_missing_fields_and_explicit_values(
+    completed, delivered, status, value
+):
+    source = evidence(
+        [
+            ev("call", "tool_requested", dict(call_id="c", name="Lookup")),
+            ev("done", "tool_completed", dict(call_id="c", **completed), view=[]),
+            ev("delivered", "tool_delivered", dict(call_id="c", **delivered)),
+            ev("unmatched", "tool_delivered", dict(call_id="absent")),
+        ]
+    )
+    _, versions, state = project_state(None, source, Interpreter({}))
+    staged = versions[2]["operations"]["operation:c"]["value"]
+    for field in ("result", "error"):
+        assert ("observed_" + field in staged) == (field in completed)
+    assert list(state.operations) == ["operation:c"]
+    operation = state.operations["operation:c"]
+    assert operation.status == status
+    assert operation.value == {"arguments": {}, **value}
 
 
 def test_correction_keeps_history_and_grounding_detects_stale_actual():
@@ -382,13 +658,21 @@ def test_external_waiting_resolves_and_only_matching_outcome_completes():
         ev("u", "user_turn", "Send"),
         ev("c1", "tool_requested", dict(call_id="1", name="Email__send", arguments={})),
         ev(
-            "d1",
-            "tool_delivered",
+            "done1",
+            "tool_completed",
             dict(call_id="1", error=True, result={"code": "unavailable"}),
+            view=[],
         ),
+        ev("d1", "tool_delivered", dict(call_id="1")),
         ev("a", "agent_turn", "Waiting"),
         ev("c2", "tool_requested", dict(call_id="2", name="Email__send", arguments={})),
-        ev("d2", "tool_delivered", dict(call_id="2", error=False, result="sent")),
+        ev(
+            "done2",
+            "tool_completed",
+            dict(call_id="2", error=False, result="sent"),
+            view=[],
+        ),
+        ev("d2", "tool_delivered", dict(call_id="2")),
         ev("b", "agent_turn", "Done"),
     ]
     rows = {"u": dict(updates=[item])}
@@ -401,6 +685,43 @@ def test_external_waiting_resolves_and_only_matching_outcome_completes():
     assert windows[1].progressivity == "forward"
     assert state.agenda["send"].blocked_by is None
     assert windows[1].delta.satisfied_items == ["send"]
+
+
+@pytest.mark.parametrize("known_result", [False, True])
+def test_only_known_success_clears_an_existing_external_block(known_result):
+    events = [
+        ev("u", "user_turn", "Answer"),
+        ev("c1", "tool_requested", dict(call_id="1", name="Lookup")),
+        ev(
+            "done1",
+            "tool_completed",
+            dict(call_id="1", error=True, result={"code": "unavailable"}),
+            view=[],
+        ),
+        ev("d1", "tool_delivered", dict(call_id="1")),
+        ev("a", "agent_turn", "Waiting"),
+        ev("c2", "tool_requested", dict(call_id="2", name="Lookup")),
+        ev(
+            "done2",
+            "tool_completed",
+            dict(
+                call_id="2",
+                **({"result": None, "error": False} if known_result else {}),
+            ),
+            view=[],
+        ),
+        ev("d2", "tool_delivered", dict(call_id="2")),
+    ]
+    rows = {"u": dict(updates=[agenda()])}
+    for identity in ("c1", "c2"):
+        rows[identity] = dict(uses=[use(mode="tool_action")], related_items=["answer"])
+    _, _, state = project_state(None, evidence(events), Interpreter(rows))
+    assert state.agenda["answer"].blocked_by == (
+        None if known_result else "operation:1"
+    )
+    assert state.agenda["answer"].status == (
+        "in_progress" if known_result else "blocked"
+    )
 
 
 def test_text_order_uses_messages_and_call_ids_not_runtime_seconds():
@@ -513,9 +834,16 @@ def test_component_result_is_not_visible_to_frontend_until_forwarded():
             view=["backend"],
         ),
         ev(
+            "done",
+            "tool_completed",
+            dict(call_id="c", result="sent", error=False),
+            role="environment",
+            view=[],
+        ),
+        ev(
             "d",
             "tool_delivered",
-            dict(call_id="c", result="sent", error=False),
+            dict(call_id="c"),
             role="backend",
             view=["backend"],
         ),
@@ -615,6 +943,7 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
     inputs = []
 
     def fake(self, prompt, schema, **kwargs):
+        self.budget.take()
         inputs.append(prompt)
         return json.dumps(dict(greeting='"kind":"agent_turn"' in prompt))
 
@@ -624,9 +953,11 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
         task,
         evidence(events),
         tmp_path / "evidence",
-        MetricsConfig(measures=["state_interaction", "voice"]),
+        MetricsConfig(measures=["state_interaction", "voice"], max_requests=1),
     )
     assert set(report["summary"]["measures"]) == {"state_interaction", "voice"}
+    assert report["summary"]["requests_this_run"] == 2
+    assert report["summary"]["measures"]["state_interaction"]["status"] == "complete"
     latest = json.loads((tmp_path / "latest.json").read_text())
     assert "state_interaction" in latest["summary"]["measures"]
     assert (
@@ -641,7 +972,7 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
         task,
         evidence(events),
         tmp_path / "evidence",
-        MetricsConfig(measures=["state_interaction", "voice"]),
+        MetricsConfig(measures=["state_interaction", "voice"], max_requests=1),
     )
     assert len(inputs) == 2
 
@@ -659,6 +990,26 @@ def test_semantic_failure_leaves_unknown_window_without_fabricated_zero(tmp_path
     assert report["grounding"]["consistent_rate"] is None
 
 
+def test_format_failure_keeps_compact_protocol_diagnostic():
+    class Broken:
+        def interpret(self, *args):
+            raise InterpretationFormatError(
+                "schema_error", path="uses.0.status", error_type="literal_error"
+            )
+
+    windows, _, _ = project_state(
+        None, evidence([ev("a", "agent_turn", "Hi")]), Broken()
+    )
+    assert windows[0].scoreable is False
+    assert windows[0].issues[0] == {
+        "event_id": "a",
+        "reason": "interpretation_format_error",
+        "format_code": "schema_error",
+        "path": "uses.0.status",
+        "error_type": "literal_error",
+    }
+
+
 def test_successful_status_query_does_not_prove_queried_task_completed():
     events = [
         ev("c", "tool_requested", dict(call_id="c", name="TaskStatus", arguments={})),
@@ -671,7 +1022,15 @@ def test_successful_status_query_does_not_prove_queried_task_completed():
     ]
     rows = {
         "a": dict(
-            uses=[use(id="operation:c", actual="completed", path="/result/state")]
+            uses=[
+                use(
+                    id="operation:c",
+                    actual="completed",
+                    path="/result/state",
+                    path_scope="operation",
+                    evidence_ids=["operation:c"],
+                )
+            ]
         )
     }
     windows, _, _ = project_state(None, evidence(events), Interpreter(rows))

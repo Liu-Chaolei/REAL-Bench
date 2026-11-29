@@ -6,7 +6,10 @@ from pathlib import Path
 from tau2.diagnostics.intent.io import write_json
 from tau2.diagnostics.state.events import build_events
 from tau2.diagnostics.state.projector import PROJECTOR_VERSION, project_state
-from tau2.diagnostics.state.semantic import SemanticInterpreter
+from tau2.diagnostics.state.semantic import (
+    INTERPRETATION_PROTOCOL_VERSION,
+    SemanticInterpreter,
+)
 from tau2.metrics.aggregation import task_mean
 
 VERSION = "tau-state-interaction/2"
@@ -24,7 +27,13 @@ def result_from_windows(windows, *, trace_path="state_trace.json", status=None):
     return dict(
         version=VERSION,
         projector_version=PROJECTOR_VERSION,
-        status=status or ("partial" if any(not w.scoreable and w.issues for w in windows) else "complete"),
+        interpretation_protocol_version=INTERPRETATION_PROTOCOL_VERSION,
+        status=status
+        or (
+            "partial"
+            if any(not w.scoreable and w.issues for w in windows)
+            else "complete"
+        ),
         progressivity=dict(
             progress,
             eligible_windows=denominator,
@@ -63,7 +72,8 @@ def evaluate_state_interaction(
         windows,
         status=(
             "partial"
-            if interpreter is not None and any(not w.scoreable and w.issues for w in windows)
+            if interpreter is not None
+            and any(not w.scoreable and w.issues for w in windows)
             else "complete"
             if interpreter is not None
             else "unavailable"
@@ -75,6 +85,7 @@ def evaluate_state_interaction(
         directory / "state_trace.json",
         dict(
             version=PROJECTOR_VERSION,
+            interpretation_protocol_version=INTERPRETATION_PROTOCOL_VERSION,
             events=[e.model_dump(mode="json") for e in build_events(task, evidence)],
             versions=versions,
             transitions=[w.model_dump(mode="json") for w in windows],

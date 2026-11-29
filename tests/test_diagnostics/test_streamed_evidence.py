@@ -15,6 +15,9 @@ from tau2.diagnostics.collect import EvidenceRecorder, finalize_evidence
 from tau2.diagnostics.config import MetricsConfig
 from tau2.diagnostics.state.capture import CAPTURE_VERSION
 from tau2.diagnostics.state.events import recorded_events
+from tau2.diagnostics.state.models import Interpretation
+from tau2.diagnostics.state.projector import PROJECTOR_VERSION, project_state
+from tau2.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
 from tau2.diagnostics.state.sidecar import StateShadowWorker
 from tau2.diagnostics.suite import evaluate_evidence, load_evidence
 
@@ -310,6 +313,21 @@ def test_mixed_events_are_sealed_once_with_full_dialogue(recorder, monkeypatch):
     ] == {"name": "Kaidën"}
     assert recorder.state_events == original
 
+    def project_tools(rows):
+        tools = [row for row in rows if row["kind"].startswith("tool_")]
+        source = final.model_copy(
+            update={
+                "state_events": [dict(row, sequence=i) for i, row in enumerate(tools)]
+            }
+        )
+        interpreter = SimpleNamespace(interpret=lambda event, visible: Interpretation())
+        return project_state(None, source, interpreter)[2]
+
+    online = project_tools(original)
+    offline = project_tools(final.state_events)
+    assert online.model_dump() == offline.model_dump()
+    assert online.operations["operation:lookup"].value["result"] == {"name": "Kaidën"}
+
 
 def test_voice_event_normalization_does_not_dict_coerce_string_dialogue():
     rows = [
@@ -387,15 +405,41 @@ def test_captured_dialogue_keeps_its_clock_and_is_not_rebuilt_from_snapshots(aud
     assert rows == original
 
 
-@pytest.mark.parametrize("current", [False, True])
-def test_legacy_sidecar_scores_are_not_reused_after_capture_fix(
-    tmp_path, monkeypatch, current
+@pytest.mark.parametrize(
+    "capture_version,projector_version,interpretation_version,reusable",
+    [
+        (None, PROJECTOR_VERSION, INTERPRETATION_PROTOCOL_VERSION, False),
+        (
+            "tau-state-dialogue-capture/1",
+            PROJECTOR_VERSION,
+            INTERPRETATION_PROTOCOL_VERSION,
+            False,
+        ),
+        (CAPTURE_VERSION, None, INTERPRETATION_PROTOCOL_VERSION, False),
+        (
+            CAPTURE_VERSION,
+            "tau-dialogue-state/2",
+            INTERPRETATION_PROTOCOL_VERSION,
+            False,
+        ),
+        (CAPTURE_VERSION, PROJECTOR_VERSION, None, False),
+        (CAPTURE_VERSION, PROJECTOR_VERSION, "tau-state-interpretation/1", False),
+        (CAPTURE_VERSION, PROJECTOR_VERSION, INTERPRETATION_PROTOCOL_VERSION, True),
+    ],
+)
+def test_sidecar_scores_require_current_capture_and_projector_versions(
+    tmp_path,
+    monkeypatch,
+    capture_version,
+    projector_version,
+    interpretation_version,
+    reusable,
 ):
     sidecar = tmp_path / "state_sidecar"
     sidecar.mkdir()
     status = {"status": "complete"}
-    if current:
-        status["capture_version"] = CAPTURE_VERSION
+    if capture_version is not None:
+        status["capture_version"] = capture_version
     (sidecar / "status.json").write_text(json.dumps(status))
     (sidecar / "state_trace.json").write_text("{}")
     (sidecar / "state_interaction.json").write_text(
@@ -403,6 +447,8 @@ def test_legacy_sidecar_scores_are_not_reused_after_capture_fix(
             {
                 "status": "complete",
                 "marker": "online",
+                "projector_version": projector_version,
+                "interpretation_protocol_version": interpretation_version,
             }
         )
     )
@@ -421,8 +467,8 @@ def test_legacy_sidecar_scores_are_not_reused_after_capture_fix(
         tmp_path / "evidence",
         MetricsConfig(measures=["state_interaction"]),
     )["summary"]["measures"]["state_interaction"]
-    assert report["marker"] == ("online" if current else "offline")
-    assert bool(calls) is not current
+    assert report["marker"] == ("online" if reusable else "offline")
+    assert bool(calls) is not reusable
 
 
 def test_bad_capture_does_not_abort_media_or_claim_sidecar_complete(recorder, tmp_path):

@@ -163,8 +163,8 @@ def run_simulation(
 
     recorder = None
     state_sidecar = None
-    # Collect evidence once. Online state owns its budget; independent post-call
-    # diagnostics share another cap, even while both scoring groups overlap.
+    # Collect evidence once. State requests are uncapped and counted separately;
+    # other post-call diagnostics share a request cap.
     if metrics_config is not None or diagnostics_dir is not None:
         from pathlib import Path
 

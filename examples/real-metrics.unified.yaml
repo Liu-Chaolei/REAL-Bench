@@ -6,8 +6,9 @@ measures:
 - state_interaction
 - conciseness
 auto_score: true
+state_sidecar: online_full
 concurrency: 2
-max_requests: 96
+max_requests: 96  # Applies to other diagnostics; State requests are uncapped.
 timeout_seconds: 300
 max_characters: 200000
 conciseness:

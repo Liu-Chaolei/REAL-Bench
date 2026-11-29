@@ -26,10 +26,28 @@ def _is_timeout_error(error: BaseException) -> bool:
     return False
 
 
-class RequestBudget:
-    """Thread-safe cap for one scoring group, including response repair."""
+def _is_structured_output_unsupported(error: BaseException) -> bool:
+    """Recognize provider capability errors for the optional JSON Schema mode."""
+    text = str(error).lower()
+    mentions_format = "response_format" in text or "json_schema" in text
+    mentions_support = any(
+        token in text
+        for token in (
+            "unsupported",
+            "not support",
+            "not allowed",
+            "invalid parameter",
+            "unavailable",
+            "not available",
+        )
+    )
+    return mentions_format and mentions_support
 
-    def __init__(self, maximum):
+
+class RequestBudget:
+    """Count requests and stop closed work; ``None`` removes the count cap."""
+
+    def __init__(self, maximum: int | None):
         self.maximum, self.used = maximum, 0
         self.lock = threading.Lock()
         self.closed = False
@@ -38,7 +56,7 @@ class RequestBudget:
         with self.lock:
             if self.closed:
                 raise RuntimeError("Diagnostic request budget closed")
-            if self.used >= self.maximum:
+            if self.maximum is not None and self.used >= self.maximum:
                 raise RuntimeError("Diagnostic request budget exhausted")
             self.used += 1
 
@@ -65,15 +83,35 @@ class TauJsonModel:
     def cache_path(self, prompt, schema):
         """Return the content-addressed cache path for one request."""
         profile = self.config.profile(self.role)
+        response_format = self._response_format(schema, profile)
         identity = digest(
             {
                 "prompt": prompt,
                 "schema": schema,
+                "response_format": response_format,
                 "profile": profile.model_dump(),
-                "implementation": "tau-json/2",
+                "implementation": "tau-json/3",
             }
         )
         return self.directory / (identity + ".json")
+
+    def _response_format(self, schema, profile):
+        """Select a transport format without changing semantic scoring code."""
+        mode = profile.structured_output
+        if not schema or mode == "json_object":
+            return {"type": "json_object"}
+        if mode == "json_schema" or self.role == "state_interaction":
+            return {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "state_interpretation"
+                    if self.role == "state_interaction"
+                    else "diagnostic_response",
+                    "strict": True,
+                    "schema": schema,
+                },
+            }
+        return {"type": "json_object"}
 
     def cache_exists(self, prompt, schema):
         """Whether a valid cached response file exists for one request."""
@@ -86,6 +124,7 @@ class TauJsonModel:
         if len(prompt) > self.config.max_characters:
             raise ValueError("diagnostic_input_too_long")
         profile = self.config.profile(self.role)
+        response_format = self._response_format(schema, profile)
         path = self.cache_path(prompt, schema)
         identity = path.stem
         if path.exists():
@@ -98,6 +137,9 @@ class TauJsonModel:
                 return row["output"]
         args = profile.arguments()
         args.setdefault("timeout", self.config.timeout_seconds)
+        # The diagnostic transport chooses this value centrally. A provider
+        # profile must not accidentally pass a second response_format argument.
+        args.pop("response_format", None)
         if self.role in {
             "interaction",
             "state_interaction",
@@ -133,17 +175,34 @@ class TauJsonModel:
                 model=profile.model,
                 messages=[UserMessage(role="user", content=content)],
                 call_name="diagnostic_" + self.role,
-                response_format={"type": "json_object"},
+                response_format=response_format,
                 **args,
             )
         except Exception as exc:
-            if attempt_path:
-                write_json(
-                    attempt_path,
-                    attempt
-                    | {"status": "provider_error", "reason": type(exc).__name__},
-                )
-            raise
+            if response_format[
+                "type"
+            ] != "json_schema" or not _is_structured_output_unsupported(exc):
+                if attempt_path:
+                    write_json(
+                        attempt_path,
+                        attempt
+                        | {"status": "provider_error", "reason": type(exc).__name__},
+                    )
+                raise
+            # A provider capability fallback is one transport retry, not a
+            # semantic repair loop. The same local decoder remains authoritative.
+            logger.warning(
+                "Diagnostic %s provider rejected JSON Schema; falling back to JSON object",
+                self.role,
+            )
+            self.budget.take()
+            response = generate(
+                model=profile.model,
+                messages=[UserMessage(role="user", content=content)],
+                call_name="diagnostic_" + self.role,
+                response_format={"type": "json_object"},
+                **args,
+            )
         if attempt_path:
             # Preserve malformed or semantically invalid responses before parsing.
             write_json(

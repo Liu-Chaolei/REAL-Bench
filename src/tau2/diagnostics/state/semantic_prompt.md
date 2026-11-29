@@ -24,6 +24,11 @@ For agent_turn and tool_requested, report actual state-use opportunities (uses):
 which current item the behavior uses, its actual value, relevant evidence IDs,
 and consistent/inconsistent/unsupported/uncertain/not_applicable with a short
 reason. Evidence IDs must be in the visible prefix or refer to the current event.
+When a use has a JSON pointer, always set path_scope. Use path_scope='state' when
+path points into the target StateItem value. Use path_scope='operation' when path
+points into the current tool invocation or a visible operation value. Tool
+arguments such as /arguments/query and /name are operation paths; they must not
+be applied to a goal, constraint or interaction's natural-language value.
 Discussing attachments does not create a recipient-state opportunity. A missing
 fact needed by an actual claim/action can be unsupported; unknown meaning is
 uncertain. Use reason codes stale_state_use, ignored_constraint, unsupported_claim,
@@ -58,8 +63,9 @@ Do not propose completion='success' merely because the request was accepted when
 it requires a final result/effect. Completion.tool is a capability for tool_result,
 not a required trajectory; use state_effect for outcome-equivalent methods.
 
-When using an operation result, StateUse.path points into the operation value,
-e.g. /result/state or /result/count. An operation's status=succeeded means that
+When using an operation result, StateUse.path_scope must be 'operation' and
+StateUse.path points into the operation value, e.g. /result/state or /result/count.
+An operation's status=succeeded means that
 call succeeded, NOT that its queried task completed or its count is correct.
 Use the actual result field for such claims. Use semantic comparison only for
 language, never to bypass a wrong number or object identity.

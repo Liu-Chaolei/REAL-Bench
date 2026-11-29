@@ -242,7 +242,8 @@ def test_public_domain_timeout_binding_keeps_original_config():
         )
 
 
-def test_caller_silence_checkin_is_disabled_by_default():
+def test_historical_caller_checkin_field_keeps_zero_default():
+    """Existing user configuration files and saved runs remain readable."""
     assert UserSimulationConfig().user_silence_checkin_seconds == 0
 
 

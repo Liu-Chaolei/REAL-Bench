@@ -165,6 +165,8 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     """Final evidence is fixed; only state waits, and persistent is graded once."""
     from tau2.diagnostics.intent.io import write_json
     from tau2.diagnostics.state.capture import CAPTURE_VERSION
+    from tau2.diagnostics.state.projector import PROJECTOR_VERSION
+    from tau2.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
 
     sealed, release, independent, outcomes = (Event() for _ in range(4))
     context = ContextVar("test_grading_context")
@@ -198,7 +200,12 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
                 )
                 write_json(self.directory / "state_trace.json", {})
                 write_json(
-                    self.directory / "state_interaction.json", {"status": "measured"}
+                    self.directory / "state_interaction.json",
+                    {
+                        "status": "measured",
+                        "projector_version": PROJECTOR_VERSION,
+                        "interpretation_protocol_version": INTERPRETATION_PROTOCOL_VERSION,
+                    },
                 )
 
     evidence = DiagnosticEvidence(simulation_id="s", task_id="t", domain="gaia2")
@@ -279,13 +286,13 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
         assert scores["state_interaction"]["source"] == "online_full_sidecar"
 
 
-def test_exhausted_online_state_leaves_full_budget_for_other_metrics(
+def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
     monkeypatch, tmp_path
 ):
-    """Reproduce the 0054 budget failure with real sidecar and suite routing."""
+    """State processes every event without consuming the other metrics' budget."""
     from tau2.diagnostics.state.models import Interpretation
 
-    state_exhausted = Event()
+    state_processed = Event()
     workers = []
     independent_budgets = []
 
@@ -313,15 +320,13 @@ def test_exhausted_online_state_leaves_full_budget_for_other_metrics(
                     "content": "Please continue",
                 }
             )
-        assert state_exhausted.wait(3)
+        assert state_processed.wait(3)
         return simulation
 
     def interpret(self, event, visible):
-        try:
-            self.model.budget.take()
-        except RuntimeError:
-            state_exhausted.set()
-            raise
+        self.model.budget.take()
+        if event.sequence == 2:
+            state_processed.set()
         return Interpretation()
 
     evidence = DiagnosticEvidence(simulation_id="s", task_id="t", domain="gaia2")
@@ -369,9 +374,11 @@ def test_exhausted_online_state_leaves_full_budget_for_other_metrics(
     summary = result.diagnostics_ref["summary"]
     assert summary["measures"]["intent"]["status"] == "complete"
     assert summary["measures"]["conciseness"]["status"] == "measured"
-    assert summary["measures"]["state_interaction"]["status"] == "partial"
+    assert summary["measures"]["state_interaction"]["status"] == "complete"
+    assert summary["measures"]["state_interaction"]["source"] == "online_full_sidecar"
     state_budget = workers[0].request_budget
-    assert state_budget.used == 2 and state_budget.closed
+    assert state_budget.maximum is None
+    assert state_budget.used == 3 and state_budget.closed
     assert len(independent_budgets) == 2
     assert independent_budgets[0] is independent_budgets[1]
     assert state_budget is not independent_budgets[0]

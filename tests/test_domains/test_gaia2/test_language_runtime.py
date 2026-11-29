@@ -20,6 +20,10 @@ def test_gaia2_profiles_render_without_service_roles(mode):
     assert "current released request" in prompt
     assert "application databases, reference answers" in prompt
     assert "supervisor" not in prompt.lower()
+    if mode == "voice":
+        assert "Wait silently while the agent works" in prompt
+        assert "may check whether the agent is still there" not in prompt
+        assert "after two check-ins" not in prompt
     assert context.persona_id in {"gaia2_male", "gaia2_female"}
     assert (context.persona.voice is not None) == (mode == "voice")
     assert context.artifact_pins == loaded.artifact_pins

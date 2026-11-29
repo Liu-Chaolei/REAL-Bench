@@ -388,7 +388,6 @@ class VoiceStreamingUserSimulator(
         backchannel: Optional[BackchannelSettings] = None,
         decision_model: Optional[str] = None,
         decision_model_args: Optional[dict] = None,
-        silence_checkin_threshold: Optional[int] = None,
         saasr_session=None,
         interaction_insert_config=None,
         dynamic_followup_config: DynamicFollowupConfig | None = None,
@@ -425,8 +424,6 @@ class VoiceStreamingUserSimulator(
             backchannel: Density level and continuers of the call language; None
                 uses the canonical English pack's.
             audio_taps_dir: If set, record audio at each pipeline stage to WAV files in this directory.
-            silence_checkin_threshold: Minimum silent ticks before an unsolicited
-                check-in. Fresh input, initial speech and tool replies bypass this gate.
         """
         # Initialize mixin and base class
         super().__init__(
@@ -451,7 +448,6 @@ class VoiceStreamingUserSimulator(
         self.validate_voice_settings()
         self.wait_to_respond_threshold_other = wait_to_respond_threshold_other
         self.wait_to_respond_threshold_self = wait_to_respond_threshold_self
-        self.silence_checkin_threshold = silence_checkin_threshold
         self.yield_threshold_when_interrupted = yield_threshold_when_interrupted
         self.yield_threshold_when_interrupting = yield_threshold_when_interrupting
         self.backchannel_min_threshold = backchannel_min_threshold
@@ -1266,6 +1262,13 @@ class VoiceStreamingUserSimulator(
         action = action.model_copy(update={"generation_origin": origin})
         self._generation_task = self._new_voice_task(future, origin, action, state)
 
+    def _record_released_scenario_input(self, state, event_id, full_request):
+        """Make the complete released request the caller's current goal."""
+        self._released_scenario_facts.append(full_request)
+        reminder = UserSimulator.scenario_stage_context(self, event_id, full_request)
+        if reminder is not None:
+            state.system_messages.append(reminder)
+
     def _take_generation(self, state, action):
         """Revalidate before any speech, STOP signal, or user tool is committed."""
         task = self._generation_task
@@ -1288,6 +1291,14 @@ class VoiceStreamingUserSimulator(
             self._add_unplayed_cost(None)
             self._voice_event("failed", task, state)
             raise
+        if (
+            task.origin == "scripted"
+            and self.saasr_session is not None
+            and not message.has_audio_content()
+        ):
+            self._discard_task(task, state, "no_scripted_audio")
+            self._reap_generation(state)
+            return None
         self._record_generated_result(task, message, generated, state, discarded=False)
         self._voice_event("committed", task, state)
         self._generation_task = None
@@ -1297,11 +1308,9 @@ class VoiceStreamingUserSimulator(
             if not self._scenario_inputs or self._scenario_inputs[0][0] != key:
                 raise RuntimeError("Scripted user input changed before delivery")
             _, source_text = self._scenario_inputs.pop(0)
-            released_text = message.content or source_text
-            self._released_scenario_facts.append(released_text)
-            reminder = UserSimulator.scenario_stage_context(self, key, released_text)
-            if reminder is not None:
-                state.system_messages.append(reminder)
+            dynamic_followup = (message.raw_data or {}).get("dynamic_followup") or {}
+            released_text = dynamic_followup.get("generated_utterance") or source_text
+            self._record_released_scenario_input(state, key, released_text)
             state.system_messages.append(
                 SystemMessage(
                     role="system",
@@ -1332,27 +1341,18 @@ class VoiceStreamingUserSimulator(
         Decide the next action to take in the turn-taking.
         """
         if (
-            self.silence_checkin_threshold
-            and state.user_utterance_count > 0
+            state.user_utterance_count > 0
             and not state.is_talking
             and not self._scenario_inputs
             and not self._needs_tool_reply
             and not any(
-                chunk.contains_speech
+                isinstance(chunk, EnvironmentMessage)
+                or chunk.contains_speech
                 or chunk.content
-                or isinstance(chunk, EnvironmentMessage)
                 for chunk in state.input_turn_taking_buffer
             )
-            and min(
-                state.time_since_last_talk,
-                state.time_since_last_other_talk,
-                state.tick_count - self._last_generation_tick,
-            )
-            < self.silence_checkin_threshold
         ):
-            return TurnTakingAction(
-                action="wait", info="Waiting before silence check-in"
-            )
+            return TurnTakingAction(action="wait", info="Waiting for new agent input")
 
         # Prepare listener reaction callbacks
         should_interrupt_callback = None
@@ -2271,33 +2271,37 @@ class VoiceStreamingUserSimulator(
         if not user_message.has_text_content():
             return user_message, state
 
+        full_request = user_message.content
         if self.saasr_session is not None:
-            return self._generate_saasr_first_segment(user_message, state)
+            user_message, state = self._generate_saasr_first_segment(
+                user_message, state
+            )
+        else:
+            # Synthesize voice (without background noise - added per chunk) with timing
+            effects_turn_idx = state.user_utterance_count
+            tts_start = time.perf_counter()
+            user_message = self.synthesize_voice(
+                user_message,
+                state,
+                effects_turn_idx=effects_turn_idx,
+                add_background_noise=False,
+                add_burst_noise=False,
+                add_telephony_format=False,
+                add_channel_effects=False,
+            )
+            tts_synthesis_seconds = time.perf_counter() - tts_start
 
-        # Synthesize voice (without background noise - added per chunk) with timing
-        effects_turn_idx = state.user_utterance_count
-        tts_start = time.perf_counter()
-        user_message = self.synthesize_voice(
-            user_message,
-            state,
-            effects_turn_idx=effects_turn_idx,
-            add_background_noise=False,
-            add_burst_noise=False,
-            add_telephony_format=False,
-            add_channel_effects=False,
-        )
-        tts_synthesis_seconds = time.perf_counter() - tts_start
+            # Store TTS timing on state for later use
+            state._tts_synthesis_seconds = tts_synthesis_seconds
 
-        # Store TTS timing on state for later use
-        state._tts_synthesis_seconds = tts_synthesis_seconds
+            state.user_utterance_count += 1
 
-        state.user_utterance_count += 1
-
-        if scripted_input is not None and not self.realtime_generation:
-            self._released_scenario_facts.append(scripted_input[1])
-            reminder = UserSimulator.scenario_stage_context(self, *scripted_input)
-            if reminder is not None:
-                state.system_messages.append(reminder)
+        if (
+            scripted_input is not None
+            and not self.realtime_generation
+            and user_message.has_audio_content()
+        ):
+            self._record_released_scenario_input(state, scripted_input[0], full_request)
 
         return user_message, state
 

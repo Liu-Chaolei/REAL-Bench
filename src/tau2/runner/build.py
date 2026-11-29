@@ -11,7 +11,6 @@ import json
 import uuid
 from contextlib import ExitStack
 from copy import deepcopy
-from math import ceil
 from pathlib import Path
 from typing import Optional, Union
 
@@ -451,10 +450,6 @@ def build_voice_user(
             domain_kwargs["api_config_dir"] = system.api_config_dir
         if caller_llm:
             llm, llm_args = caller_llm
-        domain_kwargs["silence_checkin_threshold"] = ceil(
-            system.user_silence_checkin_seconds
-            / audio_native_config.tick_duration_seconds
-        )
         if caller_llm:
             domain_kwargs["decision_model"] = (
                 decision.litellm_model if system.api_config_dir else llm

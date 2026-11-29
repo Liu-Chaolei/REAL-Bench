@@ -11,7 +11,7 @@ from tau2.diagnostics.state.models import (
     StateTransition,
 )
 
-PROJECTOR_VERSION = "tau-dialogue-state/2"
+PROJECTOR_VERSION = "tau-dialogue-state/3"
 
 
 def initialize_state(task=None):
@@ -130,6 +130,49 @@ def _update(state, update, event):
         )
 
 
+def _resolve_visible_reference(reference_id, visible, event):
+    """Resolve one event or StateItem ID using only the current visible prefix."""
+    if reference_id == event.event_id:
+        return {"namespace": "event", "id": reference_id, "object": event}
+    for row in visible.get("dialogue", []):
+        if row.get("id") == reference_id:
+            return {"namespace": "event", "id": reference_id, "object": row}
+    collections = (
+        ("goal", "goals"),
+        ("agenda", "agenda"),
+        ("fact", "facts"),
+        ("constraint", "constraints"),
+        ("operation", "operations"),
+    )
+    for namespace, collection_name in collections:
+        item = visible.get(collection_name, {}).get(reference_id)
+        if item is not None:
+            return {"namespace": namespace, "id": reference_id, "object": item}
+    for namespace, collection_name in collections:
+        for item in visible.get(collection_name, {}).values():
+            if reference_id in item.get("source_refs", []):
+                return {"namespace": namespace, "id": reference_id, "object": item}
+    return None
+
+
+def _operation_value(use, event, visible):
+    """Resolve an operation cited by a tool action without searching the future."""
+    if event.kind == "tool_requested" and (
+        not use.evidence_ids or event.event_id in use.evidence_ids
+    ):
+        data = event.content if isinstance(event.content, dict) else {}
+        return {
+            "call_id": data.get("call_id"),
+            "name": data.get("name"),
+            "arguments": data.get("arguments", {}),
+        }
+    for evidence_id in use.evidence_ids:
+        reference = _resolve_visible_reference(evidence_id, visible, event)
+        if reference and reference["namespace"] == "operation":
+            return reference["object"]["value"]
+    return None
+
+
 def _opportunity(use, event, visible):
     collections = ("goals", "agenda", "facts", "constraints", "operations")
     target = next(
@@ -137,19 +180,22 @@ def _opportunity(use, event, visible):
         None,
     )
     status, reason = use.status, use.reason
-    evidence_ids = {
-        r
-        for c in collections
-        for item in visible[c].values()
-        for r in item["source_refs"]
-    }
-    evidence_ids.update(r["id"] for r in visible["dialogue"])
-    if any(r not in evidence_ids and r != event.event_id for r in use.evidence_ids):
+    if any(
+        _resolve_visible_reference(reference_id, visible, event) is None
+        for reference_id in use.evidence_ids
+    ):
         status, reason = "uncertain", "evidence_not_visible"
     elif target is None and status == "consistent":
         status, reason = "uncertain", "missing_required_state"
     elif target and use.path:
-        expected, found = pointer(target["value"], use.path)
+        source = (
+            target["value"]
+            if use.path_scope == "state"
+            else _operation_value(use, event, visible)
+        )
+        expected, found = (
+            pointer(source, use.path) if source is not None else (None, False)
+        )
         if not found:
             status, reason = "uncertain", "missing_required_state"
         elif status in ("consistent", "inconsistent") and use.actual is not None:
@@ -203,6 +249,7 @@ def _opportunity(use, event, visible):
         evidence_ids=use.evidence_ids,
         actual=use.actual,
         path=use.path,
+        path_scope=use.path_scope,
     )
 
 
@@ -225,8 +272,6 @@ def _advance(state, identity, event, window, satisfied=False):
         else window.delta.goal_progress
     )
     destination.append(identity)
-
-
 
 
 @dataclass
@@ -287,9 +332,16 @@ class StateProjector:
                 interpretation = self.interpreter.interpret(event, visible)
             except Exception as exc:
                 interpretation.uncertain = True
-                window.issues.append(
-                    dict(event_id=event.event_id, reason=type(exc).__name__)
+                issue = dict(
+                    event_id=event.event_id,
+                    reason=(
+                        "interpretation_format_error"
+                        if getattr(exc, "diagnostic", None)
+                        else type(exc).__name__
+                    ),
                 )
+                issue.update(getattr(exc, "diagnostic", {}))
+                window.issues.append(issue)
             if interpretation.uncertain:
                 window.scoreable = False
                 state.uncertainty.append(
@@ -399,19 +451,42 @@ class StateProjector:
             if operation is not None:
                 if event.kind == "tool_completed":
                     # Only the evaluator sees completion until a delivery event.
-                    operation.value["observed_result"] = data.get("result")
-                    operation.value["observed_error"] = data.get("error")
+                    for field in ("result", "error"):
+                        if field in data:
+                            operation.value["observed_" + field] = data[field]
                     operation.updated_at = event.sequence
                 else:
-                    operation.value.pop("observed_result", None)
-                    operation.value.pop("observed_error", None)
-                    operation.value["result"] = data.get("result")
-                    operation.status = "failed" if data.get("error") else "succeeded"
+                    # Resolve sparse notifications before releasing staged values.
+                    # Work locally so captured events remain unchanged.
+                    data = dict(data)
+                    for field in ("result", "error"):
+                        if field in data:
+                            continue
+                        observed = "observed_" + field
+                        if observed in operation.value:
+                            data[field] = operation.value[observed]
+                        elif field == "result" and field in operation.value:
+                            data[field] = operation.value[field]
+                        elif field == "error" and operation.status in (
+                            "succeeded",
+                            "failed",
+                        ):
+                            data[field] = operation.status == "failed"
+                    if "result" in data:
+                        operation.value["result"] = data["result"]
+                    if data.get("error"):
+                        operation.status = "failed"
+                    elif "error" in data and "result" in data:
+                        operation.status = "succeeded"
+                    else:
+                        operation.status = "unknown"
                     operation.updated_at = event.sequence
                     operation.visible_to = list(
                         set(operation.visible_to + event.visible_to)
                     )
                     operation.source_refs.append(event.event_id)
+                    operation.value.pop("observed_result", None)
+                    operation.value.pop("observed_error", None)
                     for identity in pending_relations.get(id, []):
                         item = state.agenda.get(identity)
                         if item is None or item.status == "cancelled":
@@ -437,7 +512,10 @@ class StateProjector:
                         elif adapter.is_external_block(data):
                             item.blocked_by = id
                             _status(item, "blocked", event)
-                        elif item.blocked_by is not None and not data.get("error"):
+                        elif (
+                            item.blocked_by is not None
+                            and operation.status == "succeeded"
+                        ):
                             item.blocked_by = None
                             _status(item, "in_progress", event)
         elif event.kind == "backend_observation":

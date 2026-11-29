@@ -229,11 +229,10 @@ legacy Speech-to-Speech configuration may contain its historical provider
 settings, but the current custom integration selects Qwen through `tts` and
 `asr_provider` settings.
 
-Unsolicited caller check-ins are disabled by default. Set
-`QwenAgentConfig.user_silence_checkin_seconds` to a positive interval to enable
-one after that much silence. Fresh Agent speech or text, initial requests and tool
-replies retain their ordinary response timing; the effective value is saved in the
-run configuration. Caller generation and synthesis add to the configured minimum.
+The caller waits for new Agent speech or information, released scenario requests,
+or tool replies. Silence alone never triggers a progress question. The historical
+`user_silence_checkin_seconds` field is accepted when reading old configurations
+and results but no longer controls runtime behavior.
 
 Scenario callers retain free-text generation. An ungrounded reply is corrected
 privately using its reason and the original request, with at most two additional

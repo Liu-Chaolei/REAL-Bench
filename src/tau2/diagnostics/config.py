@@ -25,6 +25,7 @@ class ModelProfile(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     model: str = DEFAULT_SEMANTIC_COMMUNICATE_MODEL
+    structured_output: Literal["auto", "json_schema", "json_object"] = "auto"
     api_base: str | None = None
     api_key_env: str | None = None
     args: dict[str, Any] = Field(
@@ -108,8 +109,8 @@ class MetricsConfig(BaseModel):
         default=DEFAULT_DIAGNOSTIC_MAX_REQUESTS,
         ge=1,
         description=(
-            "Per-trial cap for each scoring group: online state has its own cap; "
-            "post-call diagnostics share a separate cap."
+            "Per-trial shared request cap for diagnostics other than state_interaction. "
+            "Online and saved-evidence state interpretation have no request-count cap."
         ),
     )
     timeout_seconds: float = Field(default=DEFAULT_DIAGNOSTIC_TIMEOUT_SECONDS, gt=0)

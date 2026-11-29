@@ -99,9 +99,10 @@ def _recorded_config(info: Info) -> RunConfig:
     conditions = record.conditions
     voice = conditions_mode(conditions) == "voice"
     # Agent-directed elicitation calls use their own versioned prompt instead.
+    elicitation = getattr(conditions, "elicitation", None)
     shared_prompt = (
-        conditions.elicitation is None
-        or conditions.elicitation.strategy != ElicitationStrategy.AGENT_DIRECTED
+        elicitation is None
+        or elicitation.strategy != ElicitationStrategy.AGENT_DIRECTED
     )
     if voice and (
         info.voice_instruction_prompt_version
@@ -227,9 +228,12 @@ def read_task_trials(path: Path, frame: BenchmarkFrame) -> list[TaskTrial]:
         "max_errors": info.max_errors,
         "seed": info.seed,
         "num_trials": info.num_trials,
-        "retrieval_config": info.retrieval_config,
-        "retrieval_config_kwargs": info.retrieval_config_kwargs,
     }
+    # Older saved runs carried retrieval settings; current benchmark condition
+    # models no longer expose those retired fields.
+    for key in ("retrieval_config", "retrieval_config_kwargs"):
+        if key in type(conditions).model_fields:
+            checks[key] = getattr(info, key, None)
     if frame.mode == "voice":
         if info.audio_native_config is None:
             raise ValueError("Missing audio-native configuration")
