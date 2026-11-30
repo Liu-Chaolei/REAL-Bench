@@ -1,0 +1,53 @@
+{
+  "scene_id": "dliving_ngo_meeting_003",
+  "topic": "Preparing a living room for an important NGO meeting",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "housemate checking the wall calendar"
+    },
+    {
+      "speaker_index": 4,
+      "role": "housemate sorting stationery"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Did you put the calendar on the side table?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Right, it is underneath the mail.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Use the blue pen; it writes more smoothly.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "I am clearing the envelopes from the chair.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Wait, keep that receipt for the household file.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "All right, I will put it in the drawer.",
+      "overlap_hint": "none"
+    }
+  ]
+}

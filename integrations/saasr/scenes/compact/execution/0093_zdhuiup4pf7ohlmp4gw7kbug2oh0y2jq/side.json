@@ -1,0 +1,71 @@
+{
+  "scene_id": "pstation_email_compliance_001",
+  "topic": "coordinating attendee outreach while waiting in a busy public transit station",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter checking train board"
+    },
+    {
+      "speaker_index": 2,
+      "role": "coworker carrying a laptop bag"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The northbound train just moved to platform six, but the screen still says four.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and everyone is drifting the wrong way with their coffee.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I need ten quiet minutes before the review call, otherwise my notes are useless.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, use the waiting room by the ticket office; it has outlets and fewer buskers.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Good idea. Did legal send the spreadsheet about vendors yet?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Not to me. I only saw the calendar invite with three project briefings stacked together.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "If they expect people to read attachments on a train platform, they are dreaming.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Anyway, once we board, remind me to mark the duplicate names before anything gets forwarded.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "scene_id": "restaurant_contacts_age_lookup_01",
+  "topic": "Contact database age lookup in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "server"
+    },
+    {
+      "speaker_index": 2,
+      "role": "regular customer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The patio table needs extra napkins before the lunch rush.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and could you bring another pitcher of iced tea?",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Sure, I will grab one from the service station.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "The soup today has a surprisingly bright lemon flavor.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The chef changed the garnish after opening this morning.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Wait, save that recommendation for my brother's visit.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "He should arrive around seven with the theater crowd.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right, then I will order something quick at the bar.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

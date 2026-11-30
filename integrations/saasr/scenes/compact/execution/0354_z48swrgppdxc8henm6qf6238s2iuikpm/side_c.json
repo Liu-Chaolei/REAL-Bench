@@ -1,0 +1,59 @@
+{
+  "scene_id": "public_park_meetup_scheduling_001",
+  "topic": "Scheduling neighborhood property meet-ups from a park bench",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "community volunteer folding flyers"
+    },
+    {
+      "speaker_index": 7,
+      "role": "neighbor carrying coffee"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "c000",
+      "speaker_index": 6,
+      "text": "These flyers list parking tips, but the ink is smudging.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c001",
+      "speaker_index": 7,
+      "text": "Here, slide them into my tote before the breeze takes them.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "c002",
+      "speaker_index": 6,
+      "text": "Thanks, I still need to add the coffee shop rendezvous.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c003",
+      "speaker_index": 7,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "c004",
+      "speaker_index": 6,
+      "text": "People will want shade after walking those south-facing streets.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c005",
+      "speaker_index": 7,
+      "text": "Then put the cafe last, because their patio opens at noon.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "c006",
+      "speaker_index": 6,
+      "text": "Good idea, and I'll circle the restroom by the tennis courts.",
+      "overlap_hint": "none"
+    }
+  ]
+}

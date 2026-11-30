@@ -1,0 +1,19 @@
+{
+  "scene_id": "bus_property_conversation_001",
+  "topic": "Saved property management and condo search",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Remove all properties with \"Oasis\" in their names from my saved list, add the Basel Bliss condo to my saved properties, inform Akira Nakahara of the name of the new property that has been saved in an email titled \"New Property\". I am only looking for a condo, so please let me know if I make any mistakes.",
+      "overlap_hint": "none"
+    }
+  ]
+}

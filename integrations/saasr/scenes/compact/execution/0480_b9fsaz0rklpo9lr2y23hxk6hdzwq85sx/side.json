@@ -1,0 +1,89 @@
+{
+  "scene_id": "dliving_living_room_sched_movie_01",
+  "topic": "living room chatter about scheduling and movie night",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "roommate"
+    },
+    {
+      "speaker_index": 2,
+      "role": "roommate"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "I moved the lamp away from the window.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The air conditioner keeps kicking on again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "We should close the vent before dinner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I can do that after I finish this call.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Also the grocery delivery might come early.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Then leave the front table clear.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Thanks that helps when the box arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "I can hear them upstairs now.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "They are arguing about the puzzle again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Let them finish before we bring tea.",
+      "overlap_hint": "none"
+    }
+  ]
+}

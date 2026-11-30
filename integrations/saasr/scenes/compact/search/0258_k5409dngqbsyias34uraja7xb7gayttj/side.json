@@ -1,0 +1,89 @@
+{
+  "scene_id": "domestic_kitchen_yoga_reconnection_01",
+  "topic": "Reviewing yoga class attendees while preparing a kitchen meal",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person chopping vegetables"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person stirring soup"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The onions are browning nicely.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and the garlic is ready.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I will lower the heat before it catches.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Good call; the soup needs another ten minutes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Did you message Lena about Saturday?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I did, but she may be bringing her neighbor.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "That works; we have extra chairs.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Then I will set two places by the window.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "The kettle is singing.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "I will pour tea after we taste the sauce.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Could you check whether the bread has cooled enough to slice?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "It is still warm, but the crust feels firm.",
+      "overlap_hint": "none"
+    }
+  ]
+}

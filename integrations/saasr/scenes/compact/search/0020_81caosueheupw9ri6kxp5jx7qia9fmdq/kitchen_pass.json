@@ -1,0 +1,65 @@
+{
+  "scene_id": "restaurant_work_social_lookup_001",
+  "topic": "Looking up contact names from recent work and social interactions in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "runner"
+    },
+    {
+      "speaker_index": 7,
+      "role": "bartender"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 6,
+      "text": "I need the mocktail for seat three and the sparkling water with no lemon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 7,
+      "text": "Coming up, but the ginger syrup bottle is almost empty.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 6,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 7,
+      "text": "If the next table asks for another round, tell them it may take two minutes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 6,
+      "text": "Actually, they just switched to coffee because they are opening laptops.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 7,
+      "text": "Then I will start a fresh pot and put cream on the tray.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u206",
+      "speaker_index": 6,
+      "text": "Thanks, and can you lower the music near the window section a little?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u207",
+      "speaker_index": 7,
+      "text": "Sure, after I finish these two cappuccinos.",
+      "overlap_hint": "none"
+    }
+  ]
+}

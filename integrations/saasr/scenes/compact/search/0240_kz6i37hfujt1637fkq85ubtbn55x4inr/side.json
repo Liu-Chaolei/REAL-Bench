@@ -1,0 +1,77 @@
+{
+  "scene_id": "presto_restaurant_calendar_lunch_001",
+  "topic": "Calendar lookup about recent lunch companions while seated in a busy public restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "server at nearby aisle"
+    },
+    {
+      "speaker_index": 2,
+      "role": "host stand assistant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Table twelve needs waters.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I'll grab them now.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Also, the salmon is delayed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Really?",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Kitchen said six minutes, maybe seven.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Tell them before they ask.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Okay, and cappuccinos for the corner?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Wait, make that sparkling for table nine.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Right, I'll switch the tray.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Thanks, the lunch rush is wild today.",
+      "overlap_hint": "none"
+    }
+  ]
+}

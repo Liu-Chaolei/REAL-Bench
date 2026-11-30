@@ -1,0 +1,59 @@
+{
+  "scene_id": "bus_interior_contact_query_001",
+  "topic": "A passenger asks a phone-based contact lookup question while other riders talk on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "rider near the fare box"
+    },
+    {
+      "speaker_index": 4,
+      "role": "bus driver"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u009",
+      "speaker_index": 3,
+      "text": "Does the day pass still work if my phone wallet shows yesterday's date?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 4,
+      "text": "Tap it once and wait for the green light.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 3,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 4,
+      "text": "If it beeps twice, step to the side and I will check it at the red light.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 3,
+      "text": "There it goes; the screen was just slow.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "Move behind the yellow line, please, we are about to merge.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 3,
+      "text": "Sorry, I did not notice the lane closing up ahead.",
+      "overlap_hint": "none"
+    }
+  ]
+}

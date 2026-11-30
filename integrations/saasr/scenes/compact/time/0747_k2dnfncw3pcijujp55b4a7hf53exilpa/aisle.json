@@ -1,0 +1,81 @@
+{
+  "scene_id": "metro_collectible_drop_001",
+  "topic": "Collectors and commuters discussing a limited toy release inside a metro car",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "commuter reading notifications"
+    },
+    {
+      "speaker_index": 4,
+      "role": "commuter with bicycle helmet"
+    },
+    {
+      "speaker_index": 5,
+      "role": "older passenger near the doors"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "v000",
+      "speaker_index": 3,
+      "text": "The service alert says we are skipping Riverside after the next station.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v001",
+      "speaker_index": 4,
+      "text": "No, that is only for northbound trains after nine.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v002",
+      "speaker_index": 5,
+      "text": "Let the announcement finish, then we will know.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v003",
+      "speaker_index": 3,
+      "text": "Okay, but my phone keeps buzzing like the schedule changed twice.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "v004",
+      "speaker_index": 4,
+      "text": "Mine too. It is probably that convention letting out downtown.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v005",
+      "speaker_index": 5,
+      "text": "The one with all the little boxed figures?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v006",
+      "speaker_index": 3,
+      "text": "Exactly, people were comparing barcodes on the platform like stockbrokers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v007",
+      "speaker_index": 4,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "v008",
+      "speaker_index": 3,
+      "text": "One guy had three battery packs and a folding stool in his bag.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v009",
+      "speaker_index": 5,
+      "text": "When I collected stamps, we just stood in line and complained politely.",
+      "overlap_hint": "none"
+    }
+  ]
+}

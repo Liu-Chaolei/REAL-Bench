@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_square_calendar_cleanup_01",
+  "topic": "Calendar updates, contact cleanup, and computer file management",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Delete all events scheduled for October 17 from my calendar.\n\nThen, schedule a new event titled \"Birthday Party\" on October 17, from 8:00 AM to 8:00 PM.\n\nSave all properties with the ZIP code 85035.\n\nRemove the business owner in NYC from my contacts.\nThen, remove the software developer in Porto from my contacts.\n\nDelete the \"Downloads\" folder and all its contents from the root directory of my PC.\n\nLet me know once all tasks have been completed.",
+      "overlap_hint": "none"
+    }
+  ]
+}

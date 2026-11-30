@@ -1,0 +1,65 @@
+{
+  "scene_id": "dliving_contacts_messages_email_count_001",
+  "topic": "A voice query about counting recent contacts while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person on the sofa sorting a family address book"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person sitting near the coffee table with a tablet"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "I found Aunt Mara's old number in the holiday card list, but the area code changed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "Put a star beside it, and we can check with Denise after dinner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 2,
+      "text": "Also, the reunion notes should go in one folder, not scattered across three apps.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "Wait, don't delete that draft yet; it has the picnic directions.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 2,
+      "text": "I'm not deleting it, I'm just moving the attachment to the shared drive.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 1,
+      "text": "Okay, then label it with the month so Dad can find it later.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 2,
+      "text": "Good call; he always searches by the date first and the sender second.",
+      "overlap_hint": "none"
+    }
+  ]
+}

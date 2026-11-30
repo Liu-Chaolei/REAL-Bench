@@ -1,0 +1,89 @@
+{
+  "scene_id": "scafe_granddaughters_shopping_calendar_001",
+  "topic": "Street cafe conversations around family visits, toy shopping, and weekly plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cafe patron comparing toy prices"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend at sidewalk table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "That little craft stall has wooden animals again, but the boxed toys cost less online.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "For kids, packaging barely matters; they only remember the game you play with them.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "True, though my niece judges everything by sparkle density.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I found a miniature tea set that might survive exactly one afternoon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Wait, check the returns policy before you order anything fragile.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Good point; last birthday, one tiny cup arrived without a handle.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "The bookstore beside the tram stop sells sticker books, too.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "If the girls visit this week, stickers could keep them busy during lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "I should make a list before the espresso makes me overconfident.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Then add batteries, crayons, and a plan for hiding the receipts.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

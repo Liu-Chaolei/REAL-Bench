@@ -1,0 +1,19 @@
+{
+  "scene_id": "dliving_contacts_city_01",
+  "topic": "Identifying the most common sender city and counting younger contacts",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Of the last 8 emails I've received, find the most common city of all senders who are in my contacts, ignoring senders not in my contacts, and tell me how many contacts in this city are at least 20 years younger than me as a number only.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scene_id": "cafeteria_property_coordination_001",
+  "topic": "Cafeteria customers coordinating directions and access near a Samara property meeting",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cafeteria customer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "cafeteria customer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The cafeteria is crowded, but I found us a quiet table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "That table looks better.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The contractor posted an arrival time near the service entrance.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "We should choose a table away from the lunch rush.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, Viktor's group may have reserved the west rooms.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "If so, we can compare directions upstairs afterward.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "domestic_kitchen_contact_cleanup_01",
+  "topic": "Contact and calendar cleanup during kitchen activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Delete Adelaide, Oana, Vasile, and Aurel from my contacts, and remove all future events involving them. Notify me if there are multiple contact matches and I'll let you know the correct one.",
+      "overlap_hint": "none"
+    }
+  ]
+}

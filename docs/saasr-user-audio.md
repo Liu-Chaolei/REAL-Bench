@@ -1,33 +1,57 @@
 # SAASR 连续多说话人模拟用户
 
+SAASR 原本是生成 Speaker-Attributed ASR 模拟数据的多说话人场景工具。
+在 REAL-Bench 中，它负责模拟用户、背景对话、房间混响和环境噪声，
+与被测 Agent、用于转写的 ASR 模型相互独立。文本评测不依赖它。
+
+**compact 100 题的代码和资源现已随仓库发布**，入口是
+[`integrations/saasr/README.md`](../integrations/saasr/README.md)。
+其中包含连续 worker、100 个任务的场景映射、原始 YAML、对话 JSON，
+以及使用到的参考声音和噪声；无需取得另一个 `saasr-pro` 仓库或私有镜像。
+Qwen3-TTS 模型权重仍需单独下载。
+
 在任意 full-duplex 语音域中，通过开关使用 SAASR 合成用户声音与连续背景。
 初始请求、后续回复、澄清和 backchannel 都从当次文本合成；场景 YAML 里的旧主文本、
 已有 `target_tts.wav` 和已有多说话人混音不作为当前用户发言播放。
 
 ## 准备独立运行环境
 
-τ 不需要安装 PyTorch 或 Qwen3-TTS。使用修改后的 `saasr-pro` 创建独立环境，
-安装其普通依赖与 `docker/saasr/requirements-runtime.txt` 中的模型运行时依赖：
+τ 不需要在自己的环境安装 PyTorch 或 Qwen3-TTS。从 REAL-Bench 根目录
+为随仓库提供的 SAASR worker 创建独立环境：
 
 ```bash
-cd /path/to/saasr-pro
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -e .
-.venv/bin/python -m pip install -r docker/saasr/requirements-runtime.txt
+python3.12 -m venv integrations/saasr/renderer/.venv
+integrations/saasr/renderer/.venv/bin/python -m pip install \
+  -r integrations/saasr/renderer/requirements-runtime.txt
+integrations/saasr/renderer/.venv/bin/python -m pip install \
+  ./integrations/saasr/renderer
 ```
 
-准备 Qwen3-TTS-12Hz-1.7B-Base 完整权重，以及场景 YAML 引用的对话 JSON、
-参考声音和 DEMAND 噪声。运行配置的 `model_dir` 覆盖场景 YAML 中的模型位置，
+准备 [Qwen3-TTS-12Hz-1.7B-Base 完整权重](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)。
+compact 的对话 JSON、参考声音和 DEMAND 噪声已在 `integrations/saasr/scenes/compact/`，
+文件大小和 SHA-256 记录在该目录的 `manifest.json`。
+运行配置的 `model_dir` 覆盖场景 YAML 中的模型位置，
 无需改动原始场景文件。模型只在 worker 首次执行合成时加载一次，后续任务复用模型
 和参考声音克隆提示；各任务的背景音轨和播放位置独立。
 
 ## 场景映射和开关
 
-复制 `integrations/saasr/runtime.example.json`，填写独立 Python 路径、模型路径和 GPU。
+compact 使用已发布的 `integrations/saasr/scenes/compact/index.json`，无需再生成索引。
+衍生题按 `source_task_id` 复用原场景，100 道题都有显式映射。
+运行以下命令生成本机配置：
+
+```bash
+python3 integrations/saasr/prepare_config.py \
+  --worker-python integrations/saasr/renderer/.venv/bin/python \
+  --model-dir /absolute/path/to/Qwen3-TTS-12Hz-1.7B-Base \
+  --device cuda:0 --output integrations/saasr/runtime.local.json
+```
+
+也可复制 `integrations/saasr/runtime.example.json`，填写独立 Python 路径、模型路径和 GPU。
 `worker_commands` 是参数数组，不经过 shell。每条命令启动一个常驻进程，`devices`
 按顺序指定该进程使用的 GPU。可以增加多条命令分配多张 GPU；同一 GPU 的推理串行执行。
 
-在 τ 中为已有场景建立通用索引：
+若使用另外取得的场景集合，可在 τ 中建立通用索引：
 
 ```bash
 UV_FROZEN=1 uv run python -m tau2.voice.saasr_index \
@@ -52,8 +76,9 @@ tau2 run --audio-native --benchmark none --domain gaia2 \
 
 关闭时使用 `--user-audio-renderer standard` 并去掉 `--saasr-config`；默认就是关闭。
 选中任务的全部映射和资源在打开 Agent 之前检查，缺失时报告错误，不自动跳过或替换。
-现有 Gaia2 配置有798条，缺少 `0198_np1ttb9tu3n4vsigme0uld5fulbx6bi4` 和
-`0888_51l8dcuw8jy68uqr68f725b0mk479ar2`。
+历史本地 Gaia2 集合有798条，不随此 compact 发布包提供；其缺少的
+`0198_np1ttb9tu3n4vsigme0uld5fulbx6bi4` 和
+`0888_51l8dcuw8jy68uqr68f725b0mk479ar2` 均不在 compact 的100个家族中。
 
 Python 调用时，在 `AudioNativeConfig` 设置相同的 `user_audio_renderer` 和
 `saasr_config=SaasrConfig.from_file(...)`。使用本地 `max_concurrency` 控制并发通话；
@@ -112,7 +137,8 @@ runner 结束时才回收共享 worker。
 [
   "/path/to/tau2-bench/.venv/bin/python",
   "/path/to/tau2-bench/integrations/saasr/docker_worker.py",
-  "--source", "/path/to/saasr-pro",
+  "--source", "/path/to/REAL-Bench/integrations/saasr/renderer",
+  "--scene-root", "/path/to/REAL-Bench/integrations/saasr/scenes/compact",
   "--model", "/path/to/Qwen3-TTS-12Hz-1.7B-Base",
   "--output-root", "/path/to/tau2-bench/data/simulations",
   "--worker-directory", "{worker_directory}",
@@ -136,19 +162,20 @@ runner 结束时才回收共享 worker。
 UV_FROZEN=1 uv run python -m tau2.voice.saasr_check \
   --config /path/to/runtime.local.json --domain gaia2 --task-id <任务ID> \
   --text 'Hello, I need your help.' --text 'Yes, please.' \
-  --output data/simulations/saasr-audio-check
+  --output data/results/saasr-audio-check
 ```
 
 该检查保存连续混音、各段主声及独立背景，不衡量 Agent 准确率。
 
 ```bash
 # τ：离线合约与语音回归
-UV_FROZEN=1 uv run pytest tests/test_voice/test_saasr.py tests/test_checkpoint.py
+UV_FROZEN=1 uv run pytest tests/test_voice/test_saasr_stream.py tests/test_checkpoint.py
 make test-voice
 
-# SAASR：真实排程、混响、噪声；fake TTS，不需要 GPU
-/path/to/saasr-pro/.venv/bin/python -m pytest \
-  /path/to/saasr-pro/tests/test_continuous.py
+# SAASR：发布资源校验、真实排程、混响、噪声；fake TTS，不需要 GPU
+integrations/saasr/renderer/.venv/bin/python -m pip install pytest
+integrations/saasr/renderer/.venv/bin/python -m pytest \
+  integrations/saasr/renderer/tests -q
 ```
 
 真实 GPU 与 Qwen 通话验收需另外提供完整模型和可用的 API 配置。

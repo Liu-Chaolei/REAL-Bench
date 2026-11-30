@@ -1,0 +1,93 @@
+{
+  "scene_id": "bus_reunion_coordination_001",
+  "topic": "Coordinating a reunion while riding a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "passenger checking transit app"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend carrying a tote bag"
+    },
+    {
+      "speaker_index": 3,
+      "role": "older passenger near rear doors"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "This bus is crawling by the stadium again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, match traffic started early today.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "If we miss the park stop, we can still walk from Trent Bridge.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 3,
+      "text": "Take the next one, love, it cuts through quicker.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "Good shout, thanks. I am carrying plates and napkins.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "Did anyone remember a lighter bag for the paper cups?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "I packed cups, but the banner poles stayed in the hallway.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 3,
+      "text": "Mind the bend, that pram needs room.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Right, I will stand closer to the rail.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "The driver just announced roadworks near the square.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "That explains the detour past the old market.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 3,
+      "text": "You two sound like you are setting up a proper gathering.",
+      "overlap_hint": "none"
+    }
+  ]
+}

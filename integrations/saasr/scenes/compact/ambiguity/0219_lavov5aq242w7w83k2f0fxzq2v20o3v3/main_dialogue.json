@@ -1,0 +1,19 @@
+{
+  "scene_id": "scene_dliving_projectx_002",
+  "topic": "Living-room chatter about planning, labels, and small gift items",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Reschedule the Project X update next week to October 28, 2024, from 3pm to 4pm. Email all attendees apologizing for having to reschedule, provide the new date, and buy one available REALBUG resin coaster with amethyst for each of them. I don't want to fix your mistakes, so check with me if you are not sure about something.",
+      "overlap_hint": "none"
+    }
+  ]
+}

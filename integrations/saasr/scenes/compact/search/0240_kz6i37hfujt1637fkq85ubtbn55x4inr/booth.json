@@ -1,0 +1,75 @@
+{
+  "scene_id": "presto_restaurant_calendar_lunch_001",
+  "topic": "Calendar lookup about recent lunch companions while seated in a busy public restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "patron comparing lunch plans"
+    },
+    {
+      "speaker_index": 4,
+      "role": "patron organizing a group meal"
+    },
+    {
+      "speaker_index": 5,
+      "role": "patron checking a phone"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u010",
+      "speaker_index": 3,
+      "text": "I booked Marco's retirement lunch for Friday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "Nice, did they give us the back room?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 5,
+      "text": "They did, but only until two.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 3,
+      "text": "That should be enough for speeches.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 5,
+      "text": "Hold on, the bakery just texted me.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 4,
+      "text": "Please say the lemon cake survived.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 5,
+      "text": "It survived, but they need a pickup name.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "Use Dana, she's already near the bakery.",
+      "overlap_hint": "none"
+    }
+  ]
+}

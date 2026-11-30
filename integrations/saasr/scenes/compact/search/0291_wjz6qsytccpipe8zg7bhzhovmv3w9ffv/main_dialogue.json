@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_square_contact_ratio_001",
+  "topic": "Analyzing employment records by country",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find the ratio of employed contacts to the total number of contacts for each unique country with at least two employed contacts. Assume contacts with a job title that includes the word \"former\" are not employed unless there is a new job also listed and assume any \"doctoral candidate\" contacts are employed. Then, give me the country with the highest ratio below 1.",
+      "overlap_hint": "none"
+    }
+  ]
+}

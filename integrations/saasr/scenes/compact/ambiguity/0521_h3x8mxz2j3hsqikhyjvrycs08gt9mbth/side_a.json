@@ -1,0 +1,65 @@
+{
+  "scene_id": "wine_tasting_straffic_01",
+  "topic": "Wine tasting event preparations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "host staff"
+    },
+    {
+      "speaker_index": 2,
+      "role": "assistant host"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "a_000",
+      "speaker_index": 1,
+      "text": "The curb lane is blocked again so keep the entrance clear for arriving guests tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a_001",
+      "speaker_index": 2,
+      "text": "I am moving the cones closer because delivery trucks keep squeezing past the patio door.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "a_002",
+      "speaker_index": 1,
+      "text": "A sedan should circle back after tasting starts so watch the crosswalk closely there too.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "a_003",
+      "speaker_index": 2,
+      "text": "The spare glasses are still in the back room and the ice is running low.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a_004",
+      "speaker_index": 1,
+      "text": "If the street gets louder I will seat the early guests near the windows inside.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "a_005",
+      "speaker_index": 2,
+      "text": "I can hand out menus while you confirm which table gets the larger bottles first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a_006",
+      "speaker_index": 1,
+      "text": "Perfect and keep one umbrella by the door in case the drizzle worsens later tonight.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "a_007",
+      "speaker_index": 2,
+      "text": "I already told the runner to stay by the curb until the coupe comes back.",
+      "overlap_hint": "none"
+    }
+  ]
+}

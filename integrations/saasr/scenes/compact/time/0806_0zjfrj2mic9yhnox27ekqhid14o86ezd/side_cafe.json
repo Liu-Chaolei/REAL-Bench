@@ -1,0 +1,53 @@
+{
+  "scene_id": "busy_traffic_phone_monitoring_01",
+  "topic": "Phone notifications and travel planning near busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "delivery rider taking a break"
+    },
+    {
+      "speaker_index": 4,
+      "role": "cafe worker near the sidewalk"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "The order tablet keeps buzzing beside the coffee machine.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "I know; the alerts are hard to hear over traffic.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Could you mark the pickup shelf with larger labels?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Wait, the printer is still missing two receipts.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Right, I will check the counter before leaving.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Then take the side street; the main road is blocked.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

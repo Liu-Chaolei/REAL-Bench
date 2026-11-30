@@ -1,0 +1,83 @@
+{
+  "scene_id": "bus_reunion_coordination_001",
+  "topic": "Coordinating a reunion while riding a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "commuter by window"
+    },
+    {
+      "speaker_index": 5,
+      "role": "commuter in aisle seat"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 4,
+      "text": "Can you hold my coffee while I check the route map?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "Careful, the lid is loose.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "I need a shop that sells outdoor tape and spare batteries.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 5,
+      "text": "There is a hobby place two stops after Victoria Centre.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 4,
+      "text": "Do they stock model kits, or just train bits?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 5,
+      "text": "Mostly kits, I saw launch pads in the window last month.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 4,
+      "text": "Hold on, that sounds exactly like the kind of errand I need.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 5,
+      "text": "Then get off with me, I am heading that way.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 4,
+      "text": "Fine, but text me the stop name before I forget.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 5,
+      "text": "Done. Also, keep your bag away from the wet floor.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 4,
+      "text": "Thanks, this bus braking is doing me no favors.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

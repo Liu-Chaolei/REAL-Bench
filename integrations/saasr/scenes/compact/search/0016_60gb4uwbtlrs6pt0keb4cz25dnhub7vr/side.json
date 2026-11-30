@@ -1,0 +1,65 @@
+{
+  "scene_id": "omeeting_cab_belgium_contacts_001",
+  "topic": "Office meeting about contact-city counts and taxi ride duration reporting",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "data analyst"
+    },
+    {
+      "speaker_index": 2,
+      "role": "project coordinator"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "I put the Belgian contact summary on slide four.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The taxi export still has a few airport pickups mixed in.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the city field sometimes shows borough names, not the mailing city.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Good catch; I can normalize those before we calculate the peak ride.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "If two cities tie, the report needs one maximum across both sets, not separate notes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 1,
+      "text": "I'll add a check and round the final number so finance can read it quickly.",
+      "overlap_hint": "none"
+    }
+  ]
+}

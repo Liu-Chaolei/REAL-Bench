@@ -1,0 +1,95 @@
+{
+  "scene_id": "bus_housewarming_planning_001",
+  "topic": "Planning a housewarming party while riding a crowded bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "bus passenger planning the party"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend helping with party supplies"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The bus is crowded; I barely found a seat.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, it is; I was worried.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I'm heading downtown to meet my sister.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, my sister needs party decorations.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I promised to bring something playful.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "A board game could keep everyone talking.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "There is a little shop near her apartment.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Maybe grab snacks before we get off.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Good idea; the next stop has a market.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "I need fruit, sparkling water, and napkins.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Send me the address when you arrive.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "I will, once this bus clears the tunnel.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "The signal should improve after the bridge.",
+      "overlap_hint": "none"
+    }
+  ]
+}

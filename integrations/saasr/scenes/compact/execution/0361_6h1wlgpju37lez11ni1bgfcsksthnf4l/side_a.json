@@ -1,0 +1,47 @@
+{
+  "scene_id": "metro_reschedule_001",
+  "topic": "Rescheduling notices and commuter chatter on a metro ride",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "These trains always lurch right after the tunnel.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I think the next stop will be crowded with commuters.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait the stadium crowd is already boarding here.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "That explains the backpacks everywhere.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

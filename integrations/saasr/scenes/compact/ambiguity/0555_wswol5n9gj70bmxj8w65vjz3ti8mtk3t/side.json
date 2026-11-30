@@ -1,0 +1,65 @@
+{
+  "scene_id": "domestic_kitchen_calendar_cancel_avengers_bubble_ball",
+  "topic": "canceling the day's plans while a household kitchen conversation continues nearby",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person making breakfast at the stove"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person rinsing mugs by the sink"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The kettle's nearly done, and I left ginger slices beside your mug.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Good, the cupboard has honey, but the lemon's a little soft.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Use it anyway, nobody's judging citrus during a fever morning.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I also saw three meeting notebooks on the counter, should I stack them somewhere?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Put them by the fruit bowl, away from the pancake batter.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Okay, and there's a delivery coupon stuck under the magnet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Check whether it covers toys too, because someone mentioned a surprise for the whole group.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right, but I need names first, or the cart will become a guessing game.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

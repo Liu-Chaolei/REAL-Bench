@@ -1,0 +1,59 @@
+{
+  "scene_id": "dliving_contacts_city_01",
+  "topic": "Identifying the most common sender city and counting younger contacts",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person sorting mail on the coffee table"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person folding laundry nearby"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Did you put the kettle on, or is that smell coming from the neighbor's kitchen?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The delivery window changed again, so I marked the afternoon slot on the calendar.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the blue box belongs in the hallway, not with the things going upstairs.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I know, but the hallway is already crowded with umbrellas and that unopened lamp.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Then let's leave it beside the sofa until the recycling gets collected.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Good idea, and remind me to call Maya before dinner about Saturday's plans.",
+      "overlap_hint": "none"
+    }
+  ]
+}

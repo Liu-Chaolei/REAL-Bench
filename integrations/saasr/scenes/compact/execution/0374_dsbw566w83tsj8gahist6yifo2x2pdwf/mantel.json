@@ -1,0 +1,105 @@
+{
+  "scene_id": "dliving_gift_order_lunch_followup_001",
+  "topic": "gift planning, lunch invitations, and living room chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person arranging snacks on the coffee table"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person sitting near the television"
+    },
+    {
+      "speaker_index": 5,
+      "role": "person by the doorway with a laundry basket"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "v000",
+      "speaker_index": 3,
+      "text": "Do we still have crisps, or did movie night destroy them?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v001",
+      "speaker_index": 4,
+      "text": "There is half a bag behind the board games.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v002",
+      "speaker_index": 5,
+      "text": "Please do not serve anything from behind the board games.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v003",
+      "speaker_index": 3,
+      "text": "Relax, I was going to put them in a bowl first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v004",
+      "speaker_index": 4,
+      "text": "That is not the sanitation upgrade you think it is.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v005",
+      "speaker_index": 5,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "v006",
+      "speaker_index": 3,
+      "text": "The lunch calendar is getting crowded for next week.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v007",
+      "speaker_index": 4,
+      "text": "Bronwyn mentioned Tuesday, but Astrid usually teaches late then.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v008",
+      "speaker_index": 5,
+      "text": "If they choose Saturday, we can use that sunny cafe.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v009",
+      "speaker_index": 3,
+      "text": "The one with the lemon tart and tiny tables?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v010",
+      "speaker_index": 4,
+      "text": "Yes, but book early because the window seats vanish fast.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "v011",
+      "speaker_index": 5,
+      "text": "I will write that down before the dryer finishes singing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v012",
+      "speaker_index": 3,
+      "text": "Can somebody dim the lamp? It is glaring on the screen.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v013",
+      "speaker_index": 4,
+      "text": "Got it, but the switch clicks louder than the kettle.",
+      "overlap_hint": "none"
+    }
+  ]
+}

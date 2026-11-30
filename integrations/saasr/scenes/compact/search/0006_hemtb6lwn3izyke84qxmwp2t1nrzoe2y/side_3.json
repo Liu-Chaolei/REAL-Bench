@@ -1,0 +1,75 @@
+{
+  "scene_id": "public_restaurant_age_lookup_001",
+  "topic": "Restaurant conversations during a property and crime-rate lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 7,
+      "role": "traveler"
+    },
+    {
+      "speaker_index": 8,
+      "role": "local resident"
+    },
+    {
+      "speaker_index": 9,
+      "role": "restaurant regular"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side3_000",
+      "speaker_index": 7,
+      "text": "Is the train station walkable from this part of town?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_001",
+      "speaker_index": 8,
+      "text": "It is about fifteen minutes, though the hill feels longer with luggage.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_002",
+      "speaker_index": 9,
+      "text": "Take the bus after dark; the stop is right outside the market.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_003",
+      "speaker_index": 7,
+      "text": "That helps. I am meeting someone who arrives late on Friday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_004",
+      "speaker_index": 8,
+      "text": "Friday traffic backs up near the bridge, so allow extra time.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_005",
+      "speaker_index": 9,
+      "text": "You can also wait here; the staff do not mind lingering customers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_006",
+      "speaker_index": 7,
+      "text": "I may do that, especially if the weather turns unpleasant.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_007",
+      "speaker_index": 8,
+      "text": "The forecast says showers, but the morning should stay clear.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side3_008",
+      "speaker_index": 9,
+      "text": "Then order coffee before the dinner crowd fills every table.",
+      "overlap_hint": "none"
+    }
+  ]
+}

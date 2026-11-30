@@ -1,0 +1,81 @@
+{
+  "scene_id": "public_restaurant_contacts_calendar_scene_001",
+  "topic": "Coordinating a first meeting with new colleagues while seated in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "server"
+    },
+    {
+      "speaker_index": 2,
+      "role": "project coordinator"
+    },
+    {
+      "speaker_index": 3,
+      "role": "designer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Welcome back, folks. Are you still waiting on one more person, or should I bring menus now?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Menus would be great, thanks. We are comparing onboarding notes before the afternoon rush starts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 3,
+      "text": "And coffee, please. The client sent three welcome bios, but the attachments are scattered everywhere.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "No problem. I can put the coffees in before the kitchen gets buried with lunch orders.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 3,
+      "text": "I hope the new analysts like this place. It is loud, but the corner booths are good for planning.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "The important thing is avoiding another awkward invite. Last week two teams booked the same room.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 3,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Sorry to cut in, but the soup is mushroom today, not tomato. Any allergies at the table?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "None for me. Actually, mushroom is perfect if we stay through the calendar cleanup.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "scene_id": "dliving_contact_lookup_001",
+  "topic": "Looking up contacts while family members chat in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person adjusting the living room lamp"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person sitting on the sofa with tea"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Could you dim the lamp?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Sure, the shade is crooked.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yeah, that's better.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Mara left cookies by the laptop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Don't eat those yet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Wait, the dog is sniffing them.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Scoot him away gently.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "The tablet still shows the address book.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Good, I need the town column.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

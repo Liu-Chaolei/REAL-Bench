@@ -20,3 +20,9 @@ tau2 run --benchmark compact --agent-llm gpt-4.1 --user-llm gpt-4.1
 ```
 
 Use `tau2 benchmarks list` to inspect the installed full and compact manifests.
+
+For Qwen voice runs, the continuous SAASR worker, all 100 scene YAML mappings,
+dialogue JSON and used speaker/noise recordings are published under
+[`integrations/saasr/`](../integrations/saasr/README.md). Follow that guide to
+install the independent worker environment and generate `runtime.local.json`.
+Text runs do not need SAASR. Qwen3-TTS model weights are downloaded separately.

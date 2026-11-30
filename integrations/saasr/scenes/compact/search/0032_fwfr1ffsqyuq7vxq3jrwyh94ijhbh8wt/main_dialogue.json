@@ -1,0 +1,19 @@
+{
+  "scene_id": "dliving_contact_lookup_001",
+  "topic": "Looking up contacts while family members chat in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Who sent me an email that mentions ‘physics’ who is closest to me in age? Give me the first name of the contact. If there is a tie, sort the tied ones alphabetically by the city they live in and give me the first one.",
+      "overlap_hint": "none"
+    }
+  ]
+}

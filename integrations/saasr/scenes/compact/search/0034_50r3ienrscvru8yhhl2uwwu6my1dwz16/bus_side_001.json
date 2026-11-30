@@ -1,0 +1,41 @@
+{
+  "scene_id": "bus_research_contact_lookup_002",
+  "topic": "Passengers discussing transit plans and a campus survey on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "passenger near rear doors"
+    },
+    {
+      "speaker_index": 2,
+      "role": "seated passenger"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The display says Maple Avenue is next, so we have time to find the tickets.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I saved both passes in my wallet app.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "My sister is meeting us outside the library after her shift.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "The library entrance moved while they repair the old steps.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

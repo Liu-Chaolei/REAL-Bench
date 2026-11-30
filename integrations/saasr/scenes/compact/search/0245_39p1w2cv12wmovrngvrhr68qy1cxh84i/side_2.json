@@ -1,0 +1,59 @@
+{
+  "scene_id": "street_cafe_message_calendar_lookup_01",
+  "topic": "Searching recent messages and checking the calendar",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "local musician"
+    },
+    {
+      "speaker_index": 4,
+      "role": "grant applicant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "v000",
+      "speaker_index": 3,
+      "text": "The owner says the courtyard concert starts after sunset.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v001",
+      "speaker_index": 4,
+      "text": "I heard a local quartet is testing a new set tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v002",
+      "speaker_index": 3,
+      "text": "Could you save me a seat near the speakers?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v003",
+      "speaker_index": 4,
+      "text": "Absolutely, but bring a jacket; the wind gets sharp.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v004",
+      "speaker_index": 3,
+      "text": "I am meeting someone here to review a grant proposal.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v005",
+      "speaker_index": 4,
+      "text": "Then borrow my spare pen; mine is leaking again.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "v006",
+      "speaker_index": 3,
+      "text": "Thanks, and remind me to silence that group chat.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

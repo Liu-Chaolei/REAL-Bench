@@ -1,0 +1,75 @@
+{
+  "scene_id": "scafe_granddaughters_shopping_calendar_001",
+  "topic": "Street cafe conversations around family visits, toy shopping, and weekly plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "barista"
+    },
+    {
+      "speaker_index": 4,
+      "role": "regular customer"
+    },
+    {
+      "speaker_index": 5,
+      "role": "delivery cyclist"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Two cappuccinos for the corner table, and one lemonade with extra ice.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Is the lemon cake still warm, or did I miss my chance?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 3,
+      "text": "Still warm, but the last slice is leaning dangerously close to that cyclist.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 5,
+      "text": "Hey, I only look guilty because the traffic was terrible.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 4,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 5,
+      "text": "There was a pram, a dog, and a violinist occupying one bicycle lane.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "If you bring back the empty crate, I will protect your cake claim.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 5,
+      "text": "Deal, but pour me water first; the hill nearly finished me.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 4,
+      "text": "Make that two waters, please; I am walking to the station after this.",
+      "overlap_hint": "none"
+    }
+  ]
+}

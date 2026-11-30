@@ -1,0 +1,63 @@
+{
+  "scene_id": "pstation_apartment_search_01",
+  "topic": "Transit platform chatter and housing search",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 3,
+      "role": "traveler"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The board says the next train is running late again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 3,
+      "text": "I am trying to get across town before the office closes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 1,
+      "text": "You might still make it if the express platform reopens.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "The agent sent me a map with three stops marked.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 3,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Let us wait by the yellow line and see what they announce.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

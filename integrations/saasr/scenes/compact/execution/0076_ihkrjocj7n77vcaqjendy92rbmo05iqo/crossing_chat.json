@@ -1,0 +1,47 @@
+{
+  "scene_id": "busy_leuven_traffic_001",
+  "topic": "Traffic-side logistics and city errands",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "cyclist near the curb"
+    },
+    {
+      "speaker_index": 7,
+      "role": "companion guiding a handcart"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 6,
+      "text": "Keep close to the curb; buses are squeezing past.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 7,
+      "text": "Right, I am watching the mirrors.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 6,
+      "text": "Once this signal changes, we can cross safely.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 7,
+      "text": "Hold on, a cyclist is coming through.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 6,
+      "text": "Thanks, I would rather not scare him.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

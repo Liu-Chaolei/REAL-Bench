@@ -1,0 +1,19 @@
+{
+  "scene_id": "bus_research_contact_lookup_002",
+  "topic": "Passengers discussing transit plans and a campus survey on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find all contacts who have mentioned the word \"propaganda\" in a Chats or Messages message I've received and tell me which of them are most often attendees of scheduled events at any point in the past or future that have \"Research\" in the event title. Send me a message with the name of the contact you found. If there's a tie, break it by tied contacts first names alphabetically, returning the first result to me.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "scene_id": "domestic_kitchen_product_testing_001",
+  "topic": "Preparing a kitchen-based product testing invitation",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "household host"
+    },
+    {
+      "speaker_index": 4,
+      "role": "neighbor helping with refreshments"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Did you chill the juice?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Not yet; the fridge is full.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 3,
+      "text": "I can shift the bottles.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 4,
+      "text": "Good, leave room for dessert.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 3,
+      "text": "Should we use the blue trays?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 4,
+      "text": "Yes, they stack more safely.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 3,
+      "text": "Then bring two from the pantry.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u108",
+      "speaker_index": 4,
+      "text": "On it, but one is dusty.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

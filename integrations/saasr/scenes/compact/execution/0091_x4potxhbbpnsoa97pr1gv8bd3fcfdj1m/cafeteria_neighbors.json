@@ -1,0 +1,53 @@
+{
+  "scene_id": "public_cafeteria_admin_tasks_01",
+  "topic": "Administrative errands, email follow-up, property management, and costume accessory ordering",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "neighborhood association member"
+    },
+    {
+      "speaker_index": 6,
+      "role": "neighborhood association member"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "Leila said the neighborhood group may visit after lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "Really? They wanted a quiet corner for planning.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 5,
+      "text": "Yes, their map is covered with notes about bus stops.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 6,
+      "text": "That could help us choose a better meeting place.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 5,
+      "text": "I'll ask whether they need printed copies today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 6,
+      "text": "Please do; the copier near the counter works now.",
+      "overlap_hint": "none"
+    }
+  ]
+}

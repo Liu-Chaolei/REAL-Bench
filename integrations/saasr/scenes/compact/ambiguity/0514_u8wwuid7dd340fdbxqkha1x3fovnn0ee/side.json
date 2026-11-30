@@ -1,0 +1,65 @@
+{
+  "scene_id": "pstation_app_cleanup_001",
+  "topic": "A commuter dictates a broad app cleanup request while conversations continue around a busy public transit station.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter with suitcase"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter checking departure board"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "This platform is packed; the airport train still hasn't posted a track.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and the boards keep flickering.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "If it switches again, I'm dragging my suitcase to the escalator early.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Hold on, your stop just changed to Bay Three.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Bay Three is downstairs, right past the closed coffee stand.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right, thanks.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "No problem; I nearly missed it yesterday because the speakers were muffled.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Then let's move before the whole crowd notices.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

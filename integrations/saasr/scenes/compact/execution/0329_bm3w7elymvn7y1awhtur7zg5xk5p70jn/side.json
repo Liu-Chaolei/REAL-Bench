@@ -1,0 +1,59 @@
+{
+  "scene_id": "office_meeting_email_triage_001",
+  "topic": "Project meeting coordination and administrative follow-up",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "project coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "meeting facilitator"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Before we leave, does the client list need a second reviewer?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yes, I flagged the contracts with missing approval dates.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Marina will bring the printed agenda to tomorrow's steering meeting.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Could someone reserve the small conference room for noon?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I'll handle that after I update the calendar.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Thanks, and please add the video link to the invitation.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

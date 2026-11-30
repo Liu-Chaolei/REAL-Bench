@@ -1,0 +1,57 @@
+{
+  "scene_id": "tbus_lunch_001",
+  "topic": "bus commute lunch chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 4,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 5,
+      "role": "commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 3,
+      "text": "I still prefer the noodle kiosk by the office park.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 4,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 5,
+      "text": "The dumpling cart moves faster after noon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 3,
+      "text": "They also have that spicy broth I keep chasing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 4,
+      "text": "Then we can check it once we get downtown.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 5,
+      "text": "I will ask the driver when he opens the doors.",
+      "overlap_hint": "none"
+    }
+  ]
+}

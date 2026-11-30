@@ -1,0 +1,45 @@
+{
+  "scene_id": "omeeting_quarterly_review_01",
+  "topic": "Office meeting room chatter during a project review",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "facilitator"
+    },
+    {
+      "speaker_index": 4,
+      "role": "coworker"
+    },
+    {
+      "speaker_index": 5,
+      "role": "coworker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Before we wrap, can someone confirm the whiteboard markers are in the supply drawer?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Yeah, I saw them.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 5,
+      "text": "Those were taken to the break area, not the cabinet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 3,
+      "text": "Then we can reset the room before the client arrives.",
+      "overlap_hint": "none"
+    }
+  ]
+}

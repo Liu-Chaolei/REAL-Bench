@@ -1,0 +1,59 @@
+{
+  "scene_id": "public_square_email_errand_001",
+  "topic": "Public-square conversation during an email-related errand",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "market visitor"
+    },
+    {
+      "speaker_index": 2,
+      "role": "market visitor"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The fountain is running again, and children are circling it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "The bakery cart has fresh rolls, but the line is already long.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Could you hold my place while I check the bus board?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Sure, and bring back two lemon pastries if they have any.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Look, that blue folder belongs to the community theater.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Let's leave it with the information desk before the rain starts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Good idea; I can hear thunder beyond the tram stop.",
+      "overlap_hint": "none"
+    }
+  ]
+}

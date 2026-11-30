@@ -1,0 +1,87 @@
+{
+  "scene_id": "metro_glow_lab_order_002",
+  "topic": "Coordinating science kit details during a metro ride",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "university assistant"
+    },
+    {
+      "speaker_index": 4,
+      "role": "journalism lecturer"
+    },
+    {
+      "speaker_index": 5,
+      "role": "passenger checking route map"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Professor Ames will want the outreach note trimmed to one paragraph.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Yes, reporters ignore anything that reads like a warehouse receipt.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 5,
+      "text": "Sorry, does this line still stop at Museum Square tonight?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 3,
+      "text": "It does, but only the front doors open because of platform repairs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 5,
+      "text": "Got it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "Anyway, for the campus fair, emphasize what children observe rather than the shopping details.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "So lead with curiosity, then mention the materials are already being arranged.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 4,
+      "text": "Exactly. Also, never bury the safety note after the fun headline.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 5,
+      "text": "The announcement board just blinked; I think we are slowing down.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 3,
+      "text": "Then pack your notebook now, the aisle will turn into a river.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 4,
+      "text": "Before we get off, text me the final wording with the product title and count.",
+      "overlap_hint": "none"
+    }
+  ]
+}

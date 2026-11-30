@@ -1,0 +1,19 @@
+{
+  "scene_id": "omeeting_email_and_setup_01",
+  "topic": "inbox cleanup and project logistics",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Move Koenraad's email about \"Advice on Community Project\" and Nonglak's email about \"K-pop and Sustainable Living\", to the trash folder. Reply to Amal's email about \"Collaboration Opportunity: Sustainable Set Design\" declining his proposition. Buy the $10.22 small red plastic Go Matria and the $12.00 Go Matria.",
+      "overlap_hint": "none"
+    }
+  ]
+}

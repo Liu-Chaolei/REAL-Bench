@@ -1,0 +1,65 @@
+{
+  "scene_id": "domestic_kitchen_product_testing_001",
+  "topic": "Preparing a kitchen-based product testing invitation",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "kitchen coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "prep assistant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The kettle is hot; move the jars.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Wait, I will clear the counter.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Keep the tasting cups near the sink.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Those lids need a quick rinse.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The timer just beeped; check the tray.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "All right, I have oven gloves.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "The samples are ready.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Please count the clean spoons.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

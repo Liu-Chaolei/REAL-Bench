@@ -1,0 +1,77 @@
+{
+  "scene_id": "public-transit-station-travel-planning-001",
+  "topic": "Station chatter about trips, transfers, and boarding",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "parent organizing a family trip"
+    },
+    {
+      "speaker_index": 4,
+      "role": "teenager waiting beside the luggage"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u010",
+      "speaker_index": 3,
+      "text": "Keep the blue backpack beside you while I check.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "Okay, I'm holding it here.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Close that pocket now; losing the reservation would hurt.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "The desk can reprint it from the booking code.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 3,
+      "text": "Maybe, I'd rather not test that during transfer.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 4,
+      "text": "Look, the lift is on the far side.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 3,
+      "text": "Excellent, the stroller will be easier there upstairs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "Can we stop for snacks after we clear security?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "Only briefly, because our connection leaves in ten.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 4,
+      "text": "We should hear boarding soon, so stay ready.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "scene_id": "public_square_project_update_01",
+  "topic": "Project file organization and calendar coordination",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person waiting near the fountain"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend seated on a nearby bench"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The fountain is louder today but the bench is free.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah I can still hear you.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The council posted fresh permits near the fountain this morning.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I noticed vendors marking spaces with blue chalk today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "One musician is testing a speaker beside the newspaper kiosk.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "That explains the strange bass pulsing through the pavement.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "A child keeps chasing pigeons while her father studies maps.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Breeze should clear the smoke soon enough.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "The coffee queue is moving slowly beside the sculpture today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Someone left a bright umbrella on the railing nearby.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "I wonder whether the evening concert will use this corner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Probably not if the delivery trucks arrive before dusk.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "The bookstore owner said tomorrow brings a smaller crowd here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "That would make it easier to hear the announcements.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 1,
+      "text": "Still the plaza feels lively without becoming too crowded today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 2,
+      "text": "I prefer this spot to the busier avenue outside.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 1,
+      "text": "The fountain lights just turned on across the square already.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 2,
+      "text": "Then lets meet by the statue after sunset tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 1,
+      "text": "I will bring the printed schedule and two spare pens.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "scene_id": "straffic_property_hunt_01",
+  "topic": "Traffic-noise property hunt with calendar handling",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "pedestrian"
+    },
+    {
+      "speaker_index": 2,
+      "role": "pedestrian"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The traffic is backing up past the hardware store again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I keep seeing a for rent flyer down the block.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "If the agent is free, ask about the rear parking pad.",
+      "overlap_hint": "none"
+    }
+  ]
+}

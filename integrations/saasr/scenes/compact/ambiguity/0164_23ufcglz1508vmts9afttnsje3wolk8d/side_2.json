@@ -1,0 +1,59 @@
+{
+  "scene_id": "public_cafeteria_admin_cleanup_02",
+  "topic": "Cafeteria conversations during a personal admin cleanup task",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "graduate student"
+    },
+    {
+      "speaker_index": 4,
+      "role": "research assistant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 3,
+      "text": "I finally found a table with an outlet, but the chair wobbles badly.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 4,
+      "text": "Put your backpack under the short leg; that usually fixes it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 3,
+      "text": "Thanks, I need to finish sending confirmations before the afternoon screening.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 4,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 3,
+      "text": "The guest list changed again, and the coordinator wants every address double checked.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 4,
+      "text": "Then do not trust the old spreadsheet; half those notes came from last semester.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 3,
+      "text": "I know, one producer was listed under three different phone numbers.",
+      "overlap_hint": "none"
+    }
+  ]
+}

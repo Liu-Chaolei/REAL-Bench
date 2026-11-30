@@ -1,0 +1,19 @@
+{
+  "scene_id": "scafe_granddaughters_shopping_calendar_001",
+  "topic": "Street cafe conversations around family visits, toy shopping, and weekly plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "I am preparing for my granddaughters to visit me and want to surprise them. Purchase the cheapest available listed variant for each product when you search for “Dolls” in the place for shopping. I'm expecting Astrid Kjær, to send me a message in Messages in the next 3 minutes telling me what day this week they’ll be arriving. When she sends the message, wait exactly 2 minutes from the time the message is received, then delete all the events scheduled on the day Astrid is to arrive. Then, schedule “Spend Day with Granddaughters” from 9 AM to 7 PM for that date. No need to tell me you've completed the tasks, thank you!",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "scene_id": "dliving_geneva_move_messages_001",
+  "topic": "Planning a move to Geneva while family members talk in a domestic living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "person checking a tablet by the armchair"
+    },
+    {
+      "speaker_index": 5,
+      "role": "person carrying tea from the kitchen doorway"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u009",
+      "speaker_index": 4,
+      "text": "I found three neighborhood forums, but half the posts are people arguing about leaf pickup.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 5,
+      "text": "That still tells you something about the neighbors, honestly.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 5,
+      "text": "Put the tea on the coaster, not on the stack of open house flyers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Actually, look at this map; the quiet streets seem clustered nearer the school and park.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 5,
+      "text": "Then make a note to ask about morning traffic before deciding anything.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 4,
+      "text": "I'll bookmark the transit page too, since commuting details always disappear during house hunting.",
+      "overlap_hint": "none"
+    }
+  ]
+}

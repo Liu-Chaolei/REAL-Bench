@@ -1,0 +1,71 @@
+{
+  "scene_id": "public_square_property_planning_01",
+  "topic": "Discussing plans and errands in a public square",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "plaza maintenance volunteer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "local event coordinator"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The fountain lights are finally working; the plaza looks much brighter tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I know; the electrician finished before lunch.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "That is good; I was worried the evening market would be too dark.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Right, and the benches are dry now.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Maya, hold on; the permit table closes at six.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Then let us ask the vendor near the clock.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Good idea; he keeps a spare map for visitors.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "I will bring the folded one; it has the bus routes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Before you go, check whether the band needs volunteers.",
+      "overlap_hint": "none"
+    }
+  ]
+}

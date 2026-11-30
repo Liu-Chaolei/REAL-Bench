@@ -1,0 +1,19 @@
+{
+  "scene_id": "domestic_kitchen_yoga_reconnection_01",
+  "topic": "Reviewing yoga class attendees while preparing a kitchen meal",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Of all the 'Yoga Class' events I have in my calendar from today to the end of the month, find the attendee who participates in the least number of these events (but more than 0) and the city they live. If there’s more than one, pick the oldest attendee. I want to spend some time and reconnect with them properly, so let me know the price of the cheapest property in the city they live in.",
+      "overlap_hint": "none"
+    }
+  ]
+}

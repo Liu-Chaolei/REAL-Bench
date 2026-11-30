@@ -1,0 +1,47 @@
+{
+  "scene_id": "tbus_lunch_001",
+  "topic": "bus commute lunch chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Did the driver say the next stop is the station cafe?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Good I missed the fruit cups.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait the crowd boards now.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "If there is time I want soup too.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

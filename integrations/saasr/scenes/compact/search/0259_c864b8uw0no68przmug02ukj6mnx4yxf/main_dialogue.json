@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_square_time_based_contact_lookup",
+  "topic": "Identifying a recent frequent contact",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Tell me the email address of the person I have spent the most one-on-one time with over the last 7 days. If there is a tie, sort alphabetically by first name and return the first one.",
+      "overlap_hint": "none"
+    }
+  ]
+}

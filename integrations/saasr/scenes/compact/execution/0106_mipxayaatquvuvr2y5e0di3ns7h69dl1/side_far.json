@@ -1,0 +1,89 @@
+{
+  "scene_id": "bus_conversation_tasks_001",
+  "topic": "Personal errands and travel conversations on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "standing commuter near the rear door"
+    },
+    {
+      "speaker_index": 4,
+      "role": "seated commuter across the aisle"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Did you reserve the community room for Saturday's neighborhood workshop?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Yes, and I asked for extra folding chairs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 3,
+      "text": "Great, because the youth group is bringing several display boards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 4,
+      "text": "Hold on, the caretaker said the elevator may be locked.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 3,
+      "text": "Then we should carry the lighter materials upstairs before everyone arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "Yes, that makes sense.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "I can bring extension cords, name tags, and a box of markers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 4,
+      "text": "Please label the cords; last time three of them disappeared.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 3,
+      "text": "I will also print a simple map for first-time visitors.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 4,
+      "text": "Actually, add the accessible entrance to that map.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 3,
+      "text": "Good suggestion; people keep missing the ramp behind the garden.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 4,
+      "text": "Once the room is arranged, we can test the projector before lunch.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

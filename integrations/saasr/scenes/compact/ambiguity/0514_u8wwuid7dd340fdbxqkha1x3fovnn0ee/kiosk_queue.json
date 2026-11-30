@@ -1,0 +1,47 @@
+{
+  "scene_id": "pstation_app_cleanup_001",
+  "topic": "A commuter dictates a broad app cleanup request while conversations continue around a busy public transit station.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "kiosk cashier"
+    },
+    {
+      "speaker_index": 7,
+      "role": "customer in a hurry"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u015",
+      "speaker_index": 6,
+      "text": "Do you want a receipt for those sandwiches before the train arrives?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 7,
+      "text": "Yes, and make it quick; my coworker is already waving from the stairs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 6,
+      "text": "Okay, printing now.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 7,
+      "text": "Thanks, if he leaves without me, he can explain the empty seat to accounting.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 6,
+      "text": "Tell him the queue had one card reader and twelve hungry commuters.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

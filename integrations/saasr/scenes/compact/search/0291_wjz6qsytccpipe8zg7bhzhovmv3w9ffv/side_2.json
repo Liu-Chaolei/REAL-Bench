@@ -1,0 +1,69 @@
+{
+  "scene_id": "public_square_contact_ratio_001",
+  "topic": "Analyzing employment records by country",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "research assistant"
+    },
+    {
+      "speaker_index": 5,
+      "role": "colleague"
+    },
+    {
+      "speaker_index": 6,
+      "role": "cafe worker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_2_000",
+      "speaker_index": 4,
+      "text": "I brought the notebook from the library, including all the exclusion notes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_2_001",
+      "speaker_index": 5,
+      "text": "That helps; the edge cases were harder than the totals.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_2_002",
+      "speaker_index": 6,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_2_003",
+      "speaker_index": 4,
+      "text": "One profile says retired, but a later contract appears underneath.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_2_004",
+      "speaker_index": 5,
+      "text": "Then keep the timeline visible instead of judging the first label.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_2_005",
+      "speaker_index": 6,
+      "text": "The coffee cart is blocking the bench, by the way.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_2_006",
+      "speaker_index": 4,
+      "text": "I will move over, but first let us flag the ambiguous profiles.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_2_007",
+      "speaker_index": 5,
+      "text": "Once the flags are resolved, the regional comparison should be defensible.",
+      "overlap_hint": "none"
+    }
+  ]
+}

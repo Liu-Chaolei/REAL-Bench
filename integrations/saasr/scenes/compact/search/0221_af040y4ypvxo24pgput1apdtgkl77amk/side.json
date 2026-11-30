@@ -1,0 +1,41 @@
+{
+  "scene_id": "omeeting_quarterly_review_01",
+  "topic": "Office meeting room chatter during a project review",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "coworker"
+    },
+    {
+      "speaker_index": 2,
+      "role": "coworker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The projector finally warmed up, so we can start the quarterly review.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Okay, got it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I pulled the new numbers from finance, and the travel costs are lower than we expected.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "That frees up room for the client demo next week.",
+      "overlap_hint": "none"
+    }
+  ]
+}

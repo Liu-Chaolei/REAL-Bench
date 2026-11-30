@@ -1,0 +1,41 @@
+{
+  "scene_id": "street_cafe_chats_cultures_001",
+  "topic": "Identifying a person in chats mentioning cultures",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cafe customer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "cafe customer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "I think the new pastry board starts today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Really? I thought it was next Thursday.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The owner moved it up after the market inspection.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "That explains the chalkboard by the doorway.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

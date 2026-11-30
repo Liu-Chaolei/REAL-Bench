@@ -1,0 +1,47 @@
+{
+  "scene_id": "cafeteria_file_management_001",
+  "topic": "File organization and email attachment follow-up",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "office worker"
+    },
+    {
+      "speaker_index": 2,
+      "role": "colleague"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The lunch line is slow today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, but the soup smells good.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I need to sort receipts afterward.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Label them before Friday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Then the travel forms will be easier to find.",
+      "overlap_hint": "none"
+    }
+  ]
+}

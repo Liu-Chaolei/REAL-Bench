@@ -1,0 +1,75 @@
+{
+  "scene_id": "restaurant_work_social_lookup_001",
+  "topic": "Looking up contact names from recent work and social interactions in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "diner reviewing contacts"
+    },
+    {
+      "speaker_index": 4,
+      "role": "coworker"
+    },
+    {
+      "speaker_index": 5,
+      "role": "friend"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "I swear every networking dinner produces three new Sams, two Mayas, and one person whose surname I never catch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "So tonight I am labeling everyone by how we met before I forget the conversation.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 5,
+      "text": "Please label me as the one who ordered fries for the whole table.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 4,
+      "text": "Hold on, you also promised to introduce us to the venue manager after dessert.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 5,
+      "text": "I did, and she is checking the patio heater first because it keeps clicking.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 3,
+      "text": "If she comes by, ask whether their mailing list separates alumni nights from client mixers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 4,
+      "text": "That would save us from inviting the same person twice next month.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u108",
+      "speaker_index": 5,
+      "text": "Exactly.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

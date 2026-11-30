@@ -1,0 +1,53 @@
+{
+  "scene_id": "domestic_kitchen_product_testing_001",
+  "topic": "Preparing a kitchen-based product testing invitation",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "recipe tester"
+    },
+    {
+      "speaker_index": 6,
+      "role": "family member assisting nearby"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "The labels should face outward.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "I see.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 6,
+      "text": "Do we have extra napkins?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 5,
+      "text": "There is a pack beside the breadbox.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 6,
+      "text": "I will set them by the plates.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 5,
+      "text": "Leave one table empty for notes.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

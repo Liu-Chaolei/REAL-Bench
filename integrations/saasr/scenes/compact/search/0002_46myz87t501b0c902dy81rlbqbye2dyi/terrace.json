@@ -1,0 +1,39 @@
+{
+  "scene_id": "street_cafe_chats_cultures_001",
+  "topic": "Identifying a person in chats mentioning cultures",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "cafe customer"
+    },
+    {
+      "speaker_index": 6,
+      "role": "cafe customer"
+    },
+    {
+      "speaker_index": 7,
+      "role": "cafe customer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "The tram is delayed, so I walked from the square.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "You still made it before the music began.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 7,
+      "text": "I saved two seats beside the planter.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

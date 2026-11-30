@@ -1,0 +1,77 @@
+{
+  "scene_id": "busy_street_malmo_brand_meeting_reschedule",
+  "topic": "Scheduling a changed business meeting while pedestrians coordinate deliveries on a noisy street",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "street courier coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "office assistant outside the building"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Keep your phone close; the traffic light just changed and this corner gets loud.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I hear it, but the courier still needs the office buzzer code.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Tell him to use the side entrance, because the square is blocked by delivery vans.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, the side door sticks after rain; someone should meet him downstairs.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Good point, I'll ask Lina to watch for him near the blue awning.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Also, the printer shop called; the proof pages are dry, but the invoice is missing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Careful, parking wardens are circling today; they already ticketed the florist twice.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Fine, but text me when the client confirms the revised walkthrough time.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

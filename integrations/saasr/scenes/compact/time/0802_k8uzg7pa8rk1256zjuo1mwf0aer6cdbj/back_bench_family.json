@@ -1,0 +1,81 @@
+{
+  "scene_id": "bus_interior_project_prep_001",
+  "topic": "Preparing for a remote project meeting while riding a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "parent with stroller"
+    },
+    {
+      "speaker_index": 7,
+      "role": "teenager by window"
+    },
+    {
+      "speaker_index": 8,
+      "role": "passenger reading bus schedule"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u022",
+      "speaker_index": 6,
+      "text": "Can you slide the stroller wheel away from the aisle, please?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 7,
+      "text": "Sure, I was trying not to bump that suitcase.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 8,
+      "text": "This route always gets packed after the hospital stop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker_index": 6,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker_index": 8,
+      "text": "Last week three people were balancing coffee, umbrellas, and phone calls back here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker_index": 7,
+      "text": "That sounds like my morning, except my phone is at nine percent.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker_index": 6,
+      "text": "There is a charging port under the seat, if it actually works.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u029",
+      "speaker_index": 7,
+      "text": "Wait, I need that before my group chat explodes about practice.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u030",
+      "speaker_index": 8,
+      "text": "Try the left socket; the right one has been loose for months.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u031",
+      "speaker_index": 6,
+      "text": "Could someone press the stop button after Maple? My hands are full.",
+      "overlap_hint": "none"
+    }
+  ]
+}

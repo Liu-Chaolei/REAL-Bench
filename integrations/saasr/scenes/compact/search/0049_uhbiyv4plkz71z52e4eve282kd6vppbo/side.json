@@ -1,0 +1,47 @@
+{
+  "scene_id": "pstation_2024_10_station_lookup_01",
+  "topic": "Transit station chatter during a data lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "These platform changes keep coming after every announcement.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, totally.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I just want the express to stop skipping this stop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "If it skips again, I am filing a complaint at the desk.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "At least the vending machines are still working.",
+      "overlap_hint": "none"
+    }
+  ]
+}

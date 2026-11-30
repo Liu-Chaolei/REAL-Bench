@@ -1,0 +1,19 @@
+{
+  "scene_id": "dkitchen_email_contacts_age_001",
+  "topic": "hands-free email request during a busy home kitchen morning",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find the 5 most recent emails in my inbox. What is the average age of the people who sent me those emails and are also in my contacts? Round to the nearest whole number.",
+      "overlap_hint": "none"
+    }
+  ]
+}

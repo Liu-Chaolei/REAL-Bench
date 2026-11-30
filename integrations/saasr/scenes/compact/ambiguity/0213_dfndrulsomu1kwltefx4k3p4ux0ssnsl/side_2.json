@@ -1,0 +1,77 @@
+{
+  "scene_id": "pstation_travel_photo_conversation_01",
+  "topic": "Organizing travel photographs while people converse in a public transit station",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "visitor asking about the airport shuttle"
+    },
+    {
+      "speaker_index": 4,
+      "role": "station regular giving directions"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Excuse me, is this the line for the airport shuttle, or does it begin by the blue sign?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "It starts beside the blue sign, but the queue bends around that pillar.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Thanks; I nearly joined the group going toward the subway.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "That happens a lot when the announcements echo in here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Do you know if the shuttle accepts contactless cards?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Yes, though the reader is mounted low beside the driver window.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 3,
+      "text": "Perfect, I was worried I would need exact change.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 4,
+      "text": "Keep a few coins anyway; the machine at the far stop sometimes refuses cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u108",
+      "speaker_index": 3,
+      "text": "Good tip, and there is a bench near the departure board.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u109",
+      "speaker_index": 4,
+      "text": "Then we can wait there.",
+      "overlap_hint": "none"
+    }
+  ]
+}

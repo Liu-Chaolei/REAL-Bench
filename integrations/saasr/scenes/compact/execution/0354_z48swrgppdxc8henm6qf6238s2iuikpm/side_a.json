@@ -1,0 +1,77 @@
+{
+  "scene_id": "public_park_meetup_scheduling_001",
+  "topic": "Scheduling neighborhood property meet-ups from a park bench",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "dog walker near the bench"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend holding a park map"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "a000",
+      "speaker_index": 1,
+      "text": "Can you hold my leash while I retie this shoe?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a001",
+      "speaker_index": 2,
+      "text": "Sure, but your dog is negotiating with that squirrel already.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a002",
+      "speaker_index": 1,
+      "text": "He's convinced the picnic table is a security checkpoint.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "a004",
+      "speaker_index": 1,
+      "text": "I printed extra park maps for the neighborhood tour later.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a005",
+      "speaker_index": 2,
+      "text": "Wait, put the rainy ones under the bench before they curl.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "a006",
+      "speaker_index": 1,
+      "text": "Good call, the fountain mist reaches farther than you'd think.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a007",
+      "speaker_index": 2,
+      "text": "Are those the streets with the new open houses?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a008",
+      "speaker_index": 1,
+      "text": "Some of them, plus two quieter blocks people keep asking about.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "a009",
+      "speaker_index": 2,
+      "text": "Then we should mark the meeting spots in red.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

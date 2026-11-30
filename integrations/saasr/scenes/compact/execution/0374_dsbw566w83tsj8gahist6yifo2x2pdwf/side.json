@@ -1,0 +1,101 @@
+{
+  "scene_id": "dliving_gift_order_lunch_followup_001",
+  "topic": "gift planning, lunch invitations, and living room chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person sorting mail on the sofa"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person folding a throw blanket nearby"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Could you move that catalogue before the tea leaves a ring?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Sure, but the coaster stack has disappeared again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Check under the puzzle box; everything migrates there eventually.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I still think handwritten gift notes feel warmer than automatic messages.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Only if your handwriting does not look like a grocery receipt.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Fair point, mine turns dramatic whenever I use blue ink.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Wait, did anyone feed the cat before she raids the plant?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "I gave her dinner, and she negotiated for a second dinner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "That explains the suspicious purring beside the bookshelf.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "After this, remind me to label the spare gift bags.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Okay, and save the gold tissue paper for something theatrical.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "The television remote is buzzing under that cushion again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "Leave it there; at least nobody can turn the volume up.",
+      "overlap_hint": "none"
+    }
+  ]
+}

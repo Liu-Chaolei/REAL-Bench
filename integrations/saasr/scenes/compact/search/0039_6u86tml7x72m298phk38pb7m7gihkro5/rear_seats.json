@@ -1,0 +1,57 @@
+{
+  "scene_id": "bus_interior_contact_query_001",
+  "topic": "A passenger asks a phone-based contact lookup question while other riders talk on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "college student with earbuds"
+    },
+    {
+      "speaker_index": 6,
+      "role": "older rider carrying groceries"
+    },
+    {
+      "speaker_index": 7,
+      "role": "courier standing by rear door"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u016",
+      "speaker_index": 5,
+      "text": "My group chat is trying to pick a cafe, but half of them live across town.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 6,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 5,
+      "text": "I told them to choose somewhere on this route, because transfers are miserable in the rain.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 7,
+      "text": "No, avoid the cafe by the museum today; they are filming outside.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 6,
+      "text": "Filming explains the barricades I saw when we passed the courthouse.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 7,
+      "text": "The delivery app still thinks the curb is open, so drivers keep circling.",
+      "overlap_hint": "none"
+    }
+  ]
+}

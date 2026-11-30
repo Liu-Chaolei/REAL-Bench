@@ -1,0 +1,53 @@
+{
+  "scene_id": "straffic_yoga_records_01",
+  "topic": "Street-side yoga paperwork and call-backs",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "street-side helper"
+    },
+    {
+      "speaker_index": 2,
+      "role": "studio volunteer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The crosswalk noise is brutal near this corner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I can still sort the September cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, not the blue folder; the green one.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Right, and ask Lena to bring extra pens.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Once the light changes, I will phone the studio.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+seed: 978731328
+audio:
+  sample_rate: 16000
+  peak_dbfs: -1.0
+  noise: dataset
+  noise_dir: ../../_assets/noise
+  noise_rms: 0.05
+  noise_file: ../../_assets/noise/PCAFETER/ch01.wav
+  noise_environment: public cafeteria (noise category PCAFETER)
+speech:
+  backend: qwen3_tts_base
+  model_dir: ../../_assets/models/Qwen3-TTS-12Hz-1.7B-Base
+  tts_device: cuda:1
+  dtype: bf16
+  attn_implementation: eager
+  speaker_references:
+  - ../../_assets/speaker_refs/saasr/ref001.mp3
+  - ../../_assets/speaker_refs/saasr/ref002.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p225/p225_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p226/p226_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p227/p227_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p228/p228_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p229/p229_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p230/p230_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p231/p231_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p232/p232_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p233/p233_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p234/p234_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p236/p236_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p237/p237_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p238/p238_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p239/p239_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p240/p240_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p241/p241_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p243/p243_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p244/p244_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p245/p245_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p246/p246_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p247/p247_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p248/p248_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p249/p249_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p250/p250_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p251/p251_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p252/p252_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p253/p253_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p254/p254_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p255/p255_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p256/p256_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p257/p257_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p258/p258_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p259/p259_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p260/p260_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p261/p261_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p262/p262_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p263/p263_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p264/p264_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p265/p265_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p266/p266_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p267/p267_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p268/p268_021.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p269/p269_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p270/p270_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p271/p271_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p272/p272_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p273/p273_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p274/p274_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p275/p275_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p276/p276_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p277/p277_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p278/p278_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p279/p279_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p280/p280_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p281/p281_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p283/p283_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p284/p284_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p285/p285_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p286/p286_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p287/p287_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p288/p288_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p292/p292_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p293/p293_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p294/p294_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p295/p295_021.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p297/p297_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p298/p298_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p299/p299_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p300/p300_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p301/p301_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p302/p302_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p303/p303_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p304/p304_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p305/p305_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p306/p306_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p307/p307_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p308/p308_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p310/p310_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p311/p311_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p312/p312_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p313/p313_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p314/p314_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p316/p316_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p317/p317_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p318/p318_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p323/p323_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p326/p326_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p329/p329_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p330/p330_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p333/p333_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p334/p334_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p335/p335_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p336/p336_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p339/p339_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p340/p340_021.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p341/p341_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p343/p343_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p345/p345_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p347/p347_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p351/p351_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p360/p360_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p361/p361_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p362/p362_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p363/p363_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p364/p364_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p374/p374_023.wav
+  - ../../_assets/speaker_refs/vctk/wav48/p376/p376_023.wav
+scenes:
+- id: public_cafeteria_admin_tasks_01
+  mainspeaker: true
+  speakers: 7
+  main_start_time_seconds: 2.37
+  main_end_time_seconds: 25.09
+  recording_end_time_seconds: 31.9
+  maindialogue:
+    id: main
+    dialogue: main_dialogue.json
+    start_time_seconds: 0.0
+  dialogues:
+  - id: cafeteria_planning
+    dialogue: cafeteria_planning.json
+    start_time_seconds: 0.25
+    overlap_ratio: 0.18
+    max_simultaneous_speakers: 2
+  - id: cafeteria_setup
+    dialogue: cafeteria_setup.json
+    start_time_seconds: 5.8
+    overlap_ratio: 0.2
+    max_simultaneous_speakers: 2
+  - id: cafeteria_neighbors
+    dialogue: cafeteria_neighbors.json
+    start_time_seconds: 9.8
+    overlap_ratio: 0.16
+    max_simultaneous_speakers: 2
+  snr_db: 12.0
+  room:
+    dimensions_m:
+    - 12.0
+    - 10.0
+    - 3.0
+    microphone_position_m:
+    - 6.0
+    - 5.0
+    - 1.4
+    speaker_positions_m:
+    - - 6.0
+      - 5.0
+      - 1.4
+    - - 4.35
+      - 5.0
+      - 1.4
+    - - 7.7
+      - 5.0
+      - 1.4
+    - - 2.0
+      - 2.0
+      - 1.3
+    - - 10.0
+      - 2.0
+      - 1.5
+    - - 2.0
+      - 8.0
+      - 1.4
+    - - 10.0
+      - 8.0
+      - 1.4
+    rt60_seconds: 0.4
+  speaker_refs:
+  - 78
+  - 105
+  - 102
+  - 31
+  - 64
+  - 62
+  - 56

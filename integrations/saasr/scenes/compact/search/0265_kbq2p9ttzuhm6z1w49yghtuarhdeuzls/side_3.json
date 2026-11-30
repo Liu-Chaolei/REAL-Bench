@@ -1,0 +1,65 @@
+{
+  "scene_id": "restaurant_contacts_age_lookup_01",
+  "topic": "Contact database age lookup in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "parent"
+    },
+    {
+      "speaker_index": 6,
+      "role": "teenager"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "Your cousin sent the address for Saturday's music lesson.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "Yeah, it is closer to school than the old studio.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 5,
+      "text": "Bring your blue folder so the instructor can review your pieces.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 6,
+      "text": "I know, but the folder is still in the car.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 5,
+      "text": "Wait, we also need to pick up the replacement strings.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 6,
+      "text": "There is a music shop beside the station.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u206",
+      "speaker_index": 5,
+      "text": "Good, we can stop there before meeting everyone downtown.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u207",
+      "speaker_index": 6,
+      "text": "Great, I will remind you when we finish dessert.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

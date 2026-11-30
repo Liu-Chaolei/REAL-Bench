@@ -1,0 +1,19 @@
+{
+  "scene_id": "pstation_guadalajara_contacts_001",
+  "topic": "Contact age lookup during a busy transit-station commute",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find the average age of my contacts from Guadalajara, Mexico, and report back to me the first and last name of the contact from Guadalajara that is closest to the average age and has sent me an email in the past 3 months. If there is a tie, report back the first name that comes in alphabetical order.",
+      "overlap_hint": "none"
+    }
+  ]
+}

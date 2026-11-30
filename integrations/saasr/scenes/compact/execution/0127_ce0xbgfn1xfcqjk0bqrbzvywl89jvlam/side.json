@@ -1,0 +1,65 @@
+{
+  "scene_id": "dliving_email_organizing_001",
+  "topic": "Organizing files and email while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person on sofa"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person by coffee table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "Could you lower the television a little? The email sorting voice command is picking up the weather report.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "Yeah, I'll mute it after this score update.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 2,
+      "text": "And please move that stack of mail off the coffee table before the cat slides into it again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "Wait, the orange folder goes in the basket, not under the remote.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 2,
+      "text": "I thought that was the pile for receipts and coupons.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 1,
+      "text": "No, receipts are in the blue tin by the lamp.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 2,
+      "text": "Okay, then I will stop improvising systems while someone else is working.",
+      "overlap_hint": "none"
+    }
+  ]
+}

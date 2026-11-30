@@ -1,0 +1,107 @@
+{
+  "scene_id": "busy_street_email_errands_001",
+  "topic": "Email organization and errand planning amid busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "pedestrian carrying packages"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend waiting at the crosswalk"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Watch the curb, that bus is swinging wide again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I know, and the crosswalk timer is already flashing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Hold up, your coffee lid is barely on.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Oh, thanks.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The courier window is next door, but the line is outside because their scanner died.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Perfect, I only need postage and a padded envelope.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Did your office finally sort out that visiting scholar dinner?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Mostly, but the menu notes got tangled with travel receipts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "They wanted comparisons that make sense to people who do not cook much.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Like broth, fermentation, and festival food, that kind of bridge?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Exactly, and I hope the reply asks for examples instead of another vague brief.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Wait, step back, that taxi is taking the bike lane.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "Whoa, he missed the mirror by an inch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 1,
+      "text": "After we mail this, can we stop at the hobby shop on Fourth?",
+      "overlap_hint": "none"
+    }
+  ]
+}

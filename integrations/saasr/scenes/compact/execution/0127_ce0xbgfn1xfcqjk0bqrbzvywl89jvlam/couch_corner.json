@@ -1,0 +1,53 @@
+{
+  "scene_id": "dliving_email_organizing_001",
+  "topic": "Organizing files and email while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "person sorting laundry"
+    },
+    {
+      "speaker_index": 7,
+      "role": "person near window"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "couch_000",
+      "speaker_index": 6,
+      "text": "Do these towels go upstairs, or are we keeping them here for the dog bath tomorrow?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couch_001",
+      "speaker_index": 7,
+      "text": "Keep two here, especially if it rains again before noon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couch_002",
+      "speaker_index": 6,
+      "text": "Got it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "couch_003",
+      "speaker_index": 7,
+      "text": "Also, the front window is rattling whenever the bus passes, so don't blame the speaker.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couch_004",
+      "speaker_index": 6,
+      "text": "Actually, I think the loose latch is behind the curtain, not the glass.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "couch_005",
+      "speaker_index": 7,
+      "text": "Then I will put a note on the repair list after dinner.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

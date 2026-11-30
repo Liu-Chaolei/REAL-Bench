@@ -1,0 +1,75 @@
+{
+  "scene_id": "pstation_housing_cancellation_001",
+  "topic": "Housing affordability and event cancellations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "commuter discussing housing"
+    },
+    {
+      "speaker_index": 5,
+      "role": "commuter's colleague"
+    },
+    {
+      "speaker_index": 6,
+      "role": "nearby passenger"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "v000",
+      "speaker_index": 4,
+      "text": "Did you hear about the apartment listing?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v001",
+      "speaker_index": 5,
+      "text": "Yes, the rent jumped before my application.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v002",
+      "speaker_index": 4,
+      "text": "I am checking smaller places outside downtown.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v003",
+      "speaker_index": 6,
+      "text": "A friend found a quiet room near Oak.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v004",
+      "speaker_index": 5,
+      "text": "That commute would add almost forty minutes.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v005",
+      "speaker_index": 4,
+      "text": "Maybe sharing for a month could work.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v006",
+      "speaker_index": 6,
+      "text": "Ask whether utilities are included in writing.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v007",
+      "speaker_index": 5,
+      "text": "I will call the landlord after this train.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v008",
+      "speaker_index": 4,
+      "text": "Keep the listing open until you compare fees.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

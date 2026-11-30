@@ -1,0 +1,71 @@
+{
+  "scene_id": "public-transit-station-travel-planning-001",
+  "topic": "Station chatter about trips, transfers, and boarding",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "colleague heading to a conference"
+    },
+    {
+      "speaker_index": 6,
+      "role": "colleague reviewing an event schedule"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u020",
+      "speaker_index": 5,
+      "text": "The conference map says the river exit is faster.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 6,
+      "text": "Okay, keep going.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 5,
+      "text": "Do not forget the adapter; the venue uses older sockets.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 6,
+      "text": "It is already in my laptop case nearby.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 5,
+      "text": "Great, then we can review slides on the ride.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker_index": 6,
+      "text": "I changed the figures last night after client notes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker_index": 5,
+      "text": "Wait, were those notes already in the handout?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker_index": 6,
+      "text": "No, I marked them separately because the printer finished.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker_index": 5,
+      "text": "Agreed, and the platform announcement says we board now.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "scene_id": "dliving_living_room_sched_movie_01",
+  "topic": "living room chatter about scheduling and movie night",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "parent"
+    },
+    {
+      "speaker_index": 4,
+      "role": "teen"
+    },
+    {
+      "speaker_index": 5,
+      "role": "child"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Did anyone check the library return box today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 5,
+      "text": "Hold on the streaming app logged us out.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 3,
+      "text": "We can fix that after the dishes are cleared.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 4,
+      "text": "The film starts at eight if the internet cooperates.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 5,
+      "text": "Mhm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "I brought the popcorn bowl from the shelf.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 4,
+      "text": "Good and save the remote by the couch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 5,
+      "text": "I set the spare charger by your chair.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 3,
+      "text": "Then we are ready once the lights dim.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 4,
+      "text": "Perfect I can start the timer tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 5,
+      "text": "And I will bring the extra blanket.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 3,
+      "text": "That should keep everyone comfortable.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_square_property_planning_01",
+  "topic": "Discussing plans and errands in a public square",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Save all properties that cost exactly $900 and then send the names of all properties that were saved in a text message over Chats to my friend Helmut Schneider, asking him if he'd like to go visit them with me sometime tomorrow. Let me know once the message is sent.\n\nIf Helmut has other properties he would like me to save and look at instead, go ahead and remove the properties we just saved and save the ones he suggests.",
+      "overlap_hint": "none"
+    }
+  ]
+}

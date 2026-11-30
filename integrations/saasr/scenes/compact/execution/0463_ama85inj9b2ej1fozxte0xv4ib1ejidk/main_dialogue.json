@@ -1,0 +1,19 @@
+{
+  "scene_id": "dliving_pre_holiday_planning_001",
+  "topic": "pre-holiday gathering preparations in a domestic living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "I thought it would be fun to throw a pre-Christmas party. Schedule a new calendar event titled 'Christmas party' from 7 PM to midnight on the Friday in November closest to Christmas Day that has no events scheduled from 5 PM onwards. Send an email titled \"Save the Date!\" to all attendees of last month's events tagged as 'social' who are under 30 years old, informing them of the planned event. Also, order three of each available variant of the 'Amscan Red Plush Santa Suit' and, after ordering, tell me the total cost of the order.",
+      "overlap_hint": "none"
+    }
+  ]
+}

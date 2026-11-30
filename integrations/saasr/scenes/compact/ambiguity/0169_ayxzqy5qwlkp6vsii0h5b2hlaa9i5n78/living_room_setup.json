@@ -1,0 +1,53 @@
+{
+  "scene_id": "dliving_ngo_meeting_003",
+  "topic": "Preparing a living room for an important NGO meeting",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "housemate near the printer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "housemate arranging the coffee table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The kettle just clicked off.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Could you bring the blue folder over here?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yeah, but move the lamp first.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I found a clean pad beside the remote.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Good, leave it on the small table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I will close the curtains before the call.",
+      "overlap_hint": "none"
+    }
+  ]
+}

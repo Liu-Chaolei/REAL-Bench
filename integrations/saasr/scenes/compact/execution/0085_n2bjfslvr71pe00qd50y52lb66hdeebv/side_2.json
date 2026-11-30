@@ -1,0 +1,69 @@
+{
+  "scene_id": "public_restaurant_historical_sites_shopping",
+  "topic": "Restaurant conversations about a heritage fundraiser, dining plans, and local history",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "restaurant diner"
+    },
+    {
+      "speaker_index": 4,
+      "role": "diner's friend"
+    },
+    {
+      "speaker_index": 5,
+      "role": "neighbor at the table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "This soup needs more lemon, but the bread is excellent.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Absolutely.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "The table by the window is free if we move quickly.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Wait, our server promised that table to the anniversary group.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 5,
+      "text": "Then I will take the corner booth and order coffee.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 3,
+      "text": "Fair.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 4,
+      "text": "The pianist is starting, so everyone is lowering their voices.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 5,
+      "text": "Maybe the dessert cart will pass before we leave.",
+      "overlap_hint": "none"
+    }
+  ]
+}

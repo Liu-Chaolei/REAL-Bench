@@ -1,0 +1,63 @@
+{
+  "scene_id": "presto_restaurant_property_email_scene_001",
+  "topic": "A diner dictates a request about a disappointing rental while restaurant patrons discuss meals, reservations, and apartment gossip nearby.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "bartender"
+    },
+    {
+      "speaker_index": 4,
+      "role": "server"
+    },
+    {
+      "speaker_index": 5,
+      "role": "guest waiting for takeout"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "bar_000",
+      "speaker_index": 3,
+      "text": "Two ginger sodas for table nine, no ice.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "bar_001",
+      "speaker_index": 4,
+      "text": "Got it, and the corner booth still needs bread.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "bar_002",
+      "speaker_index": 5,
+      "text": "Excuse me, is the mushroom pasta almost ready?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "bar_003",
+      "speaker_index": 3,
+      "text": "Another three minutes, they are boxing it now.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "bar_004",
+      "speaker_index": 4,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "bar_005",
+      "speaker_index": 5,
+      "text": "Thanks, my ride is circling because parking is impossible tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "bar_006",
+      "speaker_index": 3,
+      "text": "Tell them the loading spot clears after the delivery van leaves.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

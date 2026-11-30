@@ -1,0 +1,63 @@
+{
+  "scene_id": "pstation_2024_10_station_lookup_01",
+  "topic": "Transit station chatter during a data lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "traveler"
+    },
+    {
+      "speaker_index": 4,
+      "role": "traveler"
+    },
+    {
+      "speaker_index": 5,
+      "role": "passenger"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 3,
+      "text": "The conductor said the north exit is packed again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 4,
+      "text": "Got it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 5,
+      "text": "Then let's wait by the coffee kiosk after we get through.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 3,
+      "text": "Hold on, the crowd by the stairs is moving.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 4,
+      "text": "Good, that gives us a clear path to the taxi rank.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 5,
+      "text": "I will text the others once we are outside.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 3,
+      "text": "If the platform clears, we should still catch the next service.",
+      "overlap_hint": "none"
+    }
+  ]
+}

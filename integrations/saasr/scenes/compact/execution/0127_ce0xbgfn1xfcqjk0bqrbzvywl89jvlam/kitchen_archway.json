@@ -1,0 +1,63 @@
+{
+  "scene_id": "dliving_email_organizing_001",
+  "topic": "Organizing files and email while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person carrying mugs"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person near bookshelf"
+    },
+    {
+      "speaker_index": 5,
+      "role": "person folding blanket"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "kitchen_000",
+      "speaker_index": 3,
+      "text": "The kettle is done, and I found the cinnamon tea behind the cereal boxes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_001",
+      "speaker_index": 4,
+      "text": "Nice, make mine weak because I still have to review that campaign calendar tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_002",
+      "speaker_index": 5,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "kitchen_003",
+      "speaker_index": 3,
+      "text": "If the calendar is for the launch, check whether the photo approvals came in already.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_004",
+      "speaker_index": 4,
+      "text": "Hold on, don't open the laptop on the cushion; there are cracker crumbs everywhere.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "kitchen_005",
+      "speaker_index": 5,
+      "text": "I shook it out earlier, but I can grab the little vacuum from the hall closet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_006",
+      "speaker_index": 3,
+      "text": "Good, and bring a coaster before the mug leaves a ring on the side table.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

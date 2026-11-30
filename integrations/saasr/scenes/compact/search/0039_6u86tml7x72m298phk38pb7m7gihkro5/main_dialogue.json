@@ -1,0 +1,19 @@
+{
+  "scene_id": "bus_interior_contact_query_001",
+  "topic": "A passenger asks a phone-based contact lookup question while other riders talk on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "What is the age of the youngest contact among contacts who live in the city that all unique participants (including myself) from the 2 most recently updated Messages and 2 most recently updated Chats chats most commonly live? If there is a tie between the city, choose the one that is first alphabetically. Give the age as a number only.",
+      "overlap_hint": "none"
+    }
+  ]
+}

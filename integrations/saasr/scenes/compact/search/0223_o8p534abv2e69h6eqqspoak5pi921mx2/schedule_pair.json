@@ -1,0 +1,45 @@
+{
+  "scene_id": "pstation_guadalajara_contacts_001",
+  "topic": "Contact age lookup during a busy transit-station commute",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "office worker with a folder"
+    },
+    {
+      "speaker_index": 4,
+      "role": "colleague carrying a coffee"
+    },
+    {
+      "speaker_index": 5,
+      "role": "traveler listening nearby"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Did you bring the printed schedule for the meeting?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "I saved it on my phone, near the ticket.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 5,
+      "text": "Wait, the signal just dropped again.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 3,
+      "text": "Try the coffee kiosk; it has reliable reception.",
+      "overlap_hint": "none"
+    }
+  ]
+}

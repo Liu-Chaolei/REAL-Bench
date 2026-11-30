@@ -1,0 +1,53 @@
+{
+  "scene_id": "public_square_project_update_01",
+  "topic": "Project file organization and calendar coordination",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "visitor checking a poster"
+    },
+    {
+      "speaker_index": 6,
+      "role": "companion navigating the square"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u025",
+      "speaker_index": 5,
+      "text": "That poster reminds me the gallery closes early today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker_index": 6,
+      "text": "Wait the gallery is across the river not here.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker_index": 5,
+      "text": "You are right I read the address backwards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker_index": 6,
+      "text": "We can still walk there if the bridge stays open.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u029",
+      "speaker_index": 5,
+      "text": "Lets check the transit board before we commit.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u030",
+      "speaker_index": 6,
+      "text": "Good call I have enough time for that detour.",
+      "overlap_hint": "none"
+    }
+  ]
+}

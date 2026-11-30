@@ -1,0 +1,47 @@
+{
+  "scene_id": "domestic_kitchen_contact_cleanup_01",
+  "topic": "Contact and calendar cleanup during kitchen activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person chopping vegetables"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person preparing lunch"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The peppers are ready, but I still need to rinse the rice.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and leave a little space in the pot so it does not boil over.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I found an old invitation in the drawer, so I am checking whether we still need it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, put that paper beside the cookbook before the counter gets wet.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Good catch. I will finish the salad while the rice steams.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

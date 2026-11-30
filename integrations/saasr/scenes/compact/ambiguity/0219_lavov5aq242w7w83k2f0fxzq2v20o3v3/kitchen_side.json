@@ -1,0 +1,51 @@
+{
+  "scene_id": "scene_dliving_projectx_002",
+  "topic": "Living-room chatter about planning, labels, and small gift items",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "parent"
+    },
+    {
+      "speaker_index": 4,
+      "role": "partner"
+    },
+    {
+      "speaker_index": 5,
+      "role": "teen"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 3,
+      "text": "The window tray is clear for the boxes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 4,
+      "text": "Mm-hm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 5,
+      "text": "I can tape the note to the basket after lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 3,
+      "text": "No, place it on top so it shows.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 4,
+      "text": "Right, and I'll keep the spare napkins in the crate.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_cafeteria_admin_cleanup_02",
+  "topic": "Cafeteria conversations during a personal admin cleanup task",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Delete email from inbox. Ask me if you are unsure which one to delete. Remove all events scheduled for October 19, 2024 from calendar. Add contact for David Fincher, he is an American film director and his email is david.fincher.films@gaia2mail.com - in descriptions note 'DO NOT LOSE THIS EMAIL!'",
+      "overlap_hint": "none"
+    }
+  ]
+}

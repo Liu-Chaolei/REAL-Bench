@@ -1,0 +1,47 @@
+{
+  "scene_id": "office_meeting_room_overlap_02",
+  "topic": "meeting room data cleanup and presentation preparation",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "meeting facilitator"
+    },
+    {
+      "speaker_index": 5,
+      "role": "presentation designer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 4,
+      "text": "The coffee machine is loud today, so I closed the glass door.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 5,
+      "text": "Thanks.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 4,
+      "text": "Can someone dim the lights near the whiteboard?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 5,
+      "text": "Before that, I need one marker that actually writes.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 4,
+      "text": "Here, use the blue one and leave the red cap off.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

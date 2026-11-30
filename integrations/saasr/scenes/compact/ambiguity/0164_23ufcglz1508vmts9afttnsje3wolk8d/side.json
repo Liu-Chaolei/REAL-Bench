@@ -1,0 +1,65 @@
+{
+  "scene_id": "public_cafeteria_admin_cleanup_02",
+  "topic": "Cafeteria conversations during a personal admin cleanup task",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cashier on break"
+    },
+    {
+      "speaker_index": 2,
+      "role": "line cook"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The soup station is already crowded, and we still have two buses coming.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I saw them unloading outside by the east doors.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Could you pull extra bowls from storage before the manager starts counting portions?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I can, but someone has to watch the grill while I am gone.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Ask Nora to cover it for five minutes; she finished the sandwich prep.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Wait, Nora just clocked out, so I will grab Mateo instead.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Fine, but tell him the vegetarian pan needs separate tongs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Got it, separate tongs and more bowls before the buses arrive.",
+      "overlap_hint": "none"
+    }
+  ]
+}

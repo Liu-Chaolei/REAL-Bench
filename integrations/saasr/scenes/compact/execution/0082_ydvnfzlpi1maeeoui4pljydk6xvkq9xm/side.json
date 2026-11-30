@@ -1,0 +1,81 @@
+{
+  "scene_id": "dliving_calendar_private_project_001",
+  "topic": "Calendar cleanup while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "partner moving furniture"
+    },
+    {
+      "speaker_index": 2,
+      "role": "adult family member sorting dishes"
+    },
+    {
+      "speaker_index": 3,
+      "role": "teen on the sofa"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Can you move the coffee table before the game starts?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Sure, but mind the puzzle pieces by the rug.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 3,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 1,
+      "text": "I found another coaster under the sofa, still sticky.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "That's from Friday, when book club took over this room.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 3,
+      "text": "Wait, don't stack those glasses on my notebook.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "Okay, notebook on the shelf, glasses to the sink.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 2,
+      "text": "If the bell rings, it is probably Maya bringing back the corkscrew.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 3,
+      "text": "She remembers that, yet still forgets her umbrella here.",
+      "overlap_hint": "none"
+    }
+  ]
+}

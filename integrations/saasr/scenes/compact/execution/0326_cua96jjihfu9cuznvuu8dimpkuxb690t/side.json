@@ -1,0 +1,57 @@
+{
+  "scene_id": "dliving_geneva_move_messages_001",
+  "topic": "Planning a move to Geneva while family members talk in a domestic living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person sorting mail on the sofa"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person folding a blanket near the coffee table"
+    },
+    {
+      "speaker_index": 3,
+      "role": "person adjusting the floor lamp"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "These utility letters can go in the blue folder, unless you still need the account numbers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Keep them out for now, because the rental application might ask for proof of payment history.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 3,
+      "text": "If you tour the lake neighborhoods, check whether the buses still run late after dinner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "And ask someone local about winter parking, because glossy listings never mention that part.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "Wait, before we stack those boxes, label the fragile one with the mugs from Aunt Elise.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

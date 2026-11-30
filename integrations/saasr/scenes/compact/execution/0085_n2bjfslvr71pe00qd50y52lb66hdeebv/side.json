@@ -1,0 +1,65 @@
+{
+  "scene_id": "public_restaurant_historical_sites_shopping",
+  "topic": "Restaurant conversations about a heritage fundraiser, dining plans, and local history",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "museum volunteer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "local history coordinator"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The chef says the old fountain will anchor the fundraiser.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I hope they keep the photographs beside the entrance.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "They are printing a map for visitors this afternoon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Exactly.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "The curator wants volunteers to explain the repaired stonework.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "I can bring the sign-in sheets after my shift.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Then we should check whether the patio lights work.",
+      "overlap_hint": "none"
+    }
+  ]
+}

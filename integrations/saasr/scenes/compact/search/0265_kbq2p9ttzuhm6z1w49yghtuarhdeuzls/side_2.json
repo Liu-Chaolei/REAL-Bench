@@ -1,0 +1,65 @@
+{
+  "scene_id": "restaurant_contacts_age_lookup_01",
+  "topic": "Contact database age lookup in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "office worker"
+    },
+    {
+      "speaker_index": 4,
+      "role": "friend"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "I left the revised budget beside your notebook.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Okay, I will check the totals after we eat.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "The supplier raised delivery fees for the northern route.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "That explains why the forecast looked unusually tight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Exactly, but the new contract gives us better payment terms.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Maybe we can offset the increase with fewer overnight shipments.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 3,
+      "text": "I was thinking the same thing during the morning call.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 4,
+      "text": "Then let's present that option before the quarterly review.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

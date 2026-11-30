@@ -1,0 +1,77 @@
+{
+  "scene_id": "omeeting_email_and_setup_01",
+  "topic": "inbox cleanup and project logistics",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "facilitator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "participant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "I put the vendor deck back on the agenda for tomorrow.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, that's probably safer.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I can print the labels and leave them by the door.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Hold on, the room numbers changed after lunch.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Then I'll update the handout before anyone arrives.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Good, because the slides need a cleaner close.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Also, the breakout table should stay near the windows.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right, right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "I'll ask Nina to check the projector before noon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Okay, I'll send the reminder after this.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

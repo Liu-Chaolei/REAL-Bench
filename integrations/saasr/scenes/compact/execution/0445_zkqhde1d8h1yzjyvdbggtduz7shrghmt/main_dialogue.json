@@ -1,0 +1,19 @@
+{
+  "scene_id": "scene_park_weekend_002",
+  "topic": "Weekend park fundraiser setup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Delete all calendar events scheduled for this weekend that only have myself as the sole attendee. For events this weekend with other attendees, please send them an email letting them know I will be 30 minutes late to our scheduled event. Purchase the 100 Dollar Bill Tin Money Bank, get the metal one, the quantity should be for the number of other attendees of events scheduled in my calendar for this weekend.",
+      "overlap_hint": "none"
+    }
+  ]
+}

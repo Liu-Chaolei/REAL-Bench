@@ -1,0 +1,101 @@
+{
+  "scene_id": "spsquare_messages_country_001",
+  "topic": "Checking where contacts are based",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person by the fountain"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person near the kiosk"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The vendor finally moved the cart away.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Good, the square was getting cramped.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The fountain steps are slick after the rain.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "We should keep the bags off the ground.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right, and the music starts by the clock tower.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "I can hear the saxophone warming up now.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Wait, is that the same trio from Saturday?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Probably, the drummer had the blue jacket.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Then let us stay a bit; I want the second set.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Sure, but not too close to the bus lane.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Okay, I will stand by the planter instead.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "The north exit should be less crowded.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "Good, we can cut through there.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

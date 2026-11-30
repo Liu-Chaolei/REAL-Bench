@@ -1,0 +1,71 @@
+{
+  "scene_id": "public_park_gift_planning_01",
+  "topic": "Gift preparation and shopping plans in a public park",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "park visitor arranging a picnic activity"
+    },
+    {
+      "speaker_index": 5,
+      "role": "friend preparing supplies"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 4,
+      "text": "The picnic table is free if we hurry.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 5,
+      "text": "I saw it first.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 4,
+      "text": "Bring the sketchbook; I want to plan the cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 5,
+      "text": "Sure, but keep the ink away from the grass.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 4,
+      "text": "The wind is picking up near the pond.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 5,
+      "text": "Then use the bench as a table.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 4,
+      "text": "I can carry the bags while you choose ribbons.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 5,
+      "text": "Deal, and we will meet by the blue gate.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u108",
+      "speaker_index": 4,
+      "text": "The ducks are loud today, are they not?",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

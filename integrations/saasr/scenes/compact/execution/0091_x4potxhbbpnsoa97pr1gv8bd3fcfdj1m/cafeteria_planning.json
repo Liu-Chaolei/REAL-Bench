@@ -1,0 +1,53 @@
+{
+  "scene_id": "public_cafeteria_admin_tasks_01",
+  "topic": "Administrative errands, email follow-up, property management, and costume accessory ordering",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "community event volunteer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "community event volunteer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Did you hear the coordinator changed the volunteer schedule again?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, she moved our table near the window.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I can bring the sign-up sheets, but someone needs extra clips.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Right, and the coffee line is blocking the entrance.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Let's finish the budget before the afternoon rush arrives.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Good, I will text Maya about the missing receipts.",
+      "overlap_hint": "none"
+    }
+  ]
+}

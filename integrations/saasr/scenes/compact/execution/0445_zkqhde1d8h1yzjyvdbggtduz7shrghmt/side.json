@@ -1,0 +1,71 @@
+{
+  "scene_id": "scene_park_weekend_002",
+  "topic": "Weekend park fundraiser setup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "volunteer coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "assistant volunteer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The wind keeps tipping the banner again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I see it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "We can shift the cooler behind the bench so people can pass.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the raffle box is still sitting by the path.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I will move it to the table after this family goes through.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Okay, perfect.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Could you check whether the sign up sheets are dry?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Sure, I will bring the extra clipboards from the car.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Good, and please leave a few flyers on the picnic table.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "scene_id": "busy_leuven_traffic_001",
+  "topic": "Traffic-side logistics and city errands",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "passenger with a phone"
+    },
+    {
+      "speaker_index": 4,
+      "role": "transport coordinator"
+    },
+    {
+      "speaker_index": 5,
+      "role": "colleague carrying boxes"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Did the driver confirm the pickup time?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Not yet; his phone went straight to voicemail.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 5,
+      "text": "Try the dispatch kiosk beside the station.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 3,
+      "text": "I did, and it printed a revised route.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 4,
+      "text": "Good, the ring road should save us minutes.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

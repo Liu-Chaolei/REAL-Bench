@@ -1,0 +1,19 @@
+{
+  "scene_id": "pstation_social_attendee_lookup",
+  "topic": "Identifying the longest email contact gap among social event attendees",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Tell me who I have not been in contact with over email the longest out of the attendees (excluding myself) from all of this month's events tagged as social.",
+      "overlap_hint": "none"
+    }
+  ]
+}

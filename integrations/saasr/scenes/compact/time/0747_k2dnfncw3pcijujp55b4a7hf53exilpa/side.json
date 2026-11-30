@@ -1,0 +1,83 @@
+{
+  "scene_id": "metro_collectible_drop_001",
+  "topic": "Collectors and commuters discussing a limited toy release inside a metro car",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "collector with backpack"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend holding a tote bag"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Hold the pole, the train always jerks before Central.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I am holding it, but your poster tube keeps poking my elbow.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Sorry. It is for the signing table, if the shop still has space.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The owner said the golf movie crowd got weirdly intense this week.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Weirdly intense means someone is planning to flip half the shelf online.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Not half the shelf, probably the entire counter if the checkout site behaves.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Wait, do not joke about that here.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "I am not saying I would do it, I am saying people bring tablets.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Then text Xochitl first, because she knows which editions are actually rare.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "She will answer if she is not still underground on the blue line.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "scene_id": "pstation_guadalajara_contacts_001",
+  "topic": "Contact age lookup during a busy transit-station commute",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "bus passenger"
+    },
+    {
+      "speaker_index": 7,
+      "role": "passenger waiting with a backpack"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 6,
+      "text": "Buses are filling up by the east entrance.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 7,
+      "text": "There is a seat near the desk.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 6,
+      "text": "Leave it; that sign says reserved.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 7,
+      "text": "Service gets quieter after six.",
+      "overlap_hint": "none"
+    }
+  ]
+}

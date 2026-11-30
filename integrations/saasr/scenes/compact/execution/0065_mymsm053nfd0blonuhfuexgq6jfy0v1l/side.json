@@ -1,0 +1,95 @@
+{
+  "scene_id": "pstation_virtual_assistant_busy_commuter_001",
+  "topic": "A busy commuter gives task-management instructions while nearby passengers discuss delays and platform changes in a public transit station.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter watching departure board"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter with rolling suitcase"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Platform three is packed; the express keeps sliding later on the board.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I know, and the noon train vanished from the app again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yeah, classic.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "If it skips us, I am taking the bus to the conference center.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, listen, they just announced a gate change.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "For the regional or for the airport line?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Airport line, I think; the speaker swallowed half the words.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right, I heard that.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Can you hold my spot while I check the departures screen?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Sure, but keep your bag with you; security keeps warning people.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Good point, that unattended suitcase announcement is making everyone stare.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Excuse me, the line is moving; are you boarding or just waiting?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Boarding, sorry; we are just trying to hear the platform number.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_restaurant_age_lookup_001",
+  "topic": "Restaurant conversations during a property and crime-rate lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Add together the ages of all my contacts in Dublin. Do the same for my contacts in Galway, and find the absolute difference between the 2 total age numbers. Add together the digits of the difference, and find the zip code with the closest violent crime rate to this number (if there is a tie, use the zip code that is the biggest number). Tell me the combined square footage of all properties in this zip code.",
+      "overlap_hint": "none"
+    }
+  ]
+}

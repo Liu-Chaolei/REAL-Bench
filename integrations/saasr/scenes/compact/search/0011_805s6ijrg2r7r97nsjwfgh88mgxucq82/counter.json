@@ -1,0 +1,59 @@
+{
+  "scene_id": "street_cafe_property_lookup_001",
+  "topic": "property search comparison at a street cafe",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "cafe barista"
+    },
+    {
+      "speaker_index": 4,
+      "role": "customer waiting for takeaway coffee"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Two iced lattes for Maya, and the almond croissant is still warming.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "That is me, thanks, could you add napkins for the walk?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Sure, the wind keeps stealing them off the patio tables today.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "If you are heading toward Elm Street, watch for the sidewalk repair by the bus stop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Oh, I saw that, the detour sends everyone past the new condo showroom.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 3,
+      "text": "Before you go, your lid is loose, let me fix it.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

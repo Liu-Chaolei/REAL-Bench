@@ -1,0 +1,53 @@
+{
+  "scene_id": "scene_dliving_projectx_002",
+  "topic": "Living-room chatter about planning, labels, and small gift items",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "roommate"
+    },
+    {
+      "speaker_index": 2,
+      "role": "sibling"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "I put the mugs by the lamp for now.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Okay, that works.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "If anyone asks, the teal coasters are in the basket.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Hold on, the teal set is for Lena in the den.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Fine, then the green tray can stay here tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I'll tag the shelf so nobody mixes them up.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "scene_id": "street_cafe_fanon_calendar_001",
+  "topic": "Finding a contact through conversation and calendar records",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cafe patron"
+    },
+    {
+      "speaker_index": 2,
+      "role": "cafe patron"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Did you see the poster for tonight's ethics panel?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, absolutely.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The speaker connects power to ordinary workplace choices.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I hope they include personal stories.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Mara says the questions become lively after dessert.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "That sounds promising.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Wait, is this the gathering by the old cinema?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "No, this one is at the library, near the fountain.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "I can walk there, though the crosswalk gets packed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "The forecast changed, so these tables may get wet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Then claim the corner table before the crowd arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Good idea; I still owe you coffee from Tuesday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Make it small, and we are even.",
+      "overlap_hint": "none"
+    }
+  ]
+}

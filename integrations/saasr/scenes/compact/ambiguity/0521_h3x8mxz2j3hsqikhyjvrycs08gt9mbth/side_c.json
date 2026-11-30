@@ -1,0 +1,65 @@
+{
+  "scene_id": "wine_tasting_straffic_01",
+  "topic": "Wine tasting event preparations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "guest"
+    },
+    {
+      "speaker_index": 6,
+      "role": "guest"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "c_000",
+      "speaker_index": 5,
+      "text": "We should cross after this truck passes because the sidewalk is jammed with umbrellas here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c_001",
+      "speaker_index": 6,
+      "text": "I know and the host said the patio tables face the calmer side for guests.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "c_002",
+      "speaker_index": 5,
+      "text": "That should help when guests arrive with jackets and reservation confirmations from the street soon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c_003",
+      "speaker_index": 6,
+      "text": "I brought the printed list and the wine pairings are marked in blue ink already.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "c_004",
+      "speaker_index": 5,
+      "text": "Great because the curbside noise keeps swallowing names before anyone can repeat them clearly enough.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c_005",
+      "speaker_index": 6,
+      "text": "Still the second lot might open soon if that shuttle finally moves out nearby today.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "c_006",
+      "speaker_index": 5,
+      "text": "We should wait by the corner sign until the traffic light changes for us first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "c_007",
+      "speaker_index": 6,
+      "text": "Fine and after that we can head straight to the quieter block near north side.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

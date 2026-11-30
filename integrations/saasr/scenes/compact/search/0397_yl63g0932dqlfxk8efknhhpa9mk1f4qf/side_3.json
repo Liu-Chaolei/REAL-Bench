@@ -1,0 +1,65 @@
+{
+  "scene_id": "public_cafeteria_yoga_email_001",
+  "topic": "Cafeteria conversations during a personal activity and email review",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "parent discussing a community event"
+    },
+    {
+      "speaker_index": 6,
+      "role": "neighbor coordinating supplies"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "The neighborhood fair needs more folding tables.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "Yes, definitely.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 5,
+      "text": "I can borrow four from the library.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 6,
+      "text": "Wait, the pickup closes at two.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 5,
+      "text": "Then I will go there after lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 6,
+      "text": "I am bringing paper cups and napkins.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u206",
+      "speaker_index": 5,
+      "text": "The children's music starts at three.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u207",
+      "speaker_index": 6,
+      "text": "Great, I will arrive early for setup.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

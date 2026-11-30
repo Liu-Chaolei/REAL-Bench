@@ -1,0 +1,71 @@
+{
+  "scene_id": "public_square_contact_update_001",
+  "topic": "City festival registration volunteers discuss badge and raffle data while an administrative update is spoken nearby",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "festival registration volunteer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "information booth helper"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Hold this clipboard.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Sure, windy out here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Badge line starts there.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, move the sign.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "Kids keep missing it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "Raffle tablet working?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 1,
+      "text": "Not yet, hotspot's gone.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 2,
+      "text": "I'll tell the families.",
+      "overlap_hint": "none"
+    }
+  ]
+}

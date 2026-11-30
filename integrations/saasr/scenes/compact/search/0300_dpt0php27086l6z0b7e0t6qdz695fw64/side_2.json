@@ -1,0 +1,53 @@
+{
+  "scene_id": "dliving_contacts_city_01",
+  "topic": "Identifying the most common sender city and counting younger contacts",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "friend browsing a tablet"
+    },
+    {
+      "speaker_index": 4,
+      "role": "household member arranging cushions"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "The community center posted the workshop photos, and the lighting actually turned out pretty decent.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Oh, nice.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "I can send the best ones to everyone after I remove the duplicate shots.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Hold on, don't send anything yet; the organizer asked us to check the names first.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Right, I'll compare the attendance sheet with the notes from the registration desk.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "After that, we should reserve two extra chairs for next month's session.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

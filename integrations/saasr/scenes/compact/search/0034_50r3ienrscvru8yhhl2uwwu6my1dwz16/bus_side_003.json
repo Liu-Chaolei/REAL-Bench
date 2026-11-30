@@ -1,0 +1,41 @@
+{
+  "scene_id": "bus_research_contact_lookup_002",
+  "topic": "Passengers discussing transit plans and a campus survey on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "commuter by front seats"
+    },
+    {
+      "speaker_index": 6,
+      "role": "standing commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u008",
+      "speaker_index": 5,
+      "text": "The downtown connection is running late, according to the announcement.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 6,
+      "text": "Uh-huh, the platform usually fills up after six.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 5,
+      "text": "I can transfer at Harbor Street and still reach the workshop before registration closes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 6,
+      "text": "Take the front stairs; the elevator has been broken since Monday.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

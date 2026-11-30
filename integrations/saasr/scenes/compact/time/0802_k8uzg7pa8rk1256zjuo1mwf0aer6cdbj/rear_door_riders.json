@@ -1,0 +1,81 @@
+{
+  "scene_id": "bus_interior_project_prep_001",
+  "topic": "Preparing for a remote project meeting while riding a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "student with earbuds"
+    },
+    {
+      "speaker_index": 4,
+      "role": "older passenger with grocery bags"
+    },
+    {
+      "speaker_index": 5,
+      "role": "bus rider standing near pole"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Is this bus still going past Central Avenue, or did construction change it?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "It turns two blocks early today, according to the sign outside.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "The sign was half covered, but I heard the driver say Market Street.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 3,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 5,
+      "text": "If you need the campus building, walk through the station tunnel.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "The tunnel has elevators, too, which matters with all these groceries.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "Thanks, I have to print handouts before a seminar starts.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 5,
+      "text": "Then get off with me; I can point to the copy shop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 4,
+      "text": "Watch your backpack, dear, the zipper is open.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 3,
+      "text": "Oh wow, thank you, my charger would have fallen out.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

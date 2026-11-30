@@ -1,0 +1,89 @@
+{
+  "scene_id": "metro_dallas_assistant_request_003",
+  "topic": "Dallas relocation planning, apartment research, travel scheduling, and calendar cleanup during a metro ride",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter balancing a suitcase near the metro doors"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter scrolling rental listings on a phone"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Step back from the doors; this car jumps after Pearl.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I'm trying, but my suitcase keeps turning sideways.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Your cousin still comparing those glossy Dallas high-rises?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Mm-hm, constantly.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Tell her elevators matter more than marble lobbies during summer.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "She mostly wants storage, quiet windows, and decent groceries.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Ask a restaurant person nearby; they always know the useful blocks.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Wait, is your stop after Cityplace or before it?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "After, but I need signal to send that listing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "The tunnel kills everything; save the draft first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Good call, this train already ate one confirmation email.",
+      "overlap_hint": "none"
+    }
+  ]
+}

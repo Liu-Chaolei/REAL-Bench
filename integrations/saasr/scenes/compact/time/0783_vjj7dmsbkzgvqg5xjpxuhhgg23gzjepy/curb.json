@@ -1,0 +1,65 @@
+{
+  "scene_id": "scafe_granddaughters_shopping_calendar_001",
+  "topic": "Street cafe conversations around family visits, toy shopping, and weekly plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "parent checking family schedule"
+    },
+    {
+      "speaker_index": 7,
+      "role": "older sibling waiting by pram"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u021",
+      "speaker_index": 6,
+      "text": "Grandma asked whether Thursday or Friday works, but your aunt has not answered yet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 7,
+      "text": "If we go Thursday, can we still stop at the aquarium first?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 6,
+      "text": "Maybe; I need the train times before promising anything exciting.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 7,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker_index": 6,
+      "text": "Also remind me to move the dentist appointment if the visit lands on that morning.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker_index": 7,
+      "text": "Wait, the dentist one has the purple reminder card, right?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker_index": 6,
+      "text": "Yes, the purple card on the fridge, under the magnet shaped like a pear.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker_index": 7,
+      "text": "Then I saw it this morning; it said nine thirty.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

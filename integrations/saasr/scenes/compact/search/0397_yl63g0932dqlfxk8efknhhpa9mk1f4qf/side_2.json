@@ -1,0 +1,65 @@
+{
+  "scene_id": "public_cafeteria_yoga_email_001",
+  "topic": "Cafeteria conversations during a personal activity and email review",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "student planning an appointment"
+    },
+    {
+      "speaker_index": 4,
+      "role": "student sharing a schedule"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "My dentist moved the appointment again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "That is the third change this week.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Exactly, and now it conflicts with rehearsal.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Wait, rehearsal starts at six tonight.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "I know; I need a later slot.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Call them before the office closes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u106",
+      "speaker_index": 3,
+      "text": "Their phone line opens at noon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u107",
+      "speaker_index": 4,
+      "text": "Then set a reminder right now.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

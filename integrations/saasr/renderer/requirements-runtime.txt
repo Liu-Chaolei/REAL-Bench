@@ -1,0 +1,13 @@
+torch==2.9.1
+torchaudio==2.9.1
+qwen-tts==0.1.1
+transformers==4.57.3
+accelerate==1.12.0
+numpy==2.1.0
+scipy==1.15.3
+soundfile==0.14.0
+librosa==0.11.0
+PyYAML==6.0.3
+pydantic==2.13.4
+openai==3.1.0
+typer==0.27.1

@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_cafeteria_yoga_email_001",
+  "topic": "Cafeteria conversations during a personal activity and email review",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find the person with whom I have attended and will attend the most yoga classes this month, starting from yesterday. How many emails did I send to and receive from them in total? Please answer with only the number.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "scene_id": "public_cafeteria_copa_news_file_tasks",
+  "topic": "News file sharing and folder organization",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "sports fan at nearby cafeteria table"
+    },
+    {
+      "speaker_index": 2,
+      "role": "coworker waiting for lunch"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The sports desk finally posted a clearer update.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Good, I missed it while ordering coffee.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The screen near the register has the details.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Which team are they expecting to surprise everyone?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The underdogs look organized, especially in midfield.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Their goalkeeper has been excellent this season.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Yeah, and the younger players press constantly.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "I wonder whether the coach will rotate the lineup.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "He mentioned protecting tired legs during the group stage.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "That makes sense, since the schedule is packed.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Someone at our table is tracking every match.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "She has a spreadsheet with kickoff times and channels.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Can you send me that later, before we leave?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "Sure, but first I need to photograph the menu.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 1,
+      "text": "The dessert special may be today's real headline.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

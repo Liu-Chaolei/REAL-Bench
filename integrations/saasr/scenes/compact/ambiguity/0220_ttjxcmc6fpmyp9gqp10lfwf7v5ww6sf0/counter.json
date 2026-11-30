@@ -1,0 +1,57 @@
+{
+  "scene_id": "pcafeter_social_support_schedule_001",
+  "topic": "appointment scheduling and support contact in a public cafeteria",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "cashier"
+    },
+    {
+      "speaker_index": 4,
+      "role": "line cook"
+    },
+    {
+      "speaker_index": 5,
+      "role": "customer waiting for order"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u009",
+      "speaker_index": 3,
+      "text": "Number forty-two, turkey melt and a black coffee, please come to the counter.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 5,
+      "text": "That's me, but I asked for tea, not coffee.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "I can swap it, the kettle is still hot from the lunch rush.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Sorry about that, the register keeps jumping lines when people pay with meal cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "No problem, I'm waiting for a clinic shuttle anyway.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "Careful, the tray is hot on the left side.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

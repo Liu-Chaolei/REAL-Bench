@@ -1,0 +1,53 @@
+{
+  "scene_id": "pstation_travel_photo_conversation_01",
+  "topic": "Organizing travel photographs while people converse in a public transit station",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "traveler waiting for a train"
+    },
+    {
+      "speaker_index": 2,
+      "role": "traveler checking the departure board"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The next train is showing three minutes late, so we still have time to find the photo kiosk.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I can queue there while you check whether the display has changed.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the screen just switched to platform four.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Then we should walk now; the escalator is moving slowly.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I have the tickets ready.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

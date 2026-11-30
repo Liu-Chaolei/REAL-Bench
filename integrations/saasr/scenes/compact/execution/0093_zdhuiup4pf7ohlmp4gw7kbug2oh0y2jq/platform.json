@@ -1,0 +1,75 @@
+{
+  "scene_id": "pstation_email_compliance_001",
+  "topic": "coordinating attendee outreach while waiting in a busy public transit station",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "station volunteer"
+    },
+    {
+      "speaker_index": 4,
+      "role": "passenger with suitcase"
+    },
+    {
+      "speaker_index": 5,
+      "role": "student commuter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u010",
+      "speaker_index": 3,
+      "text": "Please keep the yellow strip clear; the next arrival is not stopping here.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "Sorry, is this where the airport shuttle boards after the maintenance change?",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Airport shuttle is downstairs today, beside the mural and the broken vending machine.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "Excuse me, did they say the downtown line is delayed or canceled?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 3,
+      "text": "Delayed twelve minutes, not canceled. Listen for the chime before the revised announcement.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 4,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 5,
+      "text": "That still gives me time to print flyers for the campus accountability table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "Are those the flyers about investment screening? I saw people signing up by the stairs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 5,
+      "text": "Yes, but today's version adds sources, so nobody thinks it is just a rumor.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

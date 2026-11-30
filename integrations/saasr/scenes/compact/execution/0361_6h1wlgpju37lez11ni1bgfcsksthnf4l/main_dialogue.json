@@ -1,0 +1,19 @@
+{
+  "scene_id": "metro_reschedule_001",
+  "topic": "Rescheduling notices and commuter chatter on a metro ride",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Reschedule all events this Thursday to start and end half an hour later, and send a new individual Messages message to any attendees with the updated event time, letting them know the event has been rescheduled. If they are not on Messages send them an email.",
+      "overlap_hint": "none"
+    }
+  ]
+}

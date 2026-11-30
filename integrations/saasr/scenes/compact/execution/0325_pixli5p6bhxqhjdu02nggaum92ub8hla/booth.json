@@ -1,0 +1,53 @@
+{
+  "scene_id": "presto_restaurant_property_email_scene_001",
+  "topic": "A diner dictates a request about a disappointing rental while restaurant patrons discuss meals, reservations, and apartment gossip nearby.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "booth diner planning travel"
+    },
+    {
+      "speaker_index": 7,
+      "role": "booth diner checking a phone"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "booth_000",
+      "speaker_index": 6,
+      "text": "If we visit Portland next month, I want a hotel, not a sublet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "booth_001",
+      "speaker_index": 7,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "booth_002",
+      "speaker_index": 6,
+      "text": "Too many listings hide fees until the last screen.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "booth_003",
+      "speaker_index": 7,
+      "text": "Wait, look at this review about broken heat.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "booth_004",
+      "speaker_index": 6,
+      "text": "Then skip that one and order another coffee.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "booth_005",
+      "speaker_index": 7,
+      "text": "Fine, but you are choosing the cheesecake this time.",
+      "overlap_hint": "none"
+    }
+  ]
+}

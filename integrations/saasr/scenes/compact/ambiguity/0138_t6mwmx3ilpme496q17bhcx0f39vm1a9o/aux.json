@@ -1,0 +1,53 @@
+{
+  "scene_id": "pstation_apartment_search_01",
+  "topic": "Transit platform chatter and housing search",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "rider"
+    },
+    {
+      "speaker_index": 5,
+      "role": "rider"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 4,
+      "text": "I found a studio near the tram stop with decent light.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 5,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 4,
+      "text": "The owner wants answers before the weekend crowd shows up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 5,
+      "text": "Call back after we clear security.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 4,
+      "text": "I can compare utilities once we are on the train.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 5,
+      "text": "That saves time and the rent looks steadier.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

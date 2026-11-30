@@ -1,0 +1,81 @@
+{
+  "scene_id": "public_restaurant_age_lookup_001",
+  "topic": "Restaurant conversations during a property and crime-rate lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "server"
+    },
+    {
+      "speaker_index": 2,
+      "role": "customer"
+    },
+    {
+      "speaker_index": 3,
+      "role": "customer's friend"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side1_000",
+      "speaker_index": 1,
+      "text": "The lunch special comes with soup, but the kitchen is nearly out of tomato.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_001",
+      "speaker_index": 2,
+      "text": "Then I will take the lentil soup, assuming it is still warm.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_002",
+      "speaker_index": 3,
+      "text": "Could we also get two glasses of water before the bread arrives?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_003",
+      "speaker_index": 1,
+      "text": "Sure, and I can bring the bread with the drinks.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_004",
+      "speaker_index": 2,
+      "text": "Thanks. I am comparing neighborhoods while we wait for the menus.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_005",
+      "speaker_index": 3,
+      "text": "That sounds more useful than my usual strategy of choosing the busiest street.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_006",
+      "speaker_index": 1,
+      "text": "The busiest street usually means louder tables and slower parking.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_007",
+      "speaker_index": 2,
+      "text": "Exactly, and I want somewhere practical for visiting relatives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_008",
+      "speaker_index": 3,
+      "text": "Check whether the nearby houses have enough room for everyone.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side1_009",
+      "speaker_index": 1,
+      "text": "Your salads are ready, and the chef added extra lemon dressing.",
+      "overlap_hint": "none"
+    }
+  ]
+}

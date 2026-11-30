@@ -1,0 +1,75 @@
+{
+  "scene_id": "dkitchen_email_contacts_age_001",
+  "topic": "hands-free email request during a busy home kitchen morning",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person pouring coffee"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person checking a family calendar"
+    },
+    {
+      "speaker_index": 5,
+      "role": "person rinsing mugs at the sink"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u010",
+      "speaker_index": 3,
+      "text": "Coffee's fresh.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 4,
+      "text": "Great, fill my mug halfway.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 3,
+      "text": "Halfway, because of your meeting?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Exactly, I need steady hands.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 5,
+      "text": "Your phone keeps lighting up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 4,
+      "text": "Probably the volunteer list.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 3,
+      "text": "Want me to silence it?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "No, leave it face up.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 5,
+      "text": "Then it's beside the fruit bowl.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

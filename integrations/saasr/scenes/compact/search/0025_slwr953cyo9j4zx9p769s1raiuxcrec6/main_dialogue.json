@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_park_messages_contacts_01",
+  "topic": "Messages contacts and park conversations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "From my contacts in the United Arab Emirates, find out who is present in the most Messages conversations. Tell me the number of conversations that person is present in. Reply with the number only.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scene_id": "dkitchen_email_contacts_age_001",
+  "topic": "hands-free email request during a busy home kitchen morning",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "person near the toaster"
+    },
+    {
+      "speaker_index": 7,
+      "role": "person opening the kitchen window"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u019",
+      "speaker_index": 6,
+      "text": "Toast is smoking.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 7,
+      "text": "I'll vent it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 6,
+      "text": "Window first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 7,
+      "text": "Wait, the cat's there.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 6,
+      "text": "Oh, scoot her down.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 7,
+      "text": "Done, fan is on.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

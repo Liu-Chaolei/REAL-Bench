@@ -1,0 +1,83 @@
+{
+  "scene_id": "public_square_calendar_cleanup_01",
+  "topic": "Calendar updates, contact cleanup, and computer file management",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "local event volunteer"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend visiting the square"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The market stage is still going up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, the crew arrived early.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I saved a spot near the fountain for us.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Good, I brought lemonade and two folding stools.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The organizer wants volunteers at the information booth.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "I can help after I finish this phone call.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Wait, the sound check just started beside us.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Then let's move closer to the library steps.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "That works, and we can review the guest list there.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Right, I still need to mark two names for follow-up.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Afterward, I'll clear the old files from my laptop.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

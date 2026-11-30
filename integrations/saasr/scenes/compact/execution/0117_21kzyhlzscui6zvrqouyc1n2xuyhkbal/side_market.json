@@ -1,0 +1,53 @@
+{
+  "scene_id": "public_square_project_update_01",
+  "topic": "Project file organization and calendar coordination",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "market visitor"
+    },
+    {
+      "speaker_index": 4,
+      "role": "companion carrying shopping bags"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u019",
+      "speaker_index": 3,
+      "text": "The market stalls are packing up beside us.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 4,
+      "text": "Sure I see them.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 3,
+      "text": "A drummer is rolling cables toward the tram stop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 4,
+      "text": "Maybe we should grab lemonade before the line disappears.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 3,
+      "text": "Good idea the heat has finally eased a little.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 4,
+      "text": "I know a quiet table under the plane trees.",
+      "overlap_hint": "none"
+    }
+  ]
+}

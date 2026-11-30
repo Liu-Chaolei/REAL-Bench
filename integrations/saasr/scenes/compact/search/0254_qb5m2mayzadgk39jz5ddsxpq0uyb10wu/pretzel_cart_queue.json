@@ -1,0 +1,53 @@
+{
+  "scene_id": "busy_street_email_lookup_001",
+  "topic": "checking email contacts while standing beside busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "street vendor at pretzel cart"
+    },
+    {
+      "speaker_index": 7,
+      "role": "customer beside crosswalk"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u011",
+      "speaker_index": 6,
+      "text": "Hot pretzels, two for five while traffic's stuck.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 7,
+      "text": "Make it one, I'm late already.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 6,
+      "text": "Card reader is slow in this noise.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 7,
+      "text": "Then cash, here.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 6,
+      "text": "Thanks, watch the curb.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 7,
+      "text": "Got it.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

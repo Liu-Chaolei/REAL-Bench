@@ -1,0 +1,71 @@
+{
+  "scene_id": "bus_interior_contact_query_001",
+  "topic": "A passenger asks a phone-based contact lookup question while other riders talk on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "passenger with a cracked phone screen"
+    },
+    {
+      "speaker_index": 2,
+      "role": "seatmate checking the next stop"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "This bus Wi-Fi keeps dropping right when my contacts app starts sorting people.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I only need it to find the shared hometown field before we reach Central.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, Central is next, not after the bridge.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Seriously? Then I should stop arguing with the spreadsheet and just save a draft.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "The driver skipped the plaza because of construction, so everything feels one stop early.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "That explains why everyone on the map suddenly looked closer than they should.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Hold the rail when we turn; this corner always throws people sideways.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Thanks, I have one hand on the pole and the other babysitting this frozen screen.",
+      "overlap_hint": "none"
+    }
+  ]
+}

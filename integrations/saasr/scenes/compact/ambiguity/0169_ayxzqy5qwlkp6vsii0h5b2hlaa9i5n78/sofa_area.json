@@ -1,0 +1,53 @@
+{
+  "scene_id": "dliving_ngo_meeting_003",
+  "topic": "Preparing a living room for an important NGO meeting",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "housemate by the sofa"
+    },
+    {
+      "speaker_index": 6,
+      "role": "housemate managing household cables"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "Should we leave the spare charger by the sofa?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "Yes, someone may need it during the call.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 5,
+      "text": "I am labeling the cables so nobody unplugs the router.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 6,
+      "text": "Hold on, the extension cord is running behind the sofa.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 5,
+      "text": "I will tape it down near the wall.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 6,
+      "text": "That should keep the walkway clear tonight.",
+      "overlap_hint": "none"
+    }
+  ]
+}

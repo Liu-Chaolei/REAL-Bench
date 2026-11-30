@@ -1,0 +1,77 @@
+{
+  "scene_id": "dkitchen_email_contacts_age_001",
+  "topic": "hands-free email request during a busy home kitchen morning",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person cooking eggs at the stove"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person setting plates near the counter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Move the skillet over.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "To this burner?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yes, the small one.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "It's still clicking.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Then lower the flame.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Okay, that's better.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Stir slowly, the eggs are catching.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 2,
+      "text": "Where's the spatula?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 1,
+      "text": "Drawer by the towels.",
+      "overlap_hint": "none"
+    }
+  ]
+}

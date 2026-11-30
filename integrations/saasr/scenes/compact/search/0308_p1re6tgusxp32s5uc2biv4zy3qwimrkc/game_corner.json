@@ -1,0 +1,59 @@
+{
+  "scene_id": "dliving_contacts_messages_email_count_001",
+  "topic": "A voice query about counting recent contacts while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "person sitting on the rug with a board game"
+    },
+    {
+      "speaker_index": 7,
+      "role": "person in the recliner watching the game"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "game_000",
+      "speaker_index": 6,
+      "text": "If I trade two blue tokens, I can finally build across the river.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "game_001",
+      "speaker_index": 7,
+      "text": "You can, but the bridge toll doubles when the storm card appears.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "game_002",
+      "speaker_index": 6,
+      "text": "Oh, right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "game_003",
+      "speaker_index": 7,
+      "text": "Check the rule sheet before you spend everything on that crossing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "game_004",
+      "speaker_index": 6,
+      "text": "Wait, the lantern card protects me from the first storm penalty.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "game_005",
+      "speaker_index": 7,
+      "text": "Only if you played it before rolling, and you already rolled a six.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "game_006",
+      "speaker_index": 6,
+      "text": "Then I'll save the tokens and take the safer path around the mill.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

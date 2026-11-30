@@ -1,0 +1,53 @@
+{
+  "scene_id": "pstation_personal_day_calendar_cleanup_001",
+  "topic": "Calendar changes discussed amid public transit station activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "transit employee with radio"
+    },
+    {
+      "speaker_index": 7,
+      "role": "maintenance worker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u015",
+      "speaker_index": 6,
+      "text": "Control says the northbound express is holding outside the tunnel.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 7,
+      "text": "That explains why platform two suddenly filled up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 6,
+      "text": "They want cones near the wet patch before boarding starts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 7,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 6,
+      "text": "Grab the yellow sign from the service closet, not the broken folding one.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 7,
+      "text": "Hold on, the closet key is with Denise at street level.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

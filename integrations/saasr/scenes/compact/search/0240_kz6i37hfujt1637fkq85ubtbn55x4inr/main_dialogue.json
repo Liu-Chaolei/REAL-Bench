@@ -1,0 +1,19 @@
+{
+  "scene_id": "presto_restaurant_calendar_lunch_001",
+  "topic": "Calendar lookup about recent lunch companions while seated in a busy public restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Look at my calendar and out of all the people I had lunch with last month and this month, who is the oldest person and how much total time did I spend having lunch with them?",
+      "overlap_hint": "none"
+    }
+  ]
+}

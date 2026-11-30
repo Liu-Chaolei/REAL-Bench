@@ -1,0 +1,53 @@
+{
+  "scene_id": "pcafeter_social_support_schedule_001",
+  "topic": "appointment scheduling and support contact in a public cafeteria",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cafeteria patron with tray"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend at nearby table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Can you slide your backpack over? This table is the only one without soup on it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, give me a second, my receipt is stuck under the laptop.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Thanks. I keep hearing everyone planning time off like the whole month is collapsing at once.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "My cousin finally paused her office stuff too, after that counselor told her to breathe first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "That sounds healthier than pretending a calendar can fix a burnout spiral.",
+      "overlap_hint": "none"
+    }
+  ]
+}

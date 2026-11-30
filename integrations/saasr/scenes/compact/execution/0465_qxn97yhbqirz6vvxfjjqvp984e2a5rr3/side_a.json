@@ -1,0 +1,47 @@
+{
+  "scene_id": "scene_restaurant_property_email_001",
+  "topic": "restaurant ambient chatter about housing and dinner plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "diner"
+    },
+    {
+      "speaker_index": 2,
+      "role": "diner"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "This place is way busier than I expected.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I was comparing apartment listings before we came.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Any neighborhood near the train looked decent?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The one across from the station seemed promising.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

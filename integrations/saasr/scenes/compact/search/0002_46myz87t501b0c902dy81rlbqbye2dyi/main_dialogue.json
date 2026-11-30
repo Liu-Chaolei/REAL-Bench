@@ -1,0 +1,19 @@
+{
+  "scene_id": "street_cafe_chats_cultures_001",
+  "topic": "Identifying a person in chats mentioning cultures",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "What's the first name of the oldest person present in my Chats conversations where the word \"cultures\" is mentioned either in the messages or the title? If there's a tie, return the one that comes last alphabetically by first name. Reply with the first name only.",
+      "overlap_hint": "none"
+    }
+  ]
+}

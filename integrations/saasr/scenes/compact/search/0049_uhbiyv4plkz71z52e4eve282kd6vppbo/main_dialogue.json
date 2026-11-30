@@ -1,0 +1,19 @@
+{
+  "scene_id": "pstation_2024_10_station_lookup_01",
+  "topic": "Transit station chatter during a data lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Subtract the number of all \"Yoga Class\" events in the month of October 2024 that have another attendee besides me from the total number of those events. Take that number, multiply it by 4 and find contacts whose age is equal to that result. Then, out of those contacts, pick the one with the most letters in their full name and tell me the sum of the total of all emails sent and received, and total number of conversations in Chats and Messages combined, that we have between us.",
+      "overlap_hint": "none"
+    }
+  ]
+}

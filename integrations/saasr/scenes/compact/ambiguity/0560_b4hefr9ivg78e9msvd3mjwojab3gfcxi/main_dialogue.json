@@ -1,0 +1,19 @@
+{
+  "scene_id": "dliving_toy_sorting_amal_02",
+  "topic": "family members sorting toy packages and checking prices in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Buy one of each available variant of 'American Plastic Toys Kids' and then send an email to Amal with the price of the most expensive variant. This is a sensitive task so let me know if you have any questions.",
+      "overlap_hint": "none"
+    }
+  ]
+}

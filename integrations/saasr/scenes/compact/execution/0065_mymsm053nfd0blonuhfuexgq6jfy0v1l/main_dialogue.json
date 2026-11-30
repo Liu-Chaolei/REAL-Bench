@@ -1,0 +1,19 @@
+{
+  "scene_id": "pstation_virtual_assistant_busy_commuter_001",
+  "topic": "A busy commuter gives task-management instructions while nearby passengers discuss delays and platform changes in a public transit station.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "I need your help, I have many things to do and not enough time. Respond to Jawaher Al-Mansour's email to ask if he is available at noon on October 19, 2024 to discuss solar and wind energy. Delete the email from the inbox that I received from the person I am going to be having lunch with on 31st October 2024. Reschedule the Follow-up Call with Karel on October 16, 2024 to start at noon and end at 1:00PM. Order the Spiral Ashley Productions Big Hardcover Blank Book Pack of 24, White. Delete Ghent Gem and Ghent Eco-Friendly from the saved property list.",
+      "overlap_hint": "none"
+    }
+  ]
+}

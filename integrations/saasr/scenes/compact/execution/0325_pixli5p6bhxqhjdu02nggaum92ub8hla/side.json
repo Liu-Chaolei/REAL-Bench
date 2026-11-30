@@ -1,0 +1,65 @@
+{
+  "scene_id": "presto_restaurant_property_email_scene_001",
+  "topic": "A diner dictates a request about a disappointing rental while restaurant patrons discuss meals, reservations, and apartment gossip nearby.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "nearby diner comparing apartments"
+    },
+    {
+      "speaker_index": 2,
+      "role": "nearby diner reading the menu"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "This table wobbles like my old kitchen island downtown.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "At least this place fixes things before dessert arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 1,
+      "text": "I saw him typing a whole warning note between appetizers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 2,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "The landlord probably ignored him until checkout week.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 2,
+      "text": "Careful, the server is coming with the soup.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 1,
+      "text": "Thanks, move your phone before it gets splashed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 2,
+      "text": "After dinner, remind me to check reviews before booking anywhere.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

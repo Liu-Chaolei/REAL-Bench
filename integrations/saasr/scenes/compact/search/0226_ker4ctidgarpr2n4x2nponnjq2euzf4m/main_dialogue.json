@@ -1,0 +1,19 @@
+{
+  "scene_id": "street_cafe_contacts_query_001",
+  "topic": "Cafe prep chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Please find out if I have been in contact this month via Messages and Chats with more retired people living in the same country as me or with retired individuals living in Belgium. For the country with the highest number, please let me know the name of the youngest of those retired individuals living in that country; if the number of people is the same for both countries, write 'Same'.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "scene_id": "public_square_email_errand_001",
+  "topic": "Public-square conversation during an email-related errand",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "local resident"
+    },
+    {
+      "speaker_index": 4,
+      "role": "visitor"
+    },
+    {
+      "speaker_index": 5,
+      "role": "visitor's relative"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "v000",
+      "speaker_index": 3,
+      "text": "Did you hear the council band will play here at noon?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v001",
+      "speaker_index": 4,
+      "text": "Yes, I brought a blanket, though the paving stones are cold.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v002",
+      "speaker_index": 5,
+      "text": "My nephew wants to sketch the old clock tower from this side.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v003",
+      "speaker_index": 3,
+      "text": "He should try the steps near the fountain; the view is clearer.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v004",
+      "speaker_index": 4,
+      "text": "After lunch, I need to collect a parcel from the kiosk.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "v005",
+      "speaker_index": 5,
+      "text": "Take the alley behind the museum; it avoids the construction noise.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "v006",
+      "speaker_index": 3,
+      "text": "Perfect, then we can meet by the tram map in twenty minutes.",
+      "overlap_hint": "none"
+    }
+  ]
+}

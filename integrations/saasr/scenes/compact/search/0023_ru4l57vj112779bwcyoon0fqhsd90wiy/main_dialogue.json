@@ -1,0 +1,19 @@
+{
+  "scene_id": "spsquare_messages_country_001",
+  "topic": "Checking where contacts are based",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "In what country are most of the participants (excluding me) in my Messages conversations with \"Net-Zero Energy\" in the title from the last five days, excluding today, based? If a person is included in multiple conversations, only count them once. If more than ten of my contacts live in this identified country, return just the name of the oldest one in that country to me instead of the country's name. If there's a tie in the age, return the tied one who is a participant in more Messages conversations than the other.",
+      "overlap_hint": "none"
+    }
+  ]
+}

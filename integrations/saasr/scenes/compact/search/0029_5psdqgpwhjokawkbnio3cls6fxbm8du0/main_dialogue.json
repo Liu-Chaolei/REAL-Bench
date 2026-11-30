@@ -1,0 +1,19 @@
+{
+  "scene_id": "scene_kitchen_cab_001",
+  "topic": "Dinner prep conversation in a domestic kitchen",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Tell me the Indian city in my contacts where I spent the most on cab rides.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "scene_id": "public_park_reading_session_001",
+  "topic": "Planning a reading session and coordinating outdoor activities",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "park visitor"
+    },
+    {
+      "speaker_index": 2,
+      "role": "student organizer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Did you bring the spare blanket for our group?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I left it beside the fountain, sorry.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "No problem; the afternoon shade is better there.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah, and the benches are quiet today.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I reserved a table near the old oak tree.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "That works; I can bring the discussion cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Could we invite Mara from the literature club?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Maybe later, she is leading the chess meetup.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Right, we should keep the first chapter manageable.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "I marked three passages about memory and place.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Wait, the wind is picking up near the pond.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Then let's move under the covered pavilion.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Good idea; people can still hear us there.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 2,
+      "text": "I will bring tea, but no glass containers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 1,
+      "text": "Thanks, I also packed paper cups and napkins.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 2,
+      "text": "Let's start once everyone has found a seat.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

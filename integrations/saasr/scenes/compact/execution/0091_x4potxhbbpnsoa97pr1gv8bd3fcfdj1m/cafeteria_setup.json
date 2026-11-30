@@ -1,0 +1,53 @@
+{
+  "scene_id": "public_cafeteria_admin_tasks_01",
+  "topic": "Administrative errands, email follow-up, property management, and costume accessory ordering",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "student organizer"
+    },
+    {
+      "speaker_index": 4,
+      "role": "student organizer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "That poster needs a brighter heading before we pin it up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "I brought markers, though the blue one is nearly dry.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Can you ask the kitchen for a clean tray?",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Sure, and I will reserve two seats for the presenters.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "Wait, the projector cable is in my backpack.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Then keep it beside the napkins so nobody trips.",
+      "overlap_hint": "none"
+    }
+  ]
+}

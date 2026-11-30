@@ -1,0 +1,41 @@
+{
+  "scene_id": "street_cafe_chats_cultures_001",
+  "topic": "Identifying a person in chats mentioning cultures",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "cafe customer"
+    },
+    {
+      "speaker_index": 4,
+      "role": "cafe customer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "Could you save me a seat near the window?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Sure, but bring your notebook; the tables fill quickly.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "I am meeting a designer who works upstairs.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Then ask her about the mural project.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

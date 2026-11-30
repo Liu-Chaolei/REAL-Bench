@@ -1,0 +1,71 @@
+{
+  "scene_id": "park_planning_conversation_01",
+  "topic": "Park visitors discussing a local event and personal errands",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "park visitor with a sketchbook"
+    },
+    {
+      "speaker_index": 2,
+      "role": "park visitor carrying a picnic blanket"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The jazz group starts at noon, near the fountain.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Great; I packed water and a blanket.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I will save a shady bench beside the stage.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the craft tent moved beside the playground.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Then I will bring sketchbooks; Maya wants to draw.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "She may join after her volunteer shift ends.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Remind me to call the clinic about Thursday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "I can carry your folder to the bus stop.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Listen, the children are rehearsing, and the ducks are quiet.",
+      "overlap_hint": "none"
+    }
+  ]
+}

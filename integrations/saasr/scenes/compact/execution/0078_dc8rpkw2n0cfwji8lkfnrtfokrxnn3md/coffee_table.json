@@ -1,0 +1,117 @@
+{
+  "scene_id": "dliving_smart_home_admin_chess_archives_001",
+  "topic": "A domestic living room scene with the main speaker dictating a multi-step computer task while household conversations continue nearby.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "teenager checking a tablet"
+    },
+    {
+      "speaker_index": 4,
+      "role": "parent carrying mugs from the kitchen"
+    },
+    {
+      "speaker_index": 5,
+      "role": "younger sibling playing on the rug"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u018",
+      "speaker_index": 3,
+      "text": "The smart bulb app says the hallway lamp is offline again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 4,
+      "text": "Try the wall switch before you blame the router.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 5,
+      "text": "I saw it blink purple during breakfast.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 3,
+      "text": "Purple means it lost pairing, according to the tiny help page.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 4,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 3,
+      "text": "If I reset it, the living room scene might disappear too.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 5,
+      "text": "Don't erase movie mode; it makes the curtains close like a theater.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker_index": 4,
+      "text": "Nobody is touching movie mode until the firmware finishes updating.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u026",
+      "speaker_index": 3,
+      "text": "The update bar has been stuck at eighty percent since lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u027",
+      "speaker_index": 5,
+      "text": "Maybe it is thinking really hard.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u028",
+      "speaker_index": 4,
+      "text": "Or maybe someone unplugged the hub to charge a game controller.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u029",
+      "speaker_index": 5,
+      "text": "Okay, that was only for ten minutes.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u030",
+      "speaker_index": 3,
+      "text": "Ten minutes is enough to confuse every gadget in this room.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u031",
+      "speaker_index": 4,
+      "text": "Set the hub back on the shelf, and leave the vent uncovered.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u032",
+      "speaker_index": 5,
+      "text": "I can move the toy castle, but the dragon stays.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u033",
+      "speaker_index": 3,
+      "text": "Fine, the dragon can guard the cables.",
+      "overlap_hint": "none"
+    }
+  ]
+}

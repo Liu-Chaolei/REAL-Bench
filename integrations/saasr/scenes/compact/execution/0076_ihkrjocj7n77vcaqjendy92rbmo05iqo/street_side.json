@@ -1,0 +1,47 @@
+{
+  "scene_id": "busy_leuven_traffic_001",
+  "topic": "Traffic-side logistics and city errands",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "pedestrian waiting near the crossing"
+    },
+    {
+      "speaker_index": 2,
+      "role": "delivery worker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The light is staying red, and traffic is backing up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I see it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "The courier says the loading bay is around the corner.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, that van is blocking our turn.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "I will signal when the lane opens.",
+      "overlap_hint": "none"
+    }
+  ]
+}

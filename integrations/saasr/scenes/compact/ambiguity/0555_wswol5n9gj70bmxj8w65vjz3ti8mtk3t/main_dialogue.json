@@ -1,0 +1,19 @@
+{
+  "scene_id": "domestic_kitchen_calendar_cancel_avengers_bubble_ball",
+  "topic": "canceling the day's plans while a household kitchen conversation continues nearby",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Cancel everything on my calendar for today and send individual emails to the attendees, except me, letting them know I'm canceling because I'm sick and I'll be in touch to reschedule. Also, order one Avengers Mighty Bubble Ball for each of them. I don't know if everything I asked is correct, but if there are any issues, please let me know.",
+      "overlap_hint": "none"
+    }
+  ]
+}

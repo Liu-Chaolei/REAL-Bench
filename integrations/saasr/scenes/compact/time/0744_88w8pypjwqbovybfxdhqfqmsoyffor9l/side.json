@@ -1,0 +1,95 @@
+{
+  "scene_id": "office_meeting_book_and_library_plans",
+  "topic": "Book availability, library coordination, and travel planning",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "project coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "research assistant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The projector is finally working, so we can review the outreach schedule.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Good, I brought the revised contact sheet.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Please flag anyone who prefers printed notices over email.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I can add that preference beside each name.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, the venue manager just changed the room allocation.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Then the smaller group should move near the windows.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Right, and the orientation table needs another power strip.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "I will borrow one from the training room before lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "The archive team also asked for a short reading list.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "We should include newer translations and one accessible introduction.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Yes, that would make the discussion less intimidating for visitors.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "After the meeting, I will check which titles are circulating locally.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 1,
+      "text": "Once you finish that list, send it to the events desk.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

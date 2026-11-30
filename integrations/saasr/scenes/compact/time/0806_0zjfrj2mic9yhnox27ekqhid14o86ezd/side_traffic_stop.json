@@ -1,0 +1,53 @@
+{
+  "scene_id": "busy_traffic_phone_monitoring_01",
+  "topic": "Phone notifications and travel planning near busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter waiting at the bus stop"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend checking transit information"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The bus is late again; check the arrivals board.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I did, and the northbound line is crawling past the bridge.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Maybe the crash near the tunnel is holding everyone up.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah, that makes sense; I heard horns all morning.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Give me a second; I need to send the map to Priya.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Send it before we board, or she will wait at the wrong corner.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}

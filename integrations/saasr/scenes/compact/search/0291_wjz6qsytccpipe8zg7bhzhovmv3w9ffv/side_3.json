@@ -1,0 +1,69 @@
+{
+  "scene_id": "public_square_contact_ratio_001",
+  "topic": "Analyzing employment records by country",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 7,
+      "role": "community organizer"
+    },
+    {
+      "speaker_index": 8,
+      "role": "statistician"
+    },
+    {
+      "speaker_index": 9,
+      "role": "photographer"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_3_000",
+      "speaker_index": 7,
+      "text": "The information booth needs a fresh sign before the evening market opens.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_3_001",
+      "speaker_index": 8,
+      "text": "I can help after I finish checking the denominator.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_3_002",
+      "speaker_index": 9,
+      "text": "Sure.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_3_003",
+      "speaker_index": 7,
+      "text": "Please leave space for the map and the volunteer schedule.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_3_004",
+      "speaker_index": 8,
+      "text": "Wait, the smallest groups should not be presented as conclusive winners.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_3_005",
+      "speaker_index": 9,
+      "text": "I agree, a nearly complete share can still come from very few entries.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_3_006",
+      "speaker_index": 7,
+      "text": "That is why the display will show the sample size beside every result.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_3_007",
+      "speaker_index": 8,
+      "text": "Good, and let us mention that missing records were not treated as jobs.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

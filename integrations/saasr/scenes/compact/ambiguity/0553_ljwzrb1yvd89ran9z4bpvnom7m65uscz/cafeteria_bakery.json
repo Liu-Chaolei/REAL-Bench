@@ -1,0 +1,47 @@
+{
+  "scene_id": "cafeteria_file_management_001",
+  "topic": "File organization and email attachment follow-up",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "event helper"
+    },
+    {
+      "speaker_index": 6,
+      "role": "coworker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u011",
+      "speaker_index": 5,
+      "text": "Fresh cinnamon rolls just came out.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 6,
+      "text": "I will get two for the volunteers.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "Wait, save one for me.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 6,
+      "text": "Deal, I will bring napkins.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 5,
+      "text": "The projector test can wait.",
+      "overlap_hint": "none"
+    }
+  ]
+}

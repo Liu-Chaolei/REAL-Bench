@@ -13,6 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--scene-root", type=Path)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--worker-directory", type=Path, required=True)
     parser.add_argument("--gpu", required=True)
@@ -45,6 +46,11 @@ def main():
         f"{output}:{output}",
         "--volume",
         f"{work}:{work}",
+        *(
+            ["--volume", f"{args.scene_root.resolve()}:{args.scene_root.resolve()}:ro"]
+            if args.scene_root is not None
+            else []
+        ),
         "--env",
         f"PYTHONPATH={source / 'src'}",
         "--env",

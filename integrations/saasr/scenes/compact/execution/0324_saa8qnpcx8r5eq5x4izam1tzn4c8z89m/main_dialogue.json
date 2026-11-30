@@ -1,0 +1,19 @@
+{
+  "scene_id": "public_square_contact_update_001",
+  "topic": "City festival registration volunteers discuss badge and raffle data while an administrative update is spoken nearby",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Update all contacts aged 24 or younger to be one year older than they are currently.",
+      "overlap_hint": "none"
+    }
+  ]
+}

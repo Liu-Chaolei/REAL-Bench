@@ -1,0 +1,19 @@
+{
+  "scene_id": "dkitchen_project_tasks_01",
+  "topic": "Dinner prep in a shared kitchen",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Create a new folder called \"Project\" in the main (root) directory. Order the most expensive Spalding Basketball Net. Add Brussels International to the saved apartment list. Remove Ghent Gem from the saved apartment list. Delete Zayed Al-Mansoori's contact. Delete the soonest upcoming Phone Call event with my oldest contact living in Dubai and then email that contact saying \"Sorry I cancelled our call. Let's reschedule soon.\"",
+      "overlap_hint": "none"
+    }
+  ]
+}

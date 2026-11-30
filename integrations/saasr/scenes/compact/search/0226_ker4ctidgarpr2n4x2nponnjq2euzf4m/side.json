@@ -1,0 +1,77 @@
+{
+  "scene_id": "street_cafe_contacts_query_001",
+  "topic": "Cafe prep chatter",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "barista"
+    },
+    {
+      "speaker_index": 2,
+      "role": "coworker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "These tables need clearing before the lunch rush.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I found three sugar jars still unopened by the counter.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Hold on, the pastry tray's still in the sun.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Right, let's move it under the awning first.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "After that, I'll restock the napkins by the register.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Good, and please refill the water carafe too.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Sure, once the delivery bike leaves.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "The owner said the iced tea specials are selling fast.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Perfect, I'll bring the next round of plates.",
+      "overlap_hint": "none"
+    }
+  ]
+}

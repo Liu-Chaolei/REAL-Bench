@@ -1,0 +1,89 @@
+{
+  "scene_id": "metro_glow_lab_order_002",
+  "topic": "Coordinating science kit details during a metro ride",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter reviewing school supplies"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter carrying a tote bag"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Hold the pole, the train always jerks hard after this station.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Thanks, I nearly dropped the cupcakes on that last brake.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Did the after school club settle on the glowing experiment table yet?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Almost. The coordinator wants enough boxes so every pair gets a different color trial.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "And she said the hotel lobby workshop needs a clean packing list before Friday.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Wait, if guests are bringing children, we should ask for extra goggles too.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Good point, especially with powder packets on little plastic trays.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "My stop is two away, but I can still forward the invoice screenshot.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Send it after we surface; the tunnel kills my signal every time.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "Okay, then remind me before the doors open.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "Sure, and keep your bag zipped, this car is packed.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "street_cafe_fanon_calendar_001",
+  "topic": "Finding a contact through conversation and calendar records",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find all participants (excluding myself) in group conversations in Messages or Chats where Frantz Fanon was mentioned by anyone in the conversation, and all contacts who sent me an e-mail with a title that includes the words \"Power Dynamics\". With which of those people have I spent the most amount of time, based on the duration of calendar events that list them as participants from the beginning of August this year until today? Just give me the first name and the last name of the person. If there's a tie, tell me the oldest person among those tied.",
+      "overlap_hint": "none"
+    }
+  ]
+}

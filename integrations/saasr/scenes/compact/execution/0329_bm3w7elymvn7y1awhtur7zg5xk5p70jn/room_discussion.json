@@ -1,0 +1,53 @@
+{
+  "scene_id": "office_meeting_email_triage_001",
+  "topic": "Project meeting coordination and administrative follow-up",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "operations manager"
+    },
+    {
+      "speaker_index": 4,
+      "role": "presentation lead"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "The projector keeps losing the wireless connection during screen sharing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Use the cable; it has been stable all morning.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "Do we need the finance slide before the operations update?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 3,
+      "text": "No, the director asked us to lead with staffing.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u105",
+      "speaker_index": 4,
+      "text": "Then I will move that slide to the appendix.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

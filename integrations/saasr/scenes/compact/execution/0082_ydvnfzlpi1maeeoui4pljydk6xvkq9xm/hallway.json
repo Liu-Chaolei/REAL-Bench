@@ -1,0 +1,59 @@
+{
+  "scene_id": "dliving_calendar_private_project_001",
+  "topic": "Calendar cleanup while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "neighbor at the living room doorway"
+    },
+    {
+      "speaker_index": 5,
+      "role": "roommate near the television"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u010",
+      "speaker_index": 4,
+      "text": "Do you still want these empty bottles for the recycling run?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 5,
+      "text": "Yes, leave them by the umbrella stand, not on the speaker.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 4,
+      "text": "Got it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 5,
+      "text": "Also, the tasting notes on the fridge look like secret math homework.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 4,
+      "text": "Secret homework sounds better than another neighborhood planning meeting.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u015",
+      "speaker_index": 5,
+      "text": "Hold on, don't throw away that flyer; it has the door code.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u016",
+      "speaker_index": 4,
+      "text": "Fine, flyer stays on the mantel until somebody writes it down.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

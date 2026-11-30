@@ -1,0 +1,77 @@
+{
+  "scene_id": "public_park_messages_contacts_01",
+  "topic": "Messages contacts and park conversations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "jogger"
+    },
+    {
+      "speaker_index": 2,
+      "role": "walker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "Did you pack the blue frisbee?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "Yes, it is beside the bench.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 1,
+      "text": "The pond path looks quiet today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 2,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "Good, I can practice my new route.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 2,
+      "text": "Wait, those children need the ball.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 1,
+      "text": "I see them; let us move over.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 2,
+      "text": "Thanks, this shade feels cooler.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_008",
+      "speaker_index": 1,
+      "text": "After this, check the noticeboard.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_009",
+      "speaker_index": 2,
+      "text": "Maybe there is a volunteer shift.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

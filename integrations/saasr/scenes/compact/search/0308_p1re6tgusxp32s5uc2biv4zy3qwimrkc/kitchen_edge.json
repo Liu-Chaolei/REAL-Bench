@@ -1,0 +1,69 @@
+{
+  "scene_id": "dliving_contacts_messages_email_count_001",
+  "topic": "A voice query about counting recent contacts while family members talk in a living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person carrying mugs from the kitchen"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person standing by the bookshelf"
+    },
+    {
+      "speaker_index": 5,
+      "role": "teenager looking for a phone charger"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "kitchen_000",
+      "speaker_index": 3,
+      "text": "Who wanted tea with lemon, and who asked for the cinnamon one?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_001",
+      "speaker_index": 4,
+      "text": "Lemon for me, please, and put the cinnamon mug on the coaster.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_002",
+      "speaker_index": 5,
+      "text": "Has anyone seen the short white charging cable by the armchair?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_003",
+      "speaker_index": 3,
+      "text": "Yeah.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "kitchen_004",
+      "speaker_index": 4,
+      "text": "It was under the magazine stack, next to the remote and those receipts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "kitchen_005",
+      "speaker_index": 5,
+      "text": "Hold on, those receipts are for the printer ink; don't crumple them.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "kitchen_006",
+      "speaker_index": 3,
+      "text": "Then I'll clip them together and leave them beside the lamp.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "kitchen_007",
+      "speaker_index": 4,
+      "text": "Thanks, the little table is already turning into a paper avalanche.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scene_id": "omeeting_saved_lists_purchase_001",
+  "topic": "office meeting room with overlapping budget and procurement conversations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Cancel my coffee break with colleagues event this Friday and remove all properties from my saved apartments list that are in zip code 110 00. That saves me quite a lot, so order the turquoise version of the Barbie Mermaid product from the store, and the most expensive 3D Christmas Mini Tinsel Wreath with Bow.",
+      "overlap_hint": "none"
+    }
+  ]
+}

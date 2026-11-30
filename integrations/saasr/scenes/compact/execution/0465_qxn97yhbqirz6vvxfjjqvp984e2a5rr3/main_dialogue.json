@@ -1,0 +1,19 @@
+{
+  "scene_id": "scene_restaurant_property_email_001",
+  "topic": "restaurant ambient chatter about housing and dinner plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "Find all the properties in the safest zip code (lowest sum of violent crime and property crime rates) that cost less than $2000 and send a separate email to each of the participants (excluding myself) of the Messages conversation \"Startup Updates and Fintech Discussion\" with the names of the properties. Save all of the properties that cost under $2000 in that zip code that aren't already saved.",
+      "overlap_hint": "none"
+    }
+  ]
+}

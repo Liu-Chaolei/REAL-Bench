@@ -1,0 +1,41 @@
+{
+  "scene_id": "domestic_kitchen_contact_cleanup_01",
+  "topic": "Contact and calendar cleanup during kitchen activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person sorting pantry supplies"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person washing a mixing bowl"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "There are three unopened cans behind the flour, all past the date on the label.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Right, set them aside and I will check whether the recycling bin is full.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 3,
+      "text": "The grocery list also needs lemons, dish soap, and a fresh roll of parchment.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 4,
+      "text": "I can add those after I dry this bowl, unless you are heading to the shop now.",
+      "overlap_hint": "none"
+    }
+  ]
+}

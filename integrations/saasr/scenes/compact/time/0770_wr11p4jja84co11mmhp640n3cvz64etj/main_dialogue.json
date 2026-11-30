@@ -1,0 +1,19 @@
+{
+  "scene_id": "pstation_personal_day_calendar_cleanup_001",
+  "topic": "Calendar changes discussed amid public transit station activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "I need to take a personal day on Friday the 25th, remove all events on that day. If any new events are added for that day in the next 3 minutes starting now, immediately remove them and message the creators of the event on Messages explaining to them that I wont be around.",
+      "overlap_hint": "none"
+    }
+  ]
+}

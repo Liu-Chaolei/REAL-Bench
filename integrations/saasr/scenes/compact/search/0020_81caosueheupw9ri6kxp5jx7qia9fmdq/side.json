@@ -1,0 +1,65 @@
+{
+  "scene_id": "restaurant_work_social_lookup_001",
+  "topic": "Looking up contact names from recent work and social interactions in a busy restaurant",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "server"
+    },
+    {
+      "speaker_index": 2,
+      "role": "host"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Table twelve asked if the corner booth has an outlet, because someone is finishing a report over lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "The one by the plant does, but warn them the lunch rush gets loud after one.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "And if they need Wi-Fi, the password changed this morning to basil twenty four.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, don't tell them the old chalkboard password; I already saw two people fail with it.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Good catch. I will update the sign before the private dining group arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Their coordinator said half the guests came from an office meetup, so they may want separate checks.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Okay, I will mark the reservation notes and keep two extra menus at the stand.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

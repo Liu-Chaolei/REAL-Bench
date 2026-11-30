@@ -1,0 +1,89 @@
+{
+  "scene_id": "bus_conversation_tasks_001",
+  "topic": "Personal errands and travel conversations on a city bus",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "passenger by the window"
+    },
+    {
+      "speaker_index": 2,
+      "role": "passenger beside the aisle"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The next stop has a bakery, doesn't it?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I saw it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I want to pick up rolls before the shop gets crowded this afternoon.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, the entrance moved around the corner during construction.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Good thing you mentioned that; I would have waited beside the pharmacy.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right, exactly.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Afterward I need to mail a parcel, so I am timing everything carefully.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "The post office closes early on Fridays, according to their notice.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Then I should skip the coffee queue and go straight there.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Actually, take the express bus back; it stops much closer.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 1,
+      "text": "That could work, provided the driver accepts parcels at the counter.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 2,
+      "text": "The counter is beside the library entrance, after the blue awning.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "scene_id": "public_park_meetup_scheduling_001",
+  "topic": "Scheduling neighborhood property meet-ups from a park bench",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "parent unpacking snacks"
+    },
+    {
+      "speaker_index": 4,
+      "role": "parent watching children on swings"
+    },
+    {
+      "speaker_index": 5,
+      "role": "older child with a scooter"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "b000",
+      "speaker_index": 3,
+      "text": "Put the juice boxes on the blanket, not in the grass.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b001",
+      "speaker_index": 5,
+      "text": "The grass is cleaner than my backpack.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b002",
+      "speaker_index": 4,
+      "text": "Honestly, that is probably true today.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b003",
+      "speaker_index": 3,
+      "text": "Did you hear the group by the path discussing safe walking routes?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b004",
+      "speaker_index": 4,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "b005",
+      "speaker_index": 3,
+      "text": "They want families to visit different blocks before lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b006",
+      "speaker_index": 5,
+      "text": "Can I scooter there if we go?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "b007",
+      "speaker_index": 4,
+      "text": "Only if the sidewalks are smooth and you stay beside me.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "b008",
+      "speaker_index": 3,
+      "text": "I'll ask whether any stops have bike racks nearby.",
+      "overlap_hint": "none"
+    }
+  ]
+}

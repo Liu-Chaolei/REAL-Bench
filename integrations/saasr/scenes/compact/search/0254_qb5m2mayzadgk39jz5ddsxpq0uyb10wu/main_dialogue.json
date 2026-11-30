@@ -1,0 +1,19 @@
+{
+  "scene_id": "busy_street_email_lookup_001",
+  "topic": "checking email contacts while standing beside busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 0,
+      "role": "main speaker"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "main_000",
+      "speaker_index": 0,
+      "text": "What is the full name of the person who has sent me the most emails this month? If there is a tie then pick the youngest person.",
+      "overlap_hint": "none"
+    }
+  ]
+}

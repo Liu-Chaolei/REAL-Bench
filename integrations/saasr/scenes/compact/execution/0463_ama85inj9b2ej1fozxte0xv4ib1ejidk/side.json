@@ -1,0 +1,77 @@
+{
+  "scene_id": "dliving_pre_holiday_planning_001",
+  "topic": "pre-holiday gathering preparations in a domestic living room",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "roommate arranging decorations"
+    },
+    {
+      "speaker_index": 2,
+      "role": "sibling sorting snacks"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Can you slide the coffee table over? The garland keeps catching on it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, hang on.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 2,
+      "text": "Those cookie tins can go underneath, unless the dog finds them first.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 1,
+      "text": "Wait, not by the heater; the chocolate will melt.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "Good catch. I'll put them on the bookshelf.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "If the cousins bring board games, we should clear a corner for the folding table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "Uh-huh.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "I found paper snowflakes in the closet; do we still want them?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Use a few near the window, but leave space for photos.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 2,
+      "text": "Should I make a playlist, or is the speaker still buzzing?",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "scene_id": "pstation_guadalajara_contacts_001",
+  "topic": "Contact age lookup during a busy transit-station commute",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "commuter with a suitcase"
+    },
+    {
+      "speaker_index": 2,
+      "role": "commuter checking a phone"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The airport train is due in five minutes.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Then we should move closer to the stairs.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Yeah, the elevator is already crowded.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "I will text my sister once we are on board.",
+      "overlap_hint": "none"
+    }
+  ]
+}

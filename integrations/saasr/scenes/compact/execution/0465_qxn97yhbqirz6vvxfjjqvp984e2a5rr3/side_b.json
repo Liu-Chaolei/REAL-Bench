@@ -1,0 +1,51 @@
+{
+  "scene_id": "scene_restaurant_property_email_001",
+  "topic": "restaurant ambient chatter about housing and dinner plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "diner"
+    },
+    {
+      "speaker_index": 4,
+      "role": "diner"
+    },
+    {
+      "speaker_index": 5,
+      "role": "diner"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u100",
+      "speaker_index": 3,
+      "text": "The cashier said the credit card machine is running slow.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u101",
+      "speaker_index": 4,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u102",
+      "speaker_index": 5,
+      "text": "I can cover drinks if we tip early.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u103",
+      "speaker_index": 3,
+      "text": "Wait, the fried dumplings are almost gone.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u104",
+      "speaker_index": 4,
+      "text": "Then I'll order two baskets.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

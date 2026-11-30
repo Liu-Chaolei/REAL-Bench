@@ -1,0 +1,63 @@
+{
+  "scene_id": "pstation_app_cleanup_001",
+  "topic": "A commuter dictates a broad app cleanup request while conversations continue around a busy public transit station.",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "station attendant at gate"
+    },
+    {
+      "speaker_index": 4,
+      "role": "station attendant near barrier"
+    },
+    {
+      "speaker_index": 5,
+      "role": "platform marshal"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u008",
+      "speaker_index": 3,
+      "text": "Can you hold the gate line while I reset this scanner?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u009",
+      "speaker_index": 4,
+      "text": "Sure, but people are tapping twice and blaming the cards.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u010",
+      "speaker_index": 5,
+      "text": "I know.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u011",
+      "speaker_index": 3,
+      "text": "The north entrance is closed for drilling, so send them toward the lifts.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u012",
+      "speaker_index": 5,
+      "text": "Got it; I'll point families around the construction signs.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u013",
+      "speaker_index": 4,
+      "text": "Also, a passenger near the pillar is dictating some kind of digital cleanup list.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u014",
+      "speaker_index": 3,
+      "text": "As long as they keep moving, I'm not worried.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "scene_id": "public_square_contact_ratio_001",
+  "topic": "Analyzing employment records by country",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "data analyst"
+    },
+    {
+      "speaker_index": 2,
+      "role": "project coordinator"
+    },
+    {
+      "speaker_index": 3,
+      "role": "street musician"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "The fountain is running again, and I can finally read the notes outside.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "Right, the vendor gave us a cleaner export this morning.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 1,
+      "text": "Wait, the old labels are still mixed into the new column.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 3,
+      "text": "I see, that would make the counts look strangely optimistic.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "Exactly, and several records have two cities listed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 2,
+      "text": "Yeah, I marked those rows for a manual check.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 3,
+      "text": "The parade starts soon, so save a copy before the crowd arrives.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 1,
+      "text": "Good idea, then we can compare the summary with the source.",
+      "overlap_hint": "none"
+    }
+  ]
+}

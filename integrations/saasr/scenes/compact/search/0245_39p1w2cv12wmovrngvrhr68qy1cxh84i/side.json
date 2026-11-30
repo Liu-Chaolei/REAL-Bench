@@ -1,0 +1,59 @@
+{
+  "scene_id": "street_cafe_message_calendar_lookup_01",
+  "topic": "Searching recent messages and checking the calendar",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "customer with a laptop"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend planning a trip"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The blue awning finally keeps the afternoon glare off our table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, and the corner outlet still works.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I need to finish comparing train times before dinner tonight.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Wait, your calendar app can sort those by departure, right?",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Only if I remember which account holds the reservation.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Right, write that down before the notification vanishes.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Then I will call the station and reserve two window seats.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

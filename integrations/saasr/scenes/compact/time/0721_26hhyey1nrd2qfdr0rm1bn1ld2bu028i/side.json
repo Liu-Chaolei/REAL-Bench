@@ -1,0 +1,93 @@
+{
+  "scene_id": "busy_street_lunch_cab_coordination_001",
+  "topic": "Coordinating lunch transportation beside busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "colleague waiting near the curb"
+    },
+    {
+      "speaker_index": 2,
+      "role": "colleague checking the lunch venue"
+    },
+    {
+      "speaker_index": 3,
+      "role": "colleague watching traffic"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side_000",
+      "speaker_index": 1,
+      "text": "The crosswalk is jammed again, and the buses are stacking up behind the delivery van.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_001",
+      "speaker_index": 2,
+      "text": "Yeah, the whole curb smells like brakes and hot coffee.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_002",
+      "speaker_index": 2,
+      "text": "Can you read the lunch place from here, or did the sign disappear behind that scaffold?",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_003",
+      "speaker_index": 3,
+      "text": "It's on the second block; I checked because Maya hates wandering around in traffic.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_004",
+      "speaker_index": 1,
+      "text": "Right.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_005",
+      "speaker_index": 3,
+      "text": "Wait, don't step out yet; that scooter is coming up the gutter.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "side_006",
+      "speaker_index": 2,
+      "text": "Thanks, I was looking at the calendar invite instead of the lane.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_007",
+      "speaker_index": 1,
+      "text": "If someone's booking a ride, they should use the north entrance, not this chaos.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_008",
+      "speaker_index": 3,
+      "text": "Right, the driver will never find anyone under the construction netting.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "side_009",
+      "speaker_index": 2,
+      "text": "I'll text the group once we know whether the reservation is still inside.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_010",
+      "speaker_index": 1,
+      "text": "Please mention the soup special; it is the only reason Jordan agreed to come.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side_011",
+      "speaker_index": 3,
+      "text": "Fine, but somebody else can argue about splitting the fare later.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "scene_id": "public_restaurant_age_lookup_001",
+  "topic": "Restaurant conversations during a property and crime-rate lookup",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "parent"
+    },
+    {
+      "speaker_index": 5,
+      "role": "adult child"
+    },
+    {
+      "speaker_index": 6,
+      "role": "family friend"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "side2_000",
+      "speaker_index": 4,
+      "text": "Please keep the stroller beside your chair, not in the aisle.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_001",
+      "speaker_index": 5,
+      "text": "I moved it already, and the baby finally stopped fussing.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_002",
+      "speaker_index": 6,
+      "text": "The music is pleasant here, though the speakers near the bar are loud.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_003",
+      "speaker_index": 4,
+      "text": "We can ask for a quieter table when dessert comes around.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_004",
+      "speaker_index": 5,
+      "text": "I am still deciding whether to rent or buy next year.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_005",
+      "speaker_index": 6,
+      "text": "Before deciding, compare taxes, repairs, and how far you commute.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_006",
+      "speaker_index": 4,
+      "text": "And leave some room in the budget for an emergency.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_007",
+      "speaker_index": 5,
+      "text": "That is why I started organizing my notes into one spreadsheet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_008",
+      "speaker_index": 6,
+      "text": "Good plan; scattered receipts make every decision take twice as long.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "side2_009",
+      "speaker_index": 4,
+      "text": "Here comes the food, so let us pause the financial planning.",
+      "overlap_hint": "none"
+    }
+  ]
+}

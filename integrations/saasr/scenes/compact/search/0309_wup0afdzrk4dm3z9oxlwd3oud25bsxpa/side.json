@@ -1,0 +1,71 @@
+{
+  "scene_id": "dkitchen_belgium_property_lookup_001",
+  "topic": "Kitchen conversation while checking Belgian property listings and a spreadsheet",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "person chopping vegetables"
+    },
+    {
+      "speaker_index": 2,
+      "role": "person checking listings on a laptop"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Move the mug; the laptop is too close to the sink.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Mm-hmm, I'll shift it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 2,
+      "text": "These Belgian listings hide postcodes in the photo captions.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 1,
+      "text": "Check the spreadsheet before the garlic burns.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "I found Antwerp twice, but one ad uses a suburb name.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "Right, noted.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Brussels has more rows, so group them carefully.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u007",
+      "speaker_index": 2,
+      "text": "Wait, kettle first; I can't hear you.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u008",
+      "speaker_index": 1,
+      "text": "Pour it off, then read me the top rate beside each city.",
+      "overlap_hint": "none"
+    }
+  ]
+}

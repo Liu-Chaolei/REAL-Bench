@@ -1,0 +1,83 @@
+{
+  "scene_id": "busy_street_lunch_cab_coordination_001",
+  "topic": "Coordinating lunch transportation beside busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 4,
+      "role": "restaurant runner carrying lunch trays"
+    },
+    {
+      "speaker_index": 5,
+      "role": "host standing outside the restaurant"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "couriers_000",
+      "speaker_index": 4,
+      "text": "Hold the sandwich trays level; the taxi splash hit that puddle hard.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_001",
+      "speaker_index": 5,
+      "text": "I saw it, and I'm not losing another box of napkins to the wind.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_002",
+      "speaker_index": 4,
+      "text": "The office crowd keeps asking for receipts before they even choose a table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_003",
+      "speaker_index": 5,
+      "text": "That's because Finance rejected last week's lunch claim over one missing pickup address.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_004",
+      "speaker_index": 4,
+      "text": "Mm-hmm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "couriers_005",
+      "speaker_index": 5,
+      "text": "Keep walking; the light is changing, and that horn means business.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "couriers_006",
+      "speaker_index": 4,
+      "text": "Wait, the hostess just waved from the doorway; she has the patio heaters ready.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_007",
+      "speaker_index": 5,
+      "text": "Good, then the late group can come straight in from the curb.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_008",
+      "speaker_index": 4,
+      "text": "If their car arrives early, tell the driver not to block the bike lane.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_009",
+      "speaker_index": 5,
+      "text": "Sure, and I'll put the wet umbrellas by the planter before anyone slips.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "couriers_010",
+      "speaker_index": 4,
+      "text": "After that, I am hiding from these horns for ten quiet minutes.",
+      "overlap_hint": "none"
+    }
+  ]
+}

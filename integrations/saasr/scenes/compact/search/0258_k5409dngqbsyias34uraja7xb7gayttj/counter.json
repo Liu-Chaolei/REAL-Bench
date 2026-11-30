@@ -1,0 +1,81 @@
+{
+  "scene_id": "domestic_kitchen_yoga_reconnection_01",
+  "topic": "Reviewing yoga class attendees while preparing a kitchen meal",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "person arranging dishes"
+    },
+    {
+      "speaker_index": 4,
+      "role": "person rinsing fruit"
+    },
+    {
+      "speaker_index": 5,
+      "role": "visiting friend"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u016",
+      "speaker_index": 3,
+      "text": "There are clean plates in the lower cabinet.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u017",
+      "speaker_index": 4,
+      "text": "Right, I found the small bowls too.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u018",
+      "speaker_index": 5,
+      "text": "Wait, save one bowl for me; I am still tasting the dressing.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u019",
+      "speaker_index": 3,
+      "text": "The lemons are beside the cutting board.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u020",
+      "speaker_index": 4,
+      "text": "I see them, and the zest smells wonderful.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u021",
+      "speaker_index": 5,
+      "text": "This room will be warmer once the oven is off.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u022",
+      "speaker_index": 3,
+      "text": "I can open the back door for a minute.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u023",
+      "speaker_index": 4,
+      "text": "Please do; the herbs need a little air.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u024",
+      "speaker_index": 5,
+      "text": "After dinner, I want to show everyone the photos from the retreat.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u025",
+      "speaker_index": 3,
+      "text": "Put the serving spoon near the platter so nobody has to reach across.",
+      "overlap_hint": "none"
+    }
+  ]
+}

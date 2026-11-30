@@ -1,0 +1,41 @@
+{
+  "scene_id": "domestic_kitchen_contact_cleanup_01",
+  "topic": "Contact and calendar cleanup during kitchen activity",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 5,
+      "role": "person loading the dishwasher"
+    },
+    {
+      "speaker_index": 6,
+      "role": "person wiping the kitchen table"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 5,
+      "text": "The dishwasher is nearly packed, but the baking tray still has sauce stuck to it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 6,
+      "text": "Uh-huh, soak it in the sink while I clear these crumbs from the table.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 5,
+      "text": "Someone left the kitchen window open, and the napkins are blowing onto the floor.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 6,
+      "text": "I will close it after I finish wiping this side; the weather turned colder.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scene_id": "busy_street_email_lookup_001",
+  "topic": "checking email contacts while standing beside busy street traffic",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "pedestrian watching traffic"
+    },
+    {
+      "speaker_index": 2,
+      "role": "friend near the curb"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Taxi's blocking the bike lane again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "I know, and the bus is trying to squeeze through.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "Careful, that mirror is close.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Yeah, I'm stepping back.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "The light changed, but nobody can move.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "There goes the scooter, of course.",
+      "overlap_hint": "none"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "scene_id": "omeeting_saved_lists_purchase_001",
+  "topic": "office meeting room with overlapping budget and procurement conversations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "project coordinator"
+    },
+    {
+      "speaker_index": 2,
+      "role": "finance analyst"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "Before we start, can someone close the glass door? The hallway printer is squealing again.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Yeah, I hear it.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 1,
+      "text": "I booked this room for the budget review, but procurement added a decorations line item.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 2,
+      "text": "Decorations are for the client open house, not the team lunch.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 1,
+      "text": "Wait, that explains the catalog tabs on Priya's screen.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 2,
+      "text": "Please do not announce my browser tabs to the entire table.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 1,
+      "text": "Okay, but the finance sheet needs receipts before noon.",
+      "overlap_hint": "none"
+    }
+  ]
+}

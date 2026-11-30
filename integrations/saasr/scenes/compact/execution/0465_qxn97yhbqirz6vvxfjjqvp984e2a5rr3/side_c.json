@@ -1,0 +1,53 @@
+{
+  "scene_id": "scene_restaurant_property_email_001",
+  "topic": "restaurant ambient chatter about housing and dinner plans",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 6,
+      "role": "diner"
+    },
+    {
+      "speaker_index": 7,
+      "role": "diner"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u200",
+      "speaker_index": 6,
+      "text": "The patio is quieter now that dinner rush passed.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u201",
+      "speaker_index": 7,
+      "text": "Okay.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u202",
+      "speaker_index": 6,
+      "text": "Ask for the lemon tart before it's gone.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u203",
+      "speaker_index": 7,
+      "text": "Okay I'll save you half of it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u204",
+      "speaker_index": 6,
+      "text": "Hold on, the parking meter is still running.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u205",
+      "speaker_index": 7,
+      "text": "I'll pay it on the way out.",
+      "overlap_hint": "no_overlap"
+    }
+  ]
+}

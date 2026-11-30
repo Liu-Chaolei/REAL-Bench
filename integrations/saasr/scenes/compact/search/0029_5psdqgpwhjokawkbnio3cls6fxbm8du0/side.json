@@ -1,0 +1,59 @@
+{
+  "scene_id": "scene_kitchen_cab_001",
+  "topic": "Dinner prep conversation in a domestic kitchen",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 1,
+      "role": "cook"
+    },
+    {
+      "speaker_index": 2,
+      "role": "roommate"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "u000",
+      "speaker_index": 1,
+      "text": "The soup is finally simmering.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u001",
+      "speaker_index": 2,
+      "text": "Mm-hm.",
+      "overlap_hint": "backchannel"
+    },
+    {
+      "utterance_id": "u002",
+      "speaker_index": 2,
+      "text": "I left the cutting board by the sink.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u003",
+      "speaker_index": 1,
+      "text": "Wait, the gas knob is still on low.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "u004",
+      "speaker_index": 2,
+      "text": "Then add the basil after we turn it off.",
+      "overlap_hint": "no_overlap"
+    },
+    {
+      "utterance_id": "u005",
+      "speaker_index": 1,
+      "text": "Got it.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "u006",
+      "speaker_index": 2,
+      "text": "Sure.",
+      "overlap_hint": "backchannel"
+    }
+  ]
+}

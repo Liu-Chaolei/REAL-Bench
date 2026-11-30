@@ -1,0 +1,65 @@
+{
+  "scene_id": "wine_tasting_straffic_01",
+  "topic": "Wine tasting event preparations",
+  "language": "English",
+  "speakers": [
+    {
+      "speaker_index": 3,
+      "role": "valet runner"
+    },
+    {
+      "speaker_index": 4,
+      "role": "delivery runner"
+    }
+  ],
+  "utterances": [
+    {
+      "utterance_id": "b_000",
+      "speaker_index": 3,
+      "text": "Traffic on the avenue is crawling so I parked the cart beside the alley entrance.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b_001",
+      "speaker_index": 4,
+      "text": "Good because the wine cases should stay shaded until someone can carry them inside soon.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "b_002",
+      "speaker_index": 3,
+      "text": "I heard the band warming up and the bass is shaking the windows outside hard.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b_003",
+      "speaker_index": 4,
+      "text": "Can you keep the delivery slip dry until the bartender signs it over here tonight.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "b_004",
+      "speaker_index": 3,
+      "text": "The cross street is backed up with rideshares so I took the long loop around.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b_005",
+      "speaker_index": 4,
+      "text": "Okay I will wait by the pole and wave when the driver finally clears through.",
+      "overlap_hint": "interrupt"
+    },
+    {
+      "utterance_id": "b_006",
+      "speaker_index": 3,
+      "text": "The umbrellas there look small but they might keep the labels readable enough tonight still.",
+      "overlap_hint": "none"
+    },
+    {
+      "utterance_id": "b_007",
+      "speaker_index": 4,
+      "text": "If the vans stop again I can guide them toward the side entrance carefully enough.",
+      "overlap_hint": "interrupt"
+    }
+  ]
+}
