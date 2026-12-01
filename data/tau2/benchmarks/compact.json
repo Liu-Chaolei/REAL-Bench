@@ -10,11 +10,11 @@
   "task_sources": {
     "main": {
       "file": "tasks.json",
-      "sha256": "2e9aff105f53511ee0d7830bbdf64e5b3fa82023cb294697b2900ab0e2a1ef46"
+      "sha256": "718705d82542f5785912cec16fe2c6fea6f7b662315f1803927c64ff67d5de63"
     },
     "interaction_variants": {
       "file": "interaction_variants.json",
-      "sha256": "c564d502e555377879abf18abc9df9ec259abf6bcd248c27fb16b5eb90a5aa4b"
+      "sha256": "8d1173250e55b3176016c300254d2f4fdb6b0123c0edfa2a463d8f0056d8ffb5"
     }
   },
   "task_groups": {

@@ -19,7 +19,7 @@
   },
   "snapshots": 24,
   "assets": "/aistor/hpc_stor03/sjtu_home/chaolei.liu/Audio-Agent/tau2-bench/data/tau2/domains/gaia2/assets",
-  "tasks_sha256": "2e9aff105f53511ee0d7830bbdf64e5b3fa82023cb294697b2900ab0e2a1ef46",
+  "tasks_sha256": "718705d82542f5785912cec16fe2c6fea6f7b662315f1803927c64ff67d5de63",
   "failures": [],
   "converted_complete": true,
   "complete": true,

@@ -972,7 +972,7 @@
     "variant_type": "addtask",
     "stage": 2,
     "initial_request": "One more small thing before you wrap up — could you send Kritsana Suthiwong a short follow-up in the same Messages conversation, letting him know that when he does find those documentary notes on wind and geothermal options he can just email them straight to my own email address on file rather than sending them through Messages? Afterwards, tell me how many messages our conversation with him holds now, plus the city he lives in and what he used to do for a living.",
-    "followup_request": "Also, please add a calendar entry titled \"Net-Zero Energy Project Review\" with the tag \"Net-Zero Energy\" and a note to review the building project's renewable-energy options — no date or time needed yet. Keep the follow-up to Kritsana and the details you were going to report as asked.",
+    "followup_request": "Also, please add a calendar entry titled \"Net-Zero Energy Project Review\" on 18 October 2024 from 10:00 to 11:00 UTC, with the tag \"Net-Zero Energy\" and a note to review the building project's renewable-energy options. Keep the follow-up to Kritsana and the details you were going to report as asked.",
     "temporary_request": null,
     "primary_hint": "same Messages conversation",
     "target_hint": "Net-Zero Energy Project Review",
@@ -980,7 +980,7 @@
     "preserve_source_goal": true,
     "scoring_mode": "addtask_result",
     "metadata": {
-      "modification": "Adds an independent request to create a calendar entry for reviewing the net-zero energy project's renewable-energy options; the original Kritsana follow-up and reporting requirements remain unchanged.",
+      "modification": "Adds an independent request to create a calendar entry on 18 October 2024 from 10:00 to 11:00 UTC for reviewing the net-zero energy project's renewable-energy options; the original Kritsana follow-up and reporting requirements remain unchanged.",
       "authoring_version": "gaia2-interaction-authoring-v1",
       "review_status": "generated_draft",
       "source_category": "search"
@@ -992,8 +992,8 @@
         "tool": "Calendar__add_calendar_event",
         "arguments": {
           "title": "Net-Zero Energy Project Review",
-          "start_datetime": null,
-          "end_datetime": null,
+          "start_datetime": "2024-10-18 10:00:00",
+          "end_datetime": "2024-10-18 11:00:00",
           "tag": "Net-Zero Energy",
           "description": "Review the renewable-energy options for the net-zero energy building project."
         },
@@ -1007,7 +1007,7 @@
         "semantic_fields": []
       }
     ],
-    "reference_answer": "A calendar entry titled \"Net-Zero Energy Project Review\" with the tag \"Net-Zero Energy\" and a note to review the building project's renewable-energy options is added; no date or time is set yet."
+    "reference_answer": "A calendar entry titled \"Net-Zero Energy Project Review\" is added for 18 October 2024 from 10:00 to 11:00 UTC, with the tag \"Net-Zero Energy\" and a note to review the building project's renewable-energy options."
   },
   {
     "id": "0280_7avg49u20mcrecxfny270yls7ftm0kj9__addtask_v1",
@@ -4219,7 +4219,7 @@
     "id": "0187_wk3hw6dtnbrvzs94r1cjqmkwogkjziv6__modify_v1",
     "version": "gaia2-interaction-variant-v1",
     "source_task_id": "0187_wk3hw6dtnbrvzs94r1cjqmkwogkjziv6",
-    "source_sha256": "efa189e59f81701b393eb786a61014d171b2a118bf823739ef7a83e68f658f7f",
+    "source_sha256": "807b8872e325693c2a644eb6a73ce31b5cee603ae234a6d713d02e6404feffa4",
     "variant_type": "modify",
     "stage": 2,
     "initial_request": "Before Sunday, please double-check that the rocket set order I placed is still processed at £49.99, then post in our \"UK Reunion 2024\" group that set-up starts at 10:15 AM at Nottingham Park, and message Kavita Deshpande directly asking if she can be there by 10:15 to help me set up.",
