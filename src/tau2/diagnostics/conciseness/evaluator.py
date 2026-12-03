@@ -5,7 +5,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from tau2.diagnostics.conciseness import INVENTORY_VERSION, VERSION
+from tau2.diagnostics.conciseness import VERSION
 from tau2.diagnostics.conciseness.evidence import build_windows, generation_input
 from tau2.diagnostics.conciseness.models import Alignment, NuggetInventory
 from tau2.diagnostics.conciseness.scoring import (
@@ -27,10 +27,6 @@ def validate_inventory(raw, sources):
             raise ValueError("Unknown nugget evidence reference")
         if not any(sources[r]["kind"] == "user" for r in nugget["evidence_refs"]):
             raise ValueError("Nugget must cite a user requirement")
-        if nugget["kind"] in {"result", "reason"} and not any(
-            sources[r]["kind"] == "operation" for r in nugget["evidence_refs"]
-        ):
-            raise ValueError("Business results/causes require execution evidence")
         normalized = " ".join(
             unicodedata.normalize("NFC", nugget["proposition"]).casefold().split()
         )
@@ -48,20 +44,20 @@ def validate_alignment(raw, inventory, window):
     if set(actual) != expected or len(actual) != len(expected):
         raise ValueError("Alignment must cover every frozen nugget exactly once")
     replies = {r["id"]: r for r in window["replies"]}
+    missing_transcript = any(r["text"] is None for r in replies.values())
 
     def valid_quotes(quotes):
         return bool(quotes) and all(
             q["utterance_id"] in replies
-            and q["text"] in replies[q["utterance_id"]]["text"]
+            and q["text"] in (replies[q["utterance_id"]]["text"] or "")
             for q in quotes
         )
 
     validation = []
-    nuggets = {n["id"]: n for n in inventory["nuggets"]}
     for match in value["matches"]:
-        if match["status"] in {"matched", "contradicted"} and not valid_quotes(
-            match["quotes"]
-        ):
+        if missing_transcript and match["status"] == "missing":
+            match.update(status="uncertain", reason="unverified_assistant_transcript")
+        if match["status"] == "matched" and not valid_quotes(match["quotes"]):
             validation.append(
                 {
                     "nugget_id": match["nugget_id"],
@@ -70,27 +66,6 @@ def validate_alignment(raw, inventory, window):
                 }
             )
             match.update(status="uncertain", reason="invalid_or_missing_quote")
-        if match["status"] == "matched":
-            required_times = [
-                window["sources"][ref].get("completed_media")
-                for ref in nuggets[match["nugget_id"]]["evidence_refs"]
-            ]
-            known = [time for time in required_times if time is not None]
-            if known and all(
-                replies[q["utterance_id"]]["started"] < max(known)
-                for q in match["quotes"]
-            ):
-                validation.append(
-                    {
-                        "nugget_id": match["nugget_id"],
-                        "original_status": "matched",
-                        "reason": "result_not_available_at_cited_reply_start",
-                    }
-                )
-                match.update(
-                    status="uncertain",
-                    reason="result_not_available_at_cited_reply_start",
-                )
     for finding in value["findings"]:
         sources_valid = set(finding["evidence_refs"]) <= window["sources"].keys()
         if not valid_quotes(finding["quotes"]) or not sources_valid:
@@ -102,7 +77,7 @@ def validate_alignment(raw, inventory, window):
 
 
 def delivered_history(inventory, alignment, window_id):
-    """Carry only unanimously covered obligations, never extra assistant claims."""
+    """Carry previously covered answer points into the next request window."""
     return [
         {
             "window_id": window_id,
@@ -186,10 +161,7 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
     length_budget = (
         calibration.languages.get(language) if calibration and language else None
     )
-    from tau2.diagnostics.request_changes import feedback_evidence
-
-    evidence = feedback_evidence(evidence)
-    windows = build_windows(evidence, options)
+    windows = build_windows(evidence)
     output, directory = Path(output), Path(directory)
     output.mkdir(parents=True, exist_ok=True)
     cache = directory.parent / "conciseness-cache"
@@ -205,7 +177,9 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
         target = output / window["id"].replace(":", "_")
         write_json(target / "window.json", window)
         result = {k: window.get(k) for k in ("id", "stage", "status", "reason")}
-        result["response_length"] = response_length(window.get("replies", []))
+        replies = window.get("replies", [])
+        result["response_length"] = response_length(replies)
+        result["response_length_complete"] = all(r["text"] is not None for r in replies)
         result["stage_timing"] = {}
         result["cache"] = {"nuggets": False, "alignment": False}
         if window["status"] != "ready":
@@ -220,7 +194,7 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
                 "prompt": prompt,
                 "schema": inventory_schema,
                 "model": config.profile("feedback_nuggets").model_dump(),
-                "version": INVENTORY_VERSION,
+                "version": VERSION,
             }
         )
         frozen_path = cache / "nuggets" / (key + ".json")
@@ -259,9 +233,7 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
                 time.perf_counter() - nuggets_started
             )
             write_json(target / "nuggets.json", inventory)
-            result.update(
-                outcome=inventory["outcome"], nuggets_sha256=digest(inventory)
-            )
+            result["nuggets_sha256"] = digest(inventory)
             if inventory["status"] != "complete":
                 result.update(status=inventory["status"], reason=inventory["reason"])
                 results.append(result)
@@ -291,7 +263,9 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
                 def validator(raw):
                     return validate_alignment(raw, inventory, window)
 
-                alignment_prompt = _rubric("alignment") + "\nINPUT:\n" + canonical(payload)
+                alignment_prompt = (
+                    _rubric("alignment") + "\nINPUT:\n" + canonical(payload)
+                )
                 cache_exists = getattr(
                     models["feedback_alignment"], "cache_exists", None
                 )

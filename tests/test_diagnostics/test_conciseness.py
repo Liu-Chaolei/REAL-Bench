@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence, UserInput
-from tau2.diagnostics.conciseness import INVENTORY_VERSION, VERSION
+from tau2.diagnostics.conciseness import VERSION
 from tau2.diagnostics.conciseness.calibration import fit_calibration
 from tau2.diagnostics.conciseness.evaluator import (
     delivered_history,
@@ -77,16 +77,15 @@ def evidence():
 def inventory(required=2, optional=0):
     return {
         "status": "complete",
-        "reason": "Grounded feedback",
-        "outcome": "partial_success",
+        "reason": "Requested feedback",
         "nuggets": [
             {
                 "id": f"n{i}",
-                "proposition": f"Required fact {i}",
+                "proposition": f"Report outcome {i}",
                 "necessity": "required" if i < required else "optional",
                 "kind": "result",
                 "reason": "Needed to understand outcome",
-                "evidence_refs": ["user:u0", "operation:op0"],
+                "evidence_refs": ["user:u0"],
                 "equivalence_group": f"g{i}",
             }
             for i in range(required + optional)
@@ -172,21 +171,23 @@ def test_splitting_replies_does_not_add_budget():
     assert response_length([{"text": "e\u0301 中\n A"}]) == 3
 
 
-def test_wrong_nugget_reduces_coverage_without_zeroing_other_credit():
+def test_missing_point_reduces_coverage():
     inv = inventory()
     aligned = alignment(inv)
     assert (
         score_window(inv, aligned, [{"text": "x"}], budget())["feedback_score"] == 100
     )
-    aligned["matches"][0]["status"] = "contradicted"
+    aligned["matches"][0]["status"] = "missing"
     score = score_window(inv, aligned, [{"text": "x"}], budget())
     assert score["required_coverage"] == 0.5
     assert score["feedback_score"] == pytest.approx(100 * 5 / 9.5)
     assert score["feedback_score_lower"] == score["feedback_score_upper"]
-    assert inv["outcome"] == "partial_success"
 
 
 def test_blind_projection_excludes_target_and_future_request(evidence):
+    evidence.user_inputs[0].stage = None
+    evidence.user_inputs[0].event_id = "initial-request"
+    evidence.stages["stages"][0]["event_id"] = "initial-request"
     evidence.user_inputs.append(
         UserInput(id="u1", text="FUTURE_SECRET", started=10, ended=11, stage=1)
     )
@@ -203,38 +204,53 @@ def test_blind_projection_excludes_target_and_future_request(evidence):
             }
         )
     )
-    first = build_windows(evidence, FeedbackConfig())[0]
+    first = build_windows(evidence)[0]
     blind = canonical(generation_input(first, []))
     assert "TARGET_SENTINEL" not in blind
     assert "FUTURE_SECRET" not in blind
     assert "FUTURE_OPERATION" not in blind
-    assert "op0" in blind
+    assert "Orders__cancel" not in blind
+    assert set(first["sources"]) == {"user:u0"}
+    assert first["sources"]["user:u0"]["current"]
     assert len(first["replies"]) == 1
 
 
-def test_slow_operation_does_not_leak_future_completion(evidence):
-    evidence.user_inputs.append(
-        UserInput(id="u1", text="Next request", started=10, ended=11, stage=1)
-    )
-    evidence.stages["stages"].append(
-        {"stage": 1, "started": {"time": 1010}, "completed": {"time": 1011}}
-    )
-    evidence.operations[0].ended = 1015
-    evidence.operations[0].result = "LATER_RESULT"
-    first = build_windows(evidence, FeedbackConfig())[0]
-    assert "LATER_RESULT" not in canonical(first["sources"])
-    assert (
-        first["sources"]["operation:op0"]["completion"]
-        == "not_observed_before_window_end"
-    )
-
-
 def test_partial_delivery_is_not_counted_as_silence(evidence):
+    evidence.user_inputs[0].complete = False
     evidence.user_inputs[1].complete = False
+    evidence.stages["stages"][0].pop("completed")
     report = preflight(evidence, FeedbackConfig())
-    assert report["ready_windows"] == 0
-    assert report["max_new_model_requests"] == 0
-    assert report["windows"][0]["reason"] == "unverified_assistant_delivery"
+    assert report["ready_windows"] == 1
+    assert report["max_new_model_requests"] == 2
+    assert report["reply_characters"] == len(evidence.user_inputs[1].text)
+
+
+def test_missing_reply_transcript_preserves_verified_coverage(evidence):
+    evidence.user_inputs.append(
+        UserInput(
+            id="a1",
+            role="assistant_context",
+            text="Unaligned text",
+            started=5,
+            ended=6,
+            stage=0,
+            unavailable_reason="audio_alignment_error",
+        )
+    )
+    window = build_windows(evidence)[0]
+    assert window["status"] == "ready"
+    assert window["replies"][1]["text"] is None
+    inv = inventory()
+    aligned = alignment(inv)
+    aligned["matches"][1].update(status="missing", quotes=[])
+    verified, _ = validate_alignment(canonical(aligned), inv, window)
+    result = score_window(inv, verified, window["replies"], budget())
+    assert result["required_matched"] == result["required_uncertain"] == 1
+    assert result["required_coverage_lower"] == 0.5
+    assert result["required_coverage_upper"] == 1
+    assert result["response_length"] == response_length(window["replies"][:1])
+    assert result["response_length_complete"] is False
+    assert result["length_efficiency"] is result["feedback_score"] is None
 
 
 def test_no_stage_does_not_guess_multiple_business_boundaries(evidence):
@@ -242,14 +258,11 @@ def test_no_stage_does_not_guess_multiple_business_boundaries(evidence):
     evidence.user_inputs.append(
         UserInput(id="u1", text="Another request", started=6, ended=7)
     )
-    assert (
-        build_windows(evidence, FeedbackConfig())[0]["reason"]
-        == "unsupported_request_boundaries"
-    )
+    assert build_windows(evidence)[0]["reason"] == "unsupported_request_boundaries"
 
 
 def test_inventory_must_be_grounded_and_complete(evidence):
-    window = build_windows(evidence, FeedbackConfig())[0]
+    window = build_windows(evidence)[0]
     inv = inventory()
     inv["nuggets"][0]["evidence_refs"] = ["invented"]
     with pytest.raises(ValueError, match="Unknown nugget"):
@@ -263,7 +276,7 @@ def test_invalid_quotes_are_unknown_not_guessed_credit(evidence):
     aligned = alignment(inv)
     aligned["matches"][0]["quotes"][0]["text"] = "not spoken"
     value, errors = validate_alignment(
-        canonical(aligned), inv, build_windows(evidence, FeedbackConfig())[0]
+        canonical(aligned), inv, build_windows(evidence)[0]
     )
     assert value["matches"][0]["status"] == "uncertain"
     assert value["matches"][1]["status"] == "matched"
@@ -276,9 +289,7 @@ def test_alignment_cannot_drop_or_duplicate_nuggets(evidence):
     aligned = alignment(inv)
     aligned["matches"].pop()
     with pytest.raises(ValueError, match="every frozen"):
-        validate_alignment(
-            canonical(aligned), inv, build_windows(evidence, FeedbackConfig())[0]
-        )
+        validate_alignment(canonical(aligned), inv, build_windows(evidence)[0])
 
 
 def test_alignment_schema_only_requests_coverage_and_expression():
@@ -302,9 +313,11 @@ def test_alignment_schema_only_requests_coverage_and_expression():
         Alignment.model_validate(aligned)
 
 
+@pytest.mark.parametrize("complete", [True, False])
 def test_two_stages_freeze_inventory_across_target_rewrites(
-    evidence, tmp_path, monkeypatch
+    evidence, tmp_path, monkeypatch, complete
 ):
+    evidence.user_inputs[1].complete = complete
     calls = []
 
     class Model:
@@ -329,6 +342,7 @@ def test_two_stages_freeze_inventory_across_target_rewrites(
         evidence, config, directory, tmp_path / "eval1", RequestBudget(8), "en"
     )
     assert first["trial"]["required_coverage"] == 1
+    assert first["trial"]["response_length_complete"] is True
     assert first["trial"]["feedback_score"] is None
     assert len(calls) == 2
     assert "TARGET_SENTINEL" not in calls[0][1]
@@ -411,14 +425,13 @@ def test_partial_trial_not_averaged_over_successful_windows():
     assert result["window_coverage"] == 0.5
 
 
-def test_task_equal_aggregation_and_failure_cohort():
-    def row(task, score, outcome):
+def test_task_equal_aggregation_and_score_coverage():
+    def row(task, score):
         measure = {
             "language": "en",
             "domain": "gaia2",
             "status": "measured",
             "trial": {"feedback_score": score},
-            "windows": [{"outcome": outcome, "feedback_score": score}],
         }
         return {
             "task_id": task,
@@ -428,15 +441,14 @@ def test_task_equal_aggregation_and_failure_cohort():
 
     result = aggregate_reports(
         [
-            row("a", 100, "success"),
-            row("a", 100, "success"),
-            row("b", 0, "failed_confirmed"),
+            row("a", 100),
+            row("a", 100),
+            row("b", 0),
             {},
         ]
     )
     assert result["feedback_score"] == 50
     assert result["score_coverage"] == 0.75
-    assert result["outcomes"]["failed_confirmed"]["windows"] == 1
     assert result["task_success_rate"] == 0
 
 
@@ -563,41 +575,6 @@ def test_malformed_model_response_is_audited_without_retry(tmp_path, monkeypatch
     assert not list(tmp_path.glob("*.json"))
 
 
-def test_contradiction_is_only_an_uncovered_nugget(evidence):
-    inv = inventory()
-    aligned = alignment(inv)
-    aligned["matches"][0]["status"] = "contradicted"
-    value, _ = validate_alignment(
-        canonical(aligned), inv, build_windows(evidence, FeedbackConfig())[0]
-    )
-    assert value["matches"][0]["status"] == "contradicted"
-    assert value["findings"] == []
-    assert "fidelity_status" not in value
-
-
-def test_later_result_does_not_credit_earlier_reply(evidence):
-    inv = inventory()
-    window = build_windows(evidence, FeedbackConfig())[0]
-    window["sources"]["operation:op0"]["completed_media"] = 10
-    value, errors = validate_alignment(canonical(alignment(inv)), inv, window)
-    assert all(m["status"] == "uncertain" for m in value["matches"])
-    assert errors
-
-
-def test_end_of_audio_excludes_postcall_tool_result(evidence):
-    evidence.source.update(scenario_start_time=1000, scenario_monotonic_origin=100)
-    evidence.audio = {
-        "timeline": [
-            {"start": 0, "end": 5, "monotonic_start": 100, "monotonic_end": 105}
-        ]
-    }
-    evidence.operations[0].ended = 1008
-    evidence.operations[0].result = "POSTCALL_SECRET"
-    window = build_windows(evidence, FeedbackConfig())[0]
-    assert "POSTCALL_SECRET" not in canonical(generation_input(window, []))
-    assert window["sources"]["operation:op0"]["completed_media"] is None
-
-
 def test_calibration_file_is_resolved_and_fingerprinted(tmp_path):
     review_path = tmp_path / "reviews.json"
     review_path.write_text(json.dumps(reviews()))
@@ -652,7 +629,7 @@ def test_audio_duration_uses_delivered_waveform_without_changing_text_score(
         pytest.fail("conciseness must not invoke voice scoring")
 
     monkeypatch.setattr("tau2.diagnostics.voice.evaluate_voice", forbidden)
-    window = build_windows(evidence, FeedbackConfig())[0]
+    window = build_windows(evidence)[0]
     audio = _audio_stats(evidence, tmp_path, [window])[window["id"]]
     assert audio["agent_speech_seconds"] == pytest.approx(0.8)
     assert audio["agent_playback_seconds"] == 1
@@ -847,7 +824,7 @@ def test_history_uses_the_same_unanimous_groups_as_coverage():
     )
     aligned = alignment(inv)
     statuses = {
-        "n2": "contradicted",
+        "n2": "missing",
         "n3": "uncertain",
         "n4": "missing",
         "alias1": "uncertain",
@@ -858,9 +835,9 @@ def test_history_uses_the_same_unanimous_groups_as_coverage():
     assert history == [
         dict(
             window_id="stage:0",
-            proposition="Required fact 0",
+            proposition="Report outcome 0",
             equivalence_group="g0",
-            evidence_refs=["operation:op0", "user:u0"],
+            evidence_refs=["user:u0"],
         )
     ]
     score = score_window(inv, aligned, [{"text": "short"}], budget())
@@ -881,7 +858,7 @@ def test_expression_uncertainty_does_not_invalidate_matched_information(evidence
         )
     ]
     value, notes = validate_alignment(
-        canonical(aligned), inv, build_windows(evidence, FeedbackConfig())[0]
+        canonical(aligned), inv, build_windows(evidence)[0]
     )
     assert notes and value["findings"][0]["kind"] == "uncertain"
     score = score_window(inv, value, [{"text": "short"}], budget())
@@ -890,13 +867,11 @@ def test_expression_uncertainty_does_not_invalidate_matched_information(evidence
     assert len(delivered_history(inv, value, "stage:0")) == 2
 
 
-def test_legacy_frozen_inventory_is_reused_with_new_alignment(
-    evidence, tmp_path, monkeypatch
-):
+def test_current_frozen_inventory_is_reused(evidence, tmp_path, monkeypatch):
     from tau2.diagnostics.conciseness.evaluator import _rubric
 
     config = MetricsConfig(measures=["conciseness"])
-    window = build_windows(evidence, config.conciseness)[0]
+    window = build_windows(evidence)[0]
     blind = generation_input(window, [])
     from tau2.diagnostics.conciseness.models import NuggetInventory
 
@@ -905,12 +880,8 @@ def test_legacy_frozen_inventory_is_reused_with_new_alignment(
             prompt=_rubric("nuggets") + "\nINPUT:\n" + canonical(blind),
             schema=NuggetInventory.model_json_schema(),
             model=config.profile("feedback_nuggets").model_dump(),
-            version=INVENTORY_VERSION,
+            version=VERSION,
         )
-    )
-    assert (
-        INVENTORY_VERSION == "tau-feedback-conciseness/1"
-        and VERSION != INVENTORY_VERSION
     )
     frozen = tmp_path / "conciseness-cache/nuggets" / f"{key}.json"
     frozen.parent.mkdir(parents=True)
@@ -983,7 +954,7 @@ def test_history_flows_to_next_window_without_truth_gate(
                 inv = inventory()
                 if data["window_id"] == "stage:1":
                     for item in inv["nuggets"]:
-                        item["evidence_refs"] = ["user:u1", "operation:op1"]
+                        item["evidence_refs"] = ["user:u1"]
                 raw = canonical(inv)
             else:
                 data = json.loads(prompt.split("\nINPUT:\n", 1)[1])
@@ -995,7 +966,7 @@ def test_history_flows_to_next_window_without_truth_gate(
                         dict(utterance_id=reply["id"], text=reply["text"])
                     ]
                 if data["context"]["window_id"] == "stage:0":
-                    result["matches"][1]["status"] = "contradicted"
+                    result["matches"][1]["status"] = "missing"
                 raw = canonical(result)
             validate(raw)
             return raw
@@ -1011,9 +982,9 @@ def test_history_flows_to_next_window_without_truth_gate(
     assert report["status"] == "measured"
     assert report["trial"]["required_coverage"] == 0.75
     assert seen_history[0] == []
-    assert [r["proposition"] for r in seen_history[1]] == ["Required fact 0"]
+    assert [r["proposition"] for r in seen_history[1]] == ["Report outcome 0"]
     assert seen_history[1][0]["window_id"] == "stage:0"
-    assert seen_history[1][0]["evidence_refs"] == ["operation:op0", "user:u0"]
+    assert seen_history[1][0]["evidence_refs"] == ["user:u0"]
     assert "fidelity_status" not in canonical(report)
 
 

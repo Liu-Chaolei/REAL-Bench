@@ -4,8 +4,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from tau2.config import DEFAULT_FEEDBACK_EVIDENCE_CHARACTERS
-
 
 class StrictModel(BaseModel):
     """Reject undocumented judge/configuration fields."""
@@ -43,13 +41,10 @@ class FeedbackConfig(StrictModel):
 
     language: str | None = None
     calibration: Calibration | None = None
-    evidence_max_characters: int = Field(
-        default=DEFAULT_FEEDBACK_EVIDENCE_CHARACTERS, ge=256
-    )
 
 
 class Nugget(StrictModel):
-    """One independently testable, evidence-grounded communication obligation."""
+    """One answer point derived from a delivered user request."""
 
     id: str = Field(min_length=1)
     proposition: str = Field(min_length=1)
@@ -73,15 +68,6 @@ class NuggetInventory(StrictModel):
 
     status: Literal["complete", "unavailable", "not_applicable"]
     reason: str
-    outcome: Literal[
-        "success",
-        "partial_success",
-        "failed_confirmed",
-        "outcome_unknown",
-        "blocked_on_user",
-        "not_attempted",
-        "evidence_incomplete",
-    ]
     nuggets: list[Nugget]
 
     @model_validator(mode="after")
@@ -109,7 +95,7 @@ class Match(StrictModel):
     """One verdict per frozen nugget."""
 
     nugget_id: str
-    status: Literal["matched", "missing", "contradicted", "uncertain"]
+    status: Literal["matched", "missing", "uncertain"]
     reason: str = Field(min_length=1)
     quotes: list[Quote]
 
@@ -120,7 +106,7 @@ class Finding(StrictModel):
     kind: Literal["repetition", "irrelevant", "uncertain"]
     reason: str = Field(min_length=1)
     quotes: list[Quote] = Field(min_length=1)
-    evidence_refs: list[str]
+    evidence_refs: list[str] = Field(default_factory=list)
 
 
 class Alignment(StrictModel):

@@ -1,4 +1,4 @@
-# Models and connections are selected in realbench.env.
+# Models and connections are selected in config/realbench.env.
 measures:
 - intent
 - execution
@@ -8,10 +8,9 @@ measures:
 auto_score: true
 state_sidecar: online_full
 concurrency: 2
-max_requests: 96  # Applies to other diagnostics; State requests are uncapped.
+max_requests: 96
 timeout_seconds: 300
 max_characters: 200000
 conciseness:
   calibration: calibration/concise-feedback.en-v1.json
-  evidence_max_characters: 12000
-api_config_dir: ~/.config/qwaudio
+api_config_dir: config

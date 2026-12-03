@@ -10,6 +10,7 @@ import pytest
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
 from tau2.data_model.run_config import AudioNativeConfig
 from tau2.data_model.simulation import VoiceRunConfig
+from tau2.data_model.user_simulation import UserSimulationConfig
 from tau2.data_model.voice import QwenTTSConfig, SynthesisConfig
 from tau2.domains.gaia2.language_runtime import task_context
 from tau2.registry import registry
@@ -39,17 +40,23 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
             VoiceStreamingUserSimulator=lambda **kwargs: SimpleNamespace(**kwargs)
         ),
     )
-    secret = tmp_path / "voice.env"
-    secret.write_text("QWEN_TEST_KEY=synthetic-secret\n")
-    tts = QwenTTSConfig(
-        api_key_env="QWEN_TEST_KEY",
-        voices={"mamadou_diallo": "Brian_v3.1", "priya_patil": "loongbella_v3.1"},
+    (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic-secret\n")
+    (tmp_path / "realbench.env").write_text(
+        "REALBENCH_USER_MODEL=caller\n"
+        "REALBENCH_USER_BASE_URL=https://caller.invalid/v1\n"
+        "REALBENCH_USER_API_KEY=${QWEN_TEST_KEY}\n"
+        "REALBENCH_USER_API=chat\n"
+        "REALBENCH_TTS_API_KEY=${QWEN_TEST_KEY}\n"
+        "REALBENCH_TTS_PROVIDER=qwen\n"
+        "REALBENCH_TTS_MODEL=qwen-audio-3.1-tts-flash\n"
+        "REALBENCH_TTS_BASE_URL=https://dashscope.aliyuncs.com\n"
+        "REALBENCH_TTS_VOICE=loongbella_v3.1\n"
+        """REALBENCH_TTS_VOICES_JSON='{"mamadou_diallo":"Brian_v3.1","priya_patil":"loongbella_v3.1"}'\n"""
     )
-    system = QwenAgentConfig(config_env_file=str(secret), tts=tts)
+    caller = UserSimulationConfig(api_config_dir=str(tmp_path))
     config = VoiceRunConfig(
         domain="gaia2",
         audio_native_config=AudioNativeConfig(),
-        speech_complexity="control",
     )
     task = registry.get_tasks_loader("gaia2")("base")[0]
     context = task_context(config, task)
@@ -58,7 +65,11 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
             "persona": context.persona.model_copy(update={"persona_id": persona_id})
         }
     )
-    audio = AudioNativeConfig(provider="qwen_agent", qwen_agent_config=system)
+    audio = AudioNativeConfig(
+        provider="qwen_agent",
+        qwen_agent_config=QwenAgentConfig(),
+        user_simulation=caller,
+    )
     config = config.model_copy(update={"audio_native_config": audio})
     settings, _ = make_voice_run_settings(config)
     user = build_voice_user(
@@ -67,7 +78,6 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
         audio,
         language_context=context,
         voice_settings=settings,
-        speech_complexity="control",
     )
     synthesis = SynthesisConfig.model_validate_json(
         user.voice_settings.synthesis_config.model_dump_json()
@@ -101,3 +111,29 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
     assert result.format.is_pcm16 and result.format.sample_rate == 16000
     assert result.duration == pytest.approx(0.1, abs=0.001)
     assert calls == ["POST", "GET"]
+
+
+def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
+    """Shared TTS retry needs the HTTP status, not just a message."""
+    from tau2.voice.qwen_tts import QwenTTSError, synthesize_qwen
+
+    (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
+    config = QwenTTSConfig(
+        config_env_file=str(tmp_path / "config.env"),
+        api_key_env="QWEN_TEST_KEY",
+    )
+    client_type = httpx.Client
+    monkeypatch.setattr(
+        "tau2.voice.qwen_tts.httpx.Client",
+        lambda **kw: client_type(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    429, json={"code": "Throttling.RateQuota"}
+                )
+            ),
+            **kw,
+        ),
+    )
+    with pytest.raises(QwenTTSError) as error:
+        synthesize_qwen("Hello.", config)
+    assert error.value.status_code == 429

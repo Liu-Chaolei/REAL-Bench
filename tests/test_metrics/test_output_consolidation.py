@@ -13,7 +13,6 @@ from tau2.diagnostics.voice import aggregate_voice
 from tau2.metrics.outcome import env_assertion_value, result_metric
 from tau2.metrics.voice_interaction import CONFIG, EVENT_VERSION, VERSION, evaluate
 from tau2.persistent_tasks.scores import completion_score, consolidate_score
-from tau2.scripts.leaderboard.benchmark_quality import BenchmarkQuality, score_call
 from tau2.utils.display import ConsoleDisplay, MarkdownDisplay
 
 
@@ -141,35 +140,18 @@ def test_saved_voice_versions_are_kept_separate_without_rescoring():
     } == {old["version"], VERSION}
 
 
-def test_call_provenance_does_not_measure_or_emit_flags(monkeypatch):
-    def forbidden(*args):
-        pytest.fail("Retired flag still extracted audio events")
+def test_saved_real_voice_summary_uses_recorded_samples():
+    from tau2.diagnostics.recorded_voice import SAVED_CONFIG, SAVED_VERSION
 
-    monkeypatch.setattr(
-        "tau2.metrics.interaction_quality.measure_interaction", forbidden
-    )
-    call = score_call(simulation(RewardInfo(reward=1)))
-    assert set(call.model_dump()) == {"simulation_id", "task_id", "evaluation_log"}
-    historic = dict(
-        schema_version="benchmark-quality-v3",
-        benchmark_version="voice-v2",
-        frame_revision="a" * 64,
-        cells=[
-            dict(
-                language="en",
-                domain="retail",
-                metrics={"selectivity": 1},
-                evaluation_log={
-                    "calls": [
-                        dict(simulation_id="s", task_id="t", flags={"selectivity": 1})
-                    ]
-                },
-            )
-        ],
-    )
-    loaded = BenchmarkQuality.model_validate(historic).model_dump()
-    assert loaded["schema_version"] == "benchmark-quality-v4"
-    assert "metrics" not in loaded["cells"][0]
-    assert loaded["cells"][0]["evaluation_log"]["historical_metrics"] == {
-        "selectivity": 1
+    saved = {
+        "version": SAVED_VERSION,
+        "config": SAVED_CONFIG,
+        "metrics": {
+            "response_latency_mean": {"status": "measured", "samples": [1.0, 3.0]},
+            "response_rate": {"status": "measured", "numerator": 2, "denominator": 3},
+        },
     }
+    report = aggregate_voice([saved])
+    assert report["version"] == SAVED_VERSION
+    assert report["metrics"]["response_latency_mean"]["value"] == 2.0
+    assert report["metrics"]["response_rate"]["value"] == pytest.approx(2 / 3)

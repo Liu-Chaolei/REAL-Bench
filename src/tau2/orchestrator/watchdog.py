@@ -225,6 +225,7 @@ class WatchdogController:
     def _judge_once(self, context: str) -> None:
         try:
             response = generate(
+                api_role="USER_DECISION",
                 model=self.judge_settings.model,
                 messages=[
                     SystemMessage(role="system", content=WATCHDOG_SYSTEM_PROMPT),

@@ -88,12 +88,17 @@ def _is_retryable_tts_error(e: Exception) -> bool:
     return False
 
 
+TTS_RETRY_ATTEMPTS = 5
+TTS_RETRY_MIN_WAIT = 2.0
+TTS_RETRY_MAX_WAIT = 20.0
+
+
 tts_retry = retry(
-    stop=stop_after_attempt(DEFAULT_RETRY_ATTEMPTS),
+    stop=stop_after_attempt(TTS_RETRY_ATTEMPTS),
     wait=wait_exponential(
         multiplier=DEFAULT_RETRY_MULTIPLIER,
-        min=DEFAULT_RETRY_MIN_WAIT,
-        max=DEFAULT_RETRY_MAX_WAIT,
+        min=TTS_RETRY_MIN_WAIT,
+        max=TTS_RETRY_MAX_WAIT,
     ),
     retry=retry_if_exception(_is_retryable_tts_error),
     before_sleep=log_retry_attempt,

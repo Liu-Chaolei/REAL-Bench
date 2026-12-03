@@ -249,7 +249,7 @@ TICK 保留以下职责：
 | --- | --- |
 | `src/tau2/voice/audio_activity.py`（拟新增） | 公共发声检测及跨包缓存 |
 | `src/tau2/config.py` 及既有音频配置入口 | 公共检测参数及参数传递 |
-| `src/tau2/voice/audio_native/adapter.py` | 公共收发、播放与事件观察衔接 |
+| `src/tau2/adapters/base.py` and `src/tau2/adapters/registry.py` | 公共收发、播放与事件观察衔接 |
 | `src/tau2/voice/audio_native/tick_result.py` | 不再凭 TICK 起点伪造播放位置，保留兼容视图 |
 | `src/tau2/voice/audio_native/*` | 保留协议职责，移除评测发声判定的 Provider 差异 |
 | `src/tau2/agent/discrete_time_audio_native_agent.py` | 公共媒体状态接入、替换外部布尔判定 |

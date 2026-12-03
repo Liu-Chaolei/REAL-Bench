@@ -284,6 +284,46 @@ def test_voice_streaming_user_chunk_accumulation(
     assert len(state.input_turn_taking_buffer) >= 2
 
 
+@pytest.mark.parametrize("grounded", [False, True])
+def test_semantic_wait_signal_is_consumed_before_voice_generation(
+    streaming_user, monkeypatch, grounded
+):
+    """A semantic wait decision bypasses fact checking and speech synthesis."""
+    if grounded:
+        streaming_user.scenario_constraints = "The user is waiting for the result."
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("A wait decision should not be checked or synthesized")
+
+    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", unexpected_call)
+    monkeypatch.setattr(streaming_user, "synthesize_voice", unexpected_call)
+    monkeypatch.setattr(
+        "tau2.user.user_simulator_streaming.generate",
+        lambda **_: AssistantMessage(
+            role="assistant",
+            content="###WAIT###",
+            cost=0,
+            generation_time_seconds=0,
+        ),
+    )
+    state = streaming_user.get_init_state()
+    agent_message = AssistantMessage(
+        role="assistant",
+        content="Understood. I'll share the result as soon as it's ready.",
+        contains_speech=True,
+    )
+    state.input_turn_taking_buffer.append(agent_message)
+
+    message, _ = streaming_user._generate_full_duplex_voice_message(
+        agent_message, state
+    )
+
+    assert message.content is None
+    assert message.audio_content is None
+    assert message.raw_data["user_event_kind"] == "semantic_wait"
+    assert state.user_utterance_count == 0
+
+
 def test_audio_ticks_continue_while_caller_generation_is_pending(
     user_instructions, voice_settings, monkeypatch
 ):

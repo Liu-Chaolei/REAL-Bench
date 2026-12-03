@@ -9,9 +9,15 @@ from urllib.parse import urlsplit, urlunsplit
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from tau2.config import DEFAULT_API_CONFIG_DIR
-from tau2.utils.env_config import read_environment_files, resolve_env_reference
+from tau2.utils.env_config import (
+    read_environment_files,
+    resolve_env_reference,
+    resolve_generation_arguments,
+)
 
 ROLE_PARENTS = {
+    "REVIEW": "JUDGE",
+    "ENV_INTERFACE": "USER",
     **dict.fromkeys(
         (
             "USER_DECISION",
@@ -29,7 +35,6 @@ ROLE_PARENTS = {
             "INTENT_PREDICTION",
             "INTENT_EVALUATION",
             "EXECUTION",
-            "INTERACTION",
             "STATE_INTERACTION",
             "FEEDBACK_NUGGETS",
             "FEEDBACK_ALIGNMENT",
@@ -46,7 +51,6 @@ DIAGNOSTIC_ROLES = {
         x: x.upper()
         for x in (
             "execution",
-            "interaction",
             "state_interaction",
             "feedback_nuggets",
             "feedback_alignment",
@@ -107,7 +111,7 @@ class ApiConfiguration:
     """One file snapshot; no ambient environment or per-request file reads."""
 
     def __init__(self, directory, kind="realbench"):
-        self.directory = Path(directory).expanduser().resolve()
+        self.directory = configuration_directory(directory)
         self.kind = kind
         self.values = read_environment_files(
             [self.directory / "config.env", self.directory / f"{kind}.env"]
@@ -123,6 +127,8 @@ class ApiConfiguration:
     def text(self, role) -> TextApiProfile:
         """Resolve a role with fixed inheritance and complete connection overrides."""
         role = role.upper()
+        if role == "AGENT":
+            return get_api_configuration(self.directory, "qw").backend()
         if role in self._profiles:
             return self._profiles[role]
         prefix = "REALBENCH_" + role + "_"
@@ -163,23 +169,41 @@ class ApiConfiguration:
             inherited = parent
         else:
             raise ValueError(f"Missing API connection for {role}")
-        args = dict(profile.args)
-        for suffix, name, convert in (
-            ("REASONING_EFFORT", "reasoning_effort", str),
-            ("TEMPERATURE", "temperature", float),
-            ("MAX_TOKENS", "max_tokens", int),
-            ("NUM_RETRIES", "num_retries", int),
-            ("TIMEOUT_SECONDS", "timeout", float),
-        ):
-            value = self.value(prefix + suffix)
-            if value:
-                try:
-                    args[name] = convert(value)
-                except ValueError:
-                    raise ValueError(f"Invalid parameter {prefix + suffix}") from None
+        args = resolve_generation_arguments(self.values, prefix[:-1], profile.args)
         profile = profile.model_copy(update={"args": args, "inherited_from": inherited})
         self._profiles[role] = profile
         return profile
+
+    def backend(self) -> TextApiProfile:
+        """Use qw.env's backend for text agents as well as the Qwen bridge."""
+        api = self.value("GAIA2_BACKEND_API", "chat")
+        if api not in {"chat", "responses"}:
+            raise ValueError("Unsupported API protocol for AGENT")
+        values = {
+            name: self.value(source)
+            for name, source in (
+                ("model", "GAIA2_BACKEND_MODEL"),
+                ("base_url", "GAIA2_BACKEND_API_BASE"),
+                ("api_key", "GAIA2_BACKEND_API_KEY"),
+            )
+        }
+        if any(not value for value in values.values()):
+            raise ValueError("Incomplete Agent connection in qw.env")
+        args = {}
+        effort = self.value("GAIA2_BACKEND_REASONING_EFFORT")
+        if effort == "none" and api == "chat":
+            # LiteLLM filters reasoning_effort for unregistered Chat model IDs.
+            args["extra_body"] = {"reasoning_effort": effort}
+        elif effort:
+            args["reasoning_effort"] = effort
+        return TextApiProfile(
+            role="AGENT",
+            api=api,
+            args=args,
+            key_reference="GAIA2_BACKEND_API_KEY",
+            source=str(self.directory / "qw.env"),
+            **values,
+        )
 
     def fallback(self, role):
         """Return only an explicitly configured complete fallback connection."""
@@ -191,34 +215,39 @@ class ApiConfiguration:
             else None
         )
 
-    def agent_environment(self):
+    def agent_environment(self, *, include_realtime=True):
         """Translate qw.env roles into the existing Qwen container contract."""
         mapping = {
             "OPENAI_MODEL": "GAIA2_BACKEND_MODEL",
             "OPENAI_BASE_URL": "GAIA2_BACKEND_API_BASE",
             "OPENAI_API_KEY": "GAIA2_BACKEND_API_KEY",
             "QWEN_CODE_REASONING_EFFORT": "GAIA2_BACKEND_REASONING_EFFORT",
-            "QWEN_AUDIO_REALTIME_PROVIDER": "QWEN_AUDIO_REALTIME_PROVIDER",
-            "QWEN_AUDIO_REALTIME_MODEL": "QWEN_AUDIO_REALTIME_MODEL",
-            "QWEN_AUDIO_REALTIME_URL": "QWEN_AUDIO_REALTIME_BASE_URL",
-            "QWEN_AUDIO_REALTIME_API_KEY": "DASHSCOPE_API_KEY",
         }
-        result = {
-            target: self.value(source)
-            for target, source in mapping.items()
-            if source in self.values
-        }
-        for target in (
-            "OPENAI_MODEL",
-            "OPENAI_BASE_URL",
-            "OPENAI_API_KEY",
-            "QWEN_AUDIO_REALTIME_PROVIDER",
-            "QWEN_AUDIO_REALTIME_MODEL",
-            "QWEN_AUDIO_REALTIME_URL",
-            "QWEN_AUDIO_REALTIME_API_KEY",
-        ):
-            if not result.get(target):
-                raise ValueError(f"Missing Agent setting {mapping[target]}")
+        if include_realtime:
+            mapping.update(
+                QWEN_AUDIO_REALTIME_PROVIDER="QWEN_AUDIO_REALTIME_PROVIDER",
+                QWEN_AUDIO_REALTIME_MODEL="QWEN_AUDIO_REALTIME_MODEL",
+                QWEN_AUDIO_REALTIME_URL="QWEN_AUDIO_REALTIME_BASE_URL",
+                QWEN_AUDIO_REALTIME_API_KEY="DASHSCOPE_API_KEY",
+            )
+        result = {}
+        for target, source in mapping.items():
+            value = self.value(source)
+            if value:
+                result[target] = value
+            elif target != "QWEN_CODE_REASONING_EFFORT":
+                raise ValueError(f"Missing Agent setting {source}")
+        effort = result.get("QWEN_CODE_REASONING_EFFORT")
+        if effort and effort not in {
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+        }:
+            raise ValueError("Invalid backend reasoning effort")
+        result["OPENAI_MODEL"] = result["OPENAI_MODEL"].removeprefix("openai/")
         return result
 
     def json_value(self, name, default=None):
@@ -256,4 +285,11 @@ def _configuration_snapshot(directory: str, kind: str):
 
 def get_api_configuration(directory=DEFAULT_API_CONFIG_DIR, kind="realbench"):
     """Reuse a canonical startup snapshot within a process."""
-    return _configuration_snapshot(str(Path(directory).expanduser().resolve()), kind)
+    return _configuration_snapshot(str(configuration_directory(directory)), kind)
+
+
+def configuration_directory(directory=None) -> Path:
+    """Resolve the shipped config directory independently of the working directory."""
+    if directory is None or str(directory) == "config":
+        directory = DEFAULT_API_CONFIG_DIR
+    return Path(directory).expanduser().resolve()

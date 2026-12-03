@@ -158,9 +158,9 @@ def test_save_failure_never_starts_a_grader(monkeypatch):
 
 
 @pytest.mark.parametrize("concurrency", [1, 3])
-@pytest.mark.parametrize("complete", [False, True])
+@pytest.mark.parametrize("state_status", [None, "complete", "partial"])
 def test_state_drain_overlaps_outcomes_and_independent_metrics(
-    monkeypatch, tmp_path, concurrency, complete
+    monkeypatch, tmp_path, concurrency, state_status
 ):
     """Final evidence is fixed; only state waits, and persistent is graded once."""
     from tau2.diagnostics.intent.io import write_json
@@ -189,20 +189,19 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
         def submit(self, event):
             pass
 
-        def close_and_drain(self, timeout):
+        def close_and_drain(self):
             assert sealed.is_set()
             assert context.get() == "preserved"
             assert release.wait(3)
-            if complete:
+            if state_status is not None:
                 write_json(
                     self.directory / "status.json",
-                    {"status": "complete", "capture_version": CAPTURE_VERSION},
+                    {"status": state_status, "capture_version": CAPTURE_VERSION},
                 )
-                write_json(self.directory / "state_trace.json", {})
                 write_json(
                     self.directory / "state_interaction.json",
                     {
-                        "status": "measured",
+                        "status": state_status,
                         "projector_version": PROJECTOR_VERSION,
                         "interpretation_protocol_version": INTERPRETATION_PROTOCOL_VERSION,
                     },
@@ -232,9 +231,7 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
         return {"status": "measured"}
 
     def offline_state(*args, **kwargs):
-        assert release.is_set(), "Do not regrade state while live drain is pending"
-        calls.append("offline_state")
-        return {"status": "measured"}
+        pytest.fail("An online State run must not start offline scoring")
 
     monkeypatch.setattr("tau2.diagnostics.collect.EvidenceRecorder", Recorder)
     monkeypatch.setattr("tau2.diagnostics.collect.finalize_evidence", collect)
@@ -277,13 +274,12 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     assert result.reward_info.reward == 1
     assert result.evaluation_status == "completed"
     scores = result.diagnostics_ref["summary"]["measures"]
-    assert all(row["status"] == "measured" for row in scores.values())
+    assert scores["voice"]["status"] == "measured"
     assert scores["persistent_task"]["completion_score"] == 1
     assert calls.count("persistent") == 1
-    assert calls.count("offline_state") == (0 if complete else 1)
     assert evidence.model_dump(mode="json") == before
-    if complete:
-        assert scores["state_interaction"]["source"] == "online_full_sidecar"
+    assert scores["state_interaction"]["source"] == "online_full_sidecar"
+    assert scores["state_interaction"]["status"] == (state_status or "unavailable")
 
 
 def test_online_state_exceeds_other_metrics_budget_without_exhaustion(

@@ -234,17 +234,24 @@ async def test_extraction_failure_still_allows_other_direction(failed_side):
 
 
 @pytest.mark.asyncio
-async def test_offline_record_status_cannot_hide_uncertainty():
+async def test_offline_record_status_cannot_hide_legacy_uncertainty():
     doc = notify()
     result = await evaluate(
         record(doc),
         record(doc),
         PROFILE,
-        Fake([decisions(doc), decisions(doc, {"/goals/0/action": "uncertain"})]),
+        Fake([decisions(doc), decisions(doc)]),
         MODEL,
         SCHEMA,
         VALIDATION,
     )
+    result.update(version="tau-real-intent/3", status="uncertain")
+    backward = result["backward"]
+    backward["status"] = "uncertain"
+    backward["judgments"]["judgments"][0]["status"] = "uncertain"
+    backward["rows"][0]["status"] = "uncertain"
+    scores = score_record(result)
+    assert scores["recall"] == 1 and scores["precision"] is None
     result["status"] = "complete"
     with pytest.raises(ValueError, match="direction statuses"):
         score_record(result)
@@ -308,7 +315,9 @@ async def test_ignored_bookkeeping_not_counted_and_business_cannot_be_ignored():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mutation", ["duplicate", "missing", "unknown", "status"])
+@pytest.mark.parametrize(
+    "mutation", ["duplicate", "missing", "unknown", "extra", "uncertain"]
+)
 async def test_single_repair_covers_invalid_direction_responses(mutation):
     good = decisions(notify())
     bad = deepcopy(good)
@@ -319,12 +328,13 @@ async def test_single_repair_covers_invalid_direction_responses(mutation):
     elif mutation == "unknown":
         bad["judgments"][0]["item_id"] = "invented"
     else:
-        bad["judgments"][0]["status"] = "extra"
+        bad["judgments"][0]["status"] = mutation
     model = Fake([bad, good, good])
     result = await evaluate(
         record(notify()), record(notify()), PROFILE, model, MODEL, SCHEMA, VALIDATION
     )
     assert score_record(result)["f1"] == 1 and len(model.prompts) == 3
+    assert "uncertain" not in score_record(result)["forward"]["counts"]
     assert "FORMAT REPAIR ONLY" in model.prompts[1]
     assert len(result["forward"]["raw_responses"]) == 2
 
@@ -340,21 +350,21 @@ async def test_micro_uses_same_complete_cohort_and_directional_denominators():
         SCHEMA,
         VALIDATION,
     )
-    uncertain = await evaluate(
+    unavailable_prediction = record(notify())
+    unavailable_prediction.update(status="error", intent=None)
+    unavailable = await evaluate(
         record(notify()),
-        record(notify()),
+        unavailable_prediction,
         PROFILE,
-        Fake(
-            [decisions(notify()), decisions(notify(), {"/goals/0/action": "uncertain"})]
-        ),
+        Fake([decisions(notify())]),
         MODEL,
         SCHEMA,
         VALIDATION,
     )
-    uncertain["id"] = "other"
+    unavailable["id"] = "other"
     good["metadata"] = {"config": "search"}
-    uncertain["metadata"] = {"config": "execution"}
-    score = score_batch([good, uncertain], ["config"])
+    unavailable["metadata"] = {"config": "execution"}
+    score = score_batch([good, unavailable], ["config"])
     assert score["macro_f1"] == 1
     assert score["evaluation_log"]["coverage"]["rate"] == 0.5
     assert score["precision"] == score["recall"] == 1

@@ -56,6 +56,51 @@ REALBENCH_TTS_VOICES_JSON='{"p":"Brian_v3.1"}'
     return str(tmp_path)
 
 
+@pytest.mark.parametrize("provider", ["openai", "qwen_agent"])
+@pytest.mark.parametrize("followup_enabled", [None, False, True])
+def test_run_uses_the_shared_followup_policy(
+    provider, followup_enabled, api_dir, tmp_path, monkeypatch, capsys
+):
+    import sys
+
+    from tau2.cli import main
+
+    argv = [
+        "tau2",
+        "run",
+        "--benchmark",
+        "none",
+        "--domain",
+        "gaia2",
+        "--audio-native",
+        "--audio-native-provider",
+        provider,
+        "--api-config-dir",
+        api_dir,
+        "--num-tasks",
+        "1",
+        "--dry-run",
+    ]
+    if provider == "qwen_agent":
+        agent_config = tmp_path / "agent.json"
+        agent_config.write_text("{}")
+        argv.extend(["--qwen-agent-config", str(agent_config)])
+    if followup_enabled is not None:
+        caller_config = tmp_path / "caller.json"
+        caller_config.write_text(
+            json.dumps({"dynamic_followup": {"enabled": followup_enabled}})
+        )
+        argv.extend(["--user-simulation-config", str(caller_config)])
+    monkeypatch.setattr(sys, "argv", argv)
+
+    main()
+
+    config = json.loads(capsys.readouterr().out)
+    caller = config["audio_native_config"]["user_simulation"]
+    assert caller["dynamic_followup"]["enabled"] is bool(followup_enabled)
+    assert ("FOLLOWUP" in caller["api_profiles"]) is bool(followup_enabled)
+
+
 def test_files_are_authoritative_and_snapshot_is_stable(api_dir, monkeypatch):
     monkeypatch.setenv("A_API_KEY", "wrong-ambient-secret")
     api = get_api_configuration(api_dir)
@@ -89,36 +134,35 @@ def test_invalid_configuration_fails_without_credentials(api_dir, extra, match):
     assert "secret-alpha" not in str(error.value)
 
 
-def test_qwen_config_routes_agent_caller_and_audio_independently(api_dir):
+def test_qwen_config_routes_agent_and_observer_independently_from_caller(api_dir):
     from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from tau2.data_model.user_simulation import UserSimulationConfig
     from tau2.voice.qwen_tts import _resolve_key
 
     config = QwenAgentConfig.model_validate({"api_config_dir": api_dir})
-    env = config.resolved_environment({"OPENAI_API_KEY": "wrong"})
+    caller = UserSimulationConfig.model_validate({"api_config_dir": api_dir})
+    env = config.resolved_environment()
     assert env["OPENAI_MODEL"] == "beta"
     assert env["OPENAI_API_KEY"] == "secret-beta"
     assert "REALBENCH_JUDGE_API_KEY" not in env
-    assert config.user_llm_settings()[0] == "openai/alpha"
-    assert config.asr_base_url == "https://asr.invalid"
-    assert config.tts.base_url == "https://tts.invalid"
-    assert _resolve_key(config.tts) == "secret-alpha"
-    assert config.tts.voices["p"] == "Brian_v3.1"
-    dumped = config.model_dump_json()
+    assert caller.user_llm_settings()[0] == "openai/alpha"
+    from tau2.data_model.played_audio_asr import PlaybackASRConfig
+
+    observer = PlaybackASRConfig.from_api_config(api_dir)
+    assert observer.asr_base_url == "https://asr.invalid"
+    assert "asr_base_url" not in config.model_dump()
+    assert caller.tts.base_url == "https://tts.invalid"
+    assert _resolve_key(caller.tts) == "secret-alpha"
+    assert caller.tts.voices["p"] == "Brian_v3.1"
+    dumped = config.model_dump_json() + caller.model_dump_json()
     assert "secret-alpha" not in dumped and "secret-beta" not in dumped
-    assert QwenAgentConfig.model_validate_json(dumped).asr_model == config.asr_model
+    assert QwenAgentConfig.model_validate_json(config.model_dump_json()) == config
 
 
-def test_diagnostics_and_authoring_use_their_own_connections(
-    api_dir, tmp_path, monkeypatch
-):
+def test_diagnostics_use_their_own_connections(api_dir, tmp_path, monkeypatch):
     from tau2.data_model.semantic_communication import SemanticCommunicateSettings
     from tau2.diagnostics.config import MetricsConfig
     from tau2.diagnostics.model import RequestBudget, TauJsonModel
-    from tau2.task_authoring.gaia2_series.generation import (
-        fallback_profile,
-        resolve_profile,
-    )
-    from tau2.task_authoring.gaia2_series.schema import AuthoringConfig
 
     calls = []
 
@@ -134,15 +178,11 @@ def test_diagnostics_and_authoring_use_their_own_connections(
     assert calls[0]["model"] == "openai/responses/beta"
     assert calls[0]["api_base"] == "https://beta.invalid/v1"
     assert calls[0]["api_key"] == "secret-beta"
-    authoring = AuthoringConfig.model_validate({"api_config_dir": api_dir})
-    model, args, _ = resolve_profile(authoring, authoring.author)
-    assert (model, args["api_key"]) == ("openai/alpha", "secret-alpha")
-    assert fallback_profile(authoring, authoring.author) is None
     judge = SemanticCommunicateSettings.model_validate(
         {"api_role": "REPLY_JUDGE", "api_config_dir": api_dir}
     )
     assert judge.arguments()["api_key"] == "secret-beta"
-    for value in (metrics, authoring, judge):
+    for value in (metrics, judge):
         assert "secret-" not in value.model_dump_json()
     assert all(
         "secret-" not in p.read_text() for p in (tmp_path / "requests").glob("*.json")
@@ -220,7 +260,7 @@ def test_judge_from_user_affects_only_judges(api_dir):
     )
     assert metrics.profile("execution").model == "openai/alpha"
     config = QwenAgentConfig.model_validate({"api_config_dir": api_dir})
-    assert config.resolved_environment({})["OPENAI_MODEL"] == "beta"
+    assert config.resolved_environment()["OPENAI_MODEL"] == "beta"
 
 
 def test_active_generator_overrides_directory_before_loading(api_dir, tmp_path):
@@ -267,7 +307,7 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
             return 0
 
     monkeypatch.setattr(smoke.subprocess, "Popen", Process)
-    monkeypatch.setattr("tau2.utils.utils.DATA_DIR", tmp_path)
+    monkeypatch.setattr("tau2.utils.utils.RESULTS_DIR", tmp_path)
     args = SimpleNamespace(
         save_to="test",
         dry_run=True,
@@ -280,7 +320,7 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
         realtime_generation=False,
         metrics_config=None,
         active_metrics_config=None,
-        user_audio_renderer="saasr",
+        played_audio_asr_config=None,
         saasr_config=tmp_path / "saasr.json",
         gaia2_allow_stale_runtime=False,
         task_ids=None,
@@ -295,8 +335,10 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
     assert "secret-" not in json.dumps(captured)
     assert "--judge-from-user-llm" in captured[0]
     assert "--no-realtime-generation" in captured[0]
-    assert "--user-audio-renderer" in captured[0]
-    assert config.resolved_environment({})["OPENAI_MODEL"] == "beta"
+    assert captured[0][captured[0].index("--saasr-config") + 1] == str(
+        args.saasr_config
+    )
+    assert config.resolved_environment()["OPENAI_MODEL"] == "beta"
 
 
 def test_role_timeout_reaches_diagnostic_request(api_dir, tmp_path, monkeypatch):

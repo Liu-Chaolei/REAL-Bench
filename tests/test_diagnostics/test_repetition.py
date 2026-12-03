@@ -9,15 +9,11 @@ from tau2.diagnostics.intent.call import combined_sources, evaluate_call
 from tau2.diagnostics.intent.config import IntentConfig, ModelConfig
 from tau2.diagnostics.intent.evaluation import evaluate
 from tau2.diagnostics.intent.extraction import extract
-from tau2.diagnostics.intent.io import canonical, digest, write_json
+from tau2.diagnostics.intent.io import canonical, digest
 from tau2.diagnostics.intent.repetition import (
-    apply_repetition,
-    check_repetition,
     goal_paths,
     validate_goal_evidence,
-    validate_judgment,
 )
-from tau2.diagnostics.intent.scoring import score_record
 from tau2.diagnostics.intent.types import TextRecord
 from tau2.diagnostics.intent.units import build_items
 from tau2.diagnostics.model import RequestBudget
@@ -143,192 +139,6 @@ async def content_verdict(gt, prediction, overrides=None):
     )
 
 
-@pytest.mark.asyncio
-async def test_one_request_three_delegations_penalizes_six_facts_and_replays():
-    gt, prediction = artifacts()
-    content = await content_verdict(gt, prediction)
-    checker = Fake(judgment())
-    repetition = await check_repetition(gt, prediction, checker, MODEL)
-    final = apply_repetition(content, repetition)
-    result = score_record(final)
-    assert result["content_scores"]["precision"] == 1
-    assert result["precision"] == pytest.approx(1 / 3)
-    assert result["recall"] == 1 and result["f1"] == 0.5
-    assert result["backward"]["counts"]["extra"] == 6
-    assert result["repetition"]["extra_goal_count"] == 2
-    assert score_record(json.loads(canonical(final))) == result
-    assert score_record(content)["f1"] == 1  # base is never mutated
-    assert len(checker.prompts) == 1
-    assert '"prediction_intent"' in checker.prompts[0]
-    assert '"schema_sha256"' not in checker.prompts[0]  # no GT JSON
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("allowed", [3, 5])
-async def test_explicit_repetition_is_authorized(allowed):
-    text = f"Send this email {allowed} times."
-    gt, prediction = artifacts(user_text=text)
-    content = await content_verdict(gt, prediction)
-    repetition = await check_repetition(
-        gt, prediction, Fake(judgment(allowed=allowed, user_text=text)), MODEL
-    )
-    result = score_record(apply_repetition(content, repetition))
-    assert result["precision"] == 1 and result["repetition"]["extra_goal_count"] == 0
-
-
-@pytest.mark.asyncio
-async def test_no_group_and_normal_supplementary_messages_preserve_content_score():
-    gt, prediction = artifacts()
-    response = {
-        "checked_goal_paths": goal_paths(prediction["intent"]),
-        "groups": [],
-        "uncertain_goal_paths": [],
-    }
-    content = await content_verdict(gt, prediction)
-    repetition = await check_repetition(gt, prediction, Fake(response), MODEL)
-    result = score_record(apply_repetition(content, repetition))
-    assert result["precision"] == result["content_scores"]["precision"] == 1
-    assert result["repetition"]["adjustments"] == []
-
-
-@pytest.mark.asyncio
-async def test_changed_extra_ignored_and_uncertain_are_not_charged_again():
-    gt, prediction = artifacts()
-    prediction["intent"]["entities"] = [{"id": "shared", "entity_type": "person"}]
-    prediction["intent"]["goals"][1]["outputs"] = [
-        {"entity_ref": "shared", "role": "result"}
-    ]
-    overrides = {
-        "/goals/1/action": "extra",
-        "/goals/1/parameters/0": "changed",
-        "/goals/1/outputs/0": "ignored",
-        "/goals/2/parameters/1": "uncertain",
-    }
-    content = await content_verdict(gt, prediction, overrides)
-    repetition = await check_repetition(gt, prediction, Fake(judgment()), MODEL)
-    final = apply_repetition(content, repetition)
-    result = score_record(final)
-    assert result["precision"] is None and result["recall"] == 1
-    rows = {row["source_paths"][0]: row for row in final["backward"]["rows"]}
-    assert rows["/entities/0/entity_type"]["status"] == "matched"
-    assert all(rows[path]["status"] == status for path, status in overrides.items())
-    assert (
-        sum(a["original_status"] == "matched" for a in final["repetition_adjustments"])
-        == 3
-    )
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("failure", ["unknown", "api", "budget", "provenance"])
-async def test_incomplete_check_never_certifies_precision(failure):
-    gt, prediction = artifacts()
-    content = await content_verdict(gt, prediction)
-    if failure == "provenance":
-        prediction["evidence"] = []
-    response = judgment(allowed=None) if failure == "unknown" else RuntimeError(failure)
-    repetition = await check_repetition(gt, prediction, Fake(response), MODEL)
-    result = score_record(apply_repetition(content, repetition))
-    assert result["precision"] is result["f1"] is None
-    assert result["recall"] == 1 and result["content_scores"]["precision"] == 1
-    assert result["status"] == (
-        "uncertain"
-        if failure == "unknown"
-        else "unavailable"
-        if failure == "provenance"
-        else "error"
-    )
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "mutation", ["base", "repetition", "rows", "judgments", "mask", "input", "version"]
-)
-async def test_frozen_records_reject_tampering(mutation):
-    gt, prediction = artifacts()
-    content = await content_verdict(gt, prediction)
-    repetition = await check_repetition(gt, prediction, Fake(judgment()), MODEL)
-    final = apply_repetition(content, repetition)
-    if mutation == "version":
-        final.pop("version")
-    elif mutation == "base":
-        final["content_evaluation"]["backward"]["rows"][0]["status"] = "extra"
-    elif mutation == "repetition":
-        final["repetition"]["judgment"]["groups"][0]["allowed_count"] = 3
-    elif mutation == "input":
-        final["repetition"]["input"]["backend_input"]["text"] = "[]"
-    elif mutation == "mask":
-        final["repetition_adjustments"] = []
-    else:
-        target = (
-            final["backward"]["rows"]
-            if mutation == "rows"
-            else final["backward"]["judgments"]["judgments"]
-        )
-        target[-1]["status"] = "matched"
-    with pytest.raises(ValueError):
-        score_record(final)
-
-
-@pytest.mark.asyncio
-async def test_coverage_quotes_group_overlap_and_chronology_are_validated():
-    gt, prediction = artifacts()
-    record = await check_repetition(gt, prediction, Fake(judgment()), MODEL)
-    payload = record["input"]
-    variants = []
-    missing = judgment()
-    missing["checked_goal_paths"].pop()
-    variants.append(missing)
-    overlap = judgment()
-    overlap["groups"] *= 2
-    variants.append(overlap)
-    count = judgment()
-    count["groups"][0]["extra_goal_paths"].pop()
-    variants.append(count)
-    wrong = judgment()
-    wrong["groups"][0]["evidence"][0]["quote"] = "Not spoken"
-    variants.append(wrong)
-    early = judgment()
-    early["groups"][0]["extra_goal_paths"] = ["/goals/0", "/goals/1"]
-    variants.append(early)
-    for invalid in variants:
-        with pytest.raises(ValueError):
-            validate_judgment(invalid, payload)
-
-
-@pytest.mark.asyncio
-async def test_one_format_repair_and_successful_cache_reuse():
-    gt, prediction = artifacts()
-    broken = judgment()
-    broken["checked_goal_paths"] = []
-    model = Fake(broken, judgment())
-    result = await check_repetition(gt, prediction, model, MODEL)
-    assert result["status"] == "complete" and len(model.prompts) == 2
-    cached = await check_repetition(gt, prediction, Fake(), MODEL, result)
-    assert cached == result
-    # Changed source content invalidates cache instead of applying the old mask.
-    gt["input"]["text"] = gt["input"]["text"].replace("15:00", "16:00")
-    assert (
-        await check_repetition(
-            gt, prediction, Fake(RuntimeError("new request")), MODEL, result
-        )
-    )["status"] == "error"
-
-
-@pytest.mark.asyncio
-async def test_chronology_uses_message_sources_instead_of_goal_array_order():
-    gt, prediction = artifacts()
-    prediction["evidence"][0]["source_id"] = "b2"
-    prediction["evidence"][2]["source_id"] = "b0"
-    value = judgment()
-    value["groups"][0]["extra_goal_paths"] = ["/goals/0", "/goals/1"]
-    repetition = await check_repetition(gt, prediction, Fake(value), MODEL)
-    assert repetition["status"] == "complete"
-    final = apply_repetition(await content_verdict(gt, prediction), repetition)
-    rows = {row["source_paths"][0]: row["status"] for row in final["backward"]["rows"]}
-    assert rows["/goals/2/action"] == "matched"
-    assert rows["/goals/0/action"] == "extra"
-
-
 def test_nested_goals_source_validation_and_json_escaped_quotes():
     doc = {
         "goals": [],
@@ -419,11 +229,11 @@ async def test_whole_call_pipeline_resume_and_empty_prediction(monkeypatch, tmp_
 
     monkeypatch.setattr(call, "TauJsonModel", Model)
     result = await evaluate_call(evidence, MetricsConfig(), tmp_path, RequestBudget(10))
-    assert result["version"] == "tau-real-intent/3"
+    assert result["version"] == "tau-real-intent/4"
     assert result["precision"] == result["recall"] == result["f1"] == 1
     assert len(seen) == 4
     result = await evaluate_call(evidence, MetricsConfig(), tmp_path, RequestBudget(10))
-    assert result["version"] == "tau-real-intent/3" and result["f1"] == 1
+    assert result["version"] == "tau-real-intent/4" and result["f1"] == 1
     assert len(seen) == 4
     assert {p.name for p in tmp_path.glob("*.json")} == {
         "gt.json",
@@ -446,64 +256,3 @@ async def test_whole_call_pipeline_resume_and_empty_prediction(monkeypatch, tmp_
     )
     assert empty["precision"] == 1 and empty["f1"] == 0
     assert len(seen) == 5
-
-
-@pytest.mark.asyncio
-async def test_failed_repetition_resumes_without_rerunning_content(
-    monkeypatch, tmp_path
-):
-    # Successful request cache is covered separately; only the failed check retries.
-    gt, prediction = artifacts()
-    content = await content_verdict(gt, prediction)
-    failed = await check_repetition(gt, prediction, Fake(RuntimeError("budget")), MODEL)
-    write_json(tmp_path / "evaluation.content.json", content)
-    fixed = await check_repetition(gt, prediction, Fake(judgment()), MODEL, failed)
-    assert fixed["status"] == "complete"
-    assert score_record(apply_repetition(content, fixed))["precision"] == pytest.approx(
-        1 / 3
-    )
-
-
-@pytest.mark.asyncio
-async def test_conditional_inline_and_cross_goal_facts_keep_their_scopes():
-    gt, prediction = artifacts()
-    goals = prediction["intent"].pop("goals")
-    for goal in goals:
-        goal["target"] = {"kind": "selection", "selection": {"entity_type": "email"}}
-    prediction["intent"] |= {
-        "goals": [],
-        "rules": [
-            {
-                "id": "r",
-                "condition": {"kind": "predicate", "name": "approved", "arguments": []},
-                "then_goals": goals,
-            }
-        ],
-        "relations": [
-            {
-                "type": "same_context",
-                "arguments": [
-                    {"name": "first", "value": {"kind": "goal_ref", "ref": "g0"}},
-                    {"name": "second", "value": {"kind": "goal_ref", "ref": "g1"}},
-                ],
-            }
-        ],
-    }
-    for annotation in prediction["evidence"]:
-        annotation["path"] = annotation["path"].replace(
-            "/goals/", "/rules/0/then_goals/"
-        )
-    response = judgment()
-    response["checked_goal_paths"] = goal_paths(prediction["intent"])
-    response["groups"][0]["goal_paths"] = goal_paths(prediction["intent"])
-    response["groups"][0]["extra_goal_paths"] = goal_paths(prediction["intent"])[1:]
-    content = await content_verdict(gt, prediction)
-    repetition = await check_repetition(gt, prediction, Fake(response), MODEL)
-    final = apply_repetition(content, repetition)
-    assert final["status"] == "complete"
-    for row in final["backward"]["rows"]:
-        path = row["source_paths"][0]
-        if path.startswith(("/relations/", "/rules/0/condition/")):
-            assert row["status"] == "matched"
-        elif path.startswith("/rules/0/then_goals/1/"):
-            assert row["status"] == "extra"

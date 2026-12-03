@@ -1,5 +1,10 @@
 # Qwen Audio Agent build materials
 
+`requirements/bridge/` is the published bridge bundle used by the standalone
+rebuild workflow. The actively developed integration lives under
+`integrations/qwen_audio_agent/`. Changes to bridge code must be promoted through
+the release workflow so the two bundles do not drift silently.
+
 This directory supplements the repository with the environment materials needed to rebuild the Qwen Audio Agent image. The Qwen source checkout is intentionally kept outside this directory; provide the clean checkout separately when running the build.
 
 The bundle contains no API keys. Runtime provider credentials must be supplied through environment variables or a private configuration file.

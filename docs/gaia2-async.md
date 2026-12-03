@@ -18,7 +18,8 @@ repetition100。动态异步可挂载到普通任务，不额外增加数据集�
 
 ```bash
 integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
-  --config integrations/qwen_audio_agent/config.gaia2.dynamic.metrics.deepseek-user.json \
+  --config integrations/qwen_audio_agent/config.gaia2.unified.json \
+  --saasr-config /path/to/saasr.json \
   --active-metrics-config examples/active-metrics.persistent-task.yaml \
   --task-ids 0052_snsq4rd73gytoo0wr75bgd2nyzra07z1 \
   --max-seconds 180 --save-to gaia2-dynamic-async-01

@@ -90,6 +90,7 @@ no_release. If no candidate matches, return no_release.
             indent=2,
         )
         response = generate(
+            api_role="HIDDEN_INTENT",
             model=self.model,
             messages=[
                 SystemMessage(role="system", content=system_prompt),

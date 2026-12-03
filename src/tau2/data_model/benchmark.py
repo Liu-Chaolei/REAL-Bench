@@ -29,6 +29,7 @@ from tau2.data_model.run_config import (
     TextRunSettings,
     VoiceRunSettings,
 )
+from tau2.data_model.voice import SpeechComplexity
 
 if TYPE_CHECKING:
     from tau2.data_model.simulation import RunConfig, TextRunConfig, VoiceRunConfig
@@ -365,6 +366,13 @@ class _CompleteConditions(BenchmarkModel):
 class VoiceBenchmarkConditions(VoiceRunSettings, _CompleteConditions):
     """Complete effective voice settings, using the ordinary runner's field definitions."""
 
+    # Historical voice conditions remain part of saved benchmark records.
+    speech_complexity: SpeechComplexity | None = None
+    channel_effects_mode: Literal["light", "regular", "heavy"] = "regular"
+    speech_effects_mode: Literal["light", "regular", "heavy"] = "regular"
+    pass3_condition: Literal["regular", "channel_heavy", "speech_heavy"] | None = None
+    voice_sampling_seed: int | None = None
+
     voice_instruction_prompt_version: str = Field(
         description="Observed shared voice prompt revision included in the fingerprint."
     )
@@ -516,6 +524,13 @@ def encode_conditions(config: "RunConfig") -> BenchmarkConditions:
         common["domain_tools_version"] = DOMAIN_TOOLS_VERSION
         return TextBenchmarkConditions.model_validate(common)
     common = config.model_dump(mode="json", include=set(VoiceRunSettings.model_fields))
+    common.update(
+        speech_complexity=None,
+        channel_effects_mode="regular",
+        speech_effects_mode="regular",
+        pass3_condition=None,
+        voice_sampling_seed=None,
+    )
     common["voice_instruction_prompt_version"] = VOICE_INSTRUCTION_PROMPT_VERSION
     common["domain_tools_version"] = DOMAIN_TOOLS_VERSION
     common["audio_native_config"] = shared_audio_config(

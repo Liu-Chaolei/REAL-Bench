@@ -8,6 +8,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
   --config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
+  --saasr-config /path/to/runtime.local.json \
   --num-tasks 1
 ```
 
@@ -25,7 +26,8 @@ container and bridge material is under `integrations/qwen_audio_agent/`.
 
 ## Audio pipeline
 
-`audio_native/` contains real-time provider adapters. `synthesis/` renders
+`audio_native/` contains shared realtime audio utilities. Provider adapters
+live under `tau2/adapters/`. `synthesis/` renders
 caller speech and applies effects. `transcription/` provides ASR. `utils/`
 contains format conversion, WAV I/O, and shared helpers.
 
@@ -37,7 +39,6 @@ the fixed effects order documented in the audio-effects module.
 
 - `--audio-native` enables full-duplex mode.
 - `--audio-native-provider` selects the provider.
-- `--speech-complexity` selects caller audio effects.
 - `--tick-duration` controls the simulation tick.
 - `--max-steps-seconds` controls the simulated conversation limit.
 - `--verbose-logs` saves audio, tick data, and provider diagnostics.

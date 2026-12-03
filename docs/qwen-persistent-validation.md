@@ -28,12 +28,7 @@ the provider. To use another base, pass an immutable `--build-arg BASE_IMAGE=...
 
 Probe the actual control connection without submitting a benchmark task:
 
-```bash
-LD_LIBRARY_PATH="$PWD/.venv/lib/tau-native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-UV_FROZEN=1 .venv/bin/python scripts/probe_qwen_persistent.py \
-  --config integrations/qwen_audio_agent/config.gaia2.persistent.example.json \
-  --output data/simulations/qwen-persistent-probe/backend-probe.json
-```
+The historical run used a retired profile. See [the current async runner](gaia2-async.md).
 
 A successful probe proves observer readiness only. It does not prove a model
 created a task, answered a status question, or passed the benchmark.
@@ -49,12 +44,7 @@ integrations/qwen_audio_agent/run_hpc.sh gaia2 verify --reference --seal --worke
 
 Then use the ordinary runner and user speech pipeline:
 
-```bash
-integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
-  --config integrations/qwen_audio_agent/config.gaia2.persistent.example.json \
-  --task-ids 0052_snsq4rd73gytoo0wr75bgd2nyzra07z1__async_0001_v1 \
-  --max-seconds 600 --save-to qwen-persistent-first
-```
+The historical run used a retired profile. See [the current async runner](gaia2-async.md).
 
 Add `--dry-run` to inspect the plan. Credentials remain environment references.
 The embedded async configuration is evaluator-private and is not sent to the bridge. The default
@@ -146,14 +136,7 @@ unasked questions do not become fabricated failure-query evidence.
 
 To repeat a bounded acceptance batch after the first scenario has passed:
 
-```bash
-LD_LIBRARY_PATH="$PWD/.venv/lib/tau-native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-LITELLM_LOCAL_MODEL_COST_MAP=True UV_FROZEN=1 .venv/bin/python \
-  scripts/run_qwen_persistent_acceptance.py \
-  --config integrations/qwen_audio_agent/config.gaia2.persistent.example.json \
-  --cases qpt_0002 qpt_0003 qpt_0004 qpt_0005 qpt_0006 qpt_0007 qpt_0008 qpt_0009 qpt_0010 \
-  --workers 3 --max-seconds 600 --run-prefix my-native-acceptance
-```
+The historical run used a retired profile. See [the current async runner](gaia2-async.md).
 
 Every attempt retains its own directory and acceptance report. Use a new prefix
 for a new attempt. Association requests explicitly allow one status-list lookup

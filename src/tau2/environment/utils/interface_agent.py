@@ -64,6 +64,7 @@ class InterfaceAgent:
         message_history.append(user_message)
         messages = [system_message] + message_history
         assistant_message = generate(
+            api_role="ENV_INTERFACE",
             model=self.llm,
             tools=self.environment.get_tools(),
             messages=messages,
@@ -77,6 +78,7 @@ class InterfaceAgent:
                 message_history.append(tool_message)
             messages = [system_message] + message_history
             assistant_message = generate(
+                api_role="ENV_INTERFACE",
                 model=self.llm,
                 tools=self.environment.get_tools(),
                 messages=messages,

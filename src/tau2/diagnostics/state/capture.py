@@ -9,7 +9,7 @@ from tau2.utils.transcript.audio_text import (
     merge_audio_script_gold,
 )
 
-CAPTURE_VERSION = "tau-state-dialogue-capture/2"
+CAPTURE_VERSION = "tau-state-dialogue-capture/3"
 _CONTROL = ("###STOP###", "###TRANSFER###", "###OUT-OF-SCOPE###")
 
 
@@ -28,6 +28,7 @@ class DialogueCapture:
     def __init__(self, emit):
         self.emit = emit
         self.pending = {}
+        self.request_parts = {}
         self.live_fragments = set()
         self.live_count = 0
 
@@ -42,11 +43,15 @@ class DialogueCapture:
             self.observe_live(LiveTranscriptTick.model_validate(live), ended)
             return
         action = chunk.turn_taking_action
-        if action is not None and action.action == "stop_talking":
+        if (action is not None and action.action == "stop_talking") or any(
+            marker in (chunk.content or "") for marker in _CONTROL
+        ):
             self.finish_speaker(speaker, incomplete=True)
-            return
-        if any(marker in (chunk.content or "") for marker in _CONTROL):
-            self.finish_speaker(speaker, incomplete=True)
+            if speaker == "user":
+                self.request_parts = {
+                    request_id: (playback, None)
+                    for request_id, (playback, _) in self.request_parts.items()
+                }
             return
         if chunk.is_tool_call():
             return
@@ -100,6 +105,14 @@ class DialogueCapture:
         if not text.strip():
             return
         user = speaker == "user"
+        metadata = {
+            "capture_version": CAPTURE_VERSION,
+            "incomplete": bool(incomplete),
+            "interval": [pending.start, pending.end],
+            "utterance_ids": sorted(pending.identifiers),
+        }
+        if user:
+            self._record_request_part(pending.chunks, text, incomplete, metadata)
         self.emit(
             "user_turn" if user else "agent_turn",
             "user" if user else "frontend",
@@ -107,13 +120,34 @@ class DialogueCapture:
             ["frontend"],
             event_id=f"dialogue:{speaker}:{pending.first_tick}",
             timestamp=pending.end,
-            metadata={
-                "capture_version": CAPTURE_VERSION,
-                "incomplete": bool(incomplete),
-                "interval": [pending.start, pending.end],
-                "utterance_ids": sorted(pending.identifiers),
-            },
+            metadata=metadata,
         )
+
+    def _record_request_part(self, chunks, text, incomplete, metadata):
+        raw = [chunk.raw_data or {} for chunk in chunks]
+        first = next((part for part in raw if part.get("scenario_input_id")), {})
+        request_id = first.get("scenario_input_id")
+        if request_id is None:
+            return
+        # Segments of one SAASR playback share an utterance ID. A retry
+        # starts a new playback with its own ID.
+        playback = first.get("saasr_utterance_id")
+        previous, parts = self.request_parts.get(request_id, (None, []))
+        if playback != previous:
+            parts = []
+        if incomplete:
+            self.request_parts[request_id] = (playback, None)
+            return
+        if parts is not None:
+            parts.append(text)
+        final = any(part.get("saasr_main_final") for part in raw) if playback else True
+        if final:
+            self.request_parts.pop(request_id, None)
+            if parts:
+                metadata["scenario_input_id"] = request_id
+                metadata["scenario_request_text"] = " ".join(parts)
+        else:
+            self.request_parts[request_id] = (playback, parts)
 
     def observe_live(self, live, released):
         """Publish confirmed Agent fragments once, including silence-time releases."""

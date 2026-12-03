@@ -1,4 +1,3 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Tuple
 
@@ -7,6 +6,7 @@ from pydantic import BaseModel
 
 from tau2.knowledge.postprocessors.base import BasePostprocessor
 from tau2.knowledge.registry import register_postprocessor
+from tau2.utils.env_config import configured_default
 
 DEFAULT_MAX_CONCURRENCY = 20
 
@@ -34,7 +34,7 @@ class RelevanceScore(BaseModel):
 class PointwiseLLMReranker(BasePostprocessor):
     def __init__(
         self,
-        model: str = "gpt-5.2",
+        model: str = configured_default("REALBENCH_JUDGE_MODEL", "gpt-5.2"),
         min_score: int = 7,
         query_key: str = "query",
         prompt: str = None,
@@ -56,7 +56,16 @@ class PointwiseLLMReranker(BasePostprocessor):
         self.prompt_template = (
             prompt if prompt is not None else DEFAULT_POINTWISE_PROMPT
         )
-        self.client = OpenAI(api_key=api_key or os.getenv("OPENAI_API_KEY"))
+        if api_key is None:
+            from tau2.utils.api_config import get_api_configuration
+
+            profile = get_api_configuration().text("JUDGE")
+            self.model = profile.model
+            self.client = OpenAI(
+                api_key=profile.api_key.get_secret_value(), base_url=profile.base_url
+            )
+        else:
+            self.client = OpenAI(api_key=api_key)
         self.reasoning_effort = reasoning_effort
         self.max_concurrency = max_concurrency
 

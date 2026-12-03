@@ -68,9 +68,13 @@ class EvidenceRecorder:
         with self.lock:
             self.state_event_sink = sink
 
-    def message_event(self, kind, role, content, visible_to, event_id=None):
+    def message_event(
+        self, kind, role, content, visible_to, event_id=None, *, metadata=None
+    ):
         """Publish a delivered user/Agent message to the state sidecar."""
-        self.state_event(kind, role, content, visible_to, event_id=event_id)
+        self.state_event(
+            kind, role, content, visible_to, event_id=event_id, metadata=metadata
+        )
 
     def finish_dialogue(self, final_live=None):
         """Seal the transported dialogue prefix before draining the state worker."""

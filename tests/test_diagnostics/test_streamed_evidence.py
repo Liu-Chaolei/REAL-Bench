@@ -83,6 +83,33 @@ def test_state_gets_full_caller_utterance_and_never_just_final_letters(recorder)
     assert event["metadata"]["interval"] == pytest.approx([100, 100.6])
 
 
+def test_state_assembles_only_the_completed_stage_playback(recorder):
+    def part(text, playback, *, last=False, interrupted=False):
+        feed(
+            recorder,
+            speech(
+                text,
+                ident=playback,
+                final=True,
+                raw_data={
+                    "scenario_input_id": "series_s1_user",
+                    "saasr_utterance_id": playback,
+                    "saasr_main_final": last,
+                    "was_truncated": interrupted,
+                },
+            ),
+        )
+
+    part("Old prefix.", "first")
+    part("Interrupted retry.", "first", interrupted=True)
+    part("Find the contact.", "second")
+    assert all("scenario_input_id" not in e["metadata"] for e in recorder.state_events)
+    part("Give me their city.", "second", last=True)
+    assert recorder.state_events[-1]["metadata"]["scenario_request_text"] == (
+        "Find the contact. Give me their city."
+    )
+
+
 def test_empty_final_chunk_closes_only_the_matching_utterance(recorder):
     feed(recorder, speech("Keep "))
     feed(recorder, UserMessage(role="user", contains_speech=False))
@@ -321,7 +348,7 @@ def test_mixed_events_are_sealed_once_with_full_dialogue(recorder, monkeypatch):
             }
         )
         interpreter = SimpleNamespace(interpret=lambda event, visible: Interpretation())
-        return project_state(None, source, interpreter)[2]
+        return project_state(None, source, interpreter)[1]
 
     online = project_tools(original)
     offline = project_tools(final.state_events)
@@ -441,7 +468,6 @@ def test_sidecar_scores_require_current_capture_and_projector_versions(
     if capture_version is not None:
         status["capture_version"] = capture_version
     (sidecar / "status.json").write_text(json.dumps(status))
-    (sidecar / "state_trace.json").write_text("{}")
     (sidecar / "state_interaction.json").write_text(
         json.dumps(
             {
@@ -489,6 +515,6 @@ def test_bad_capture_does_not_abort_media_or_claim_sidecar_complete(recorder, tm
         tmp_path / "sidecar",
     )
     worker.start()
-    worker.close_and_drain(1)
+    worker.close_and_drain()
     status = json.loads((tmp_path / "sidecar/status.json").read_text())
     assert status["status"] == "partial"

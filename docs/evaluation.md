@@ -11,7 +11,7 @@ The active diagnostics are configured in `examples/real-metrics.unified.yaml`:
 - `intent` measures requirement coverage and alignment.
 - `execution` measures tool selection, parameters, ordering, and effects.
 - `voice` measures timing, responsiveness, interruptions, and selectivity.
-- `interaction` and `state_interaction` measure turn behavior and progress.
+- `state_interaction` measures progress and grounding.
 - `conciseness` measures required feedback and length efficiency.
 
 Missing evidence is recorded as unavailable. It is not silently converted to a

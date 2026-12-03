@@ -6,6 +6,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 from typing_extensions import Annotated
 
+from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
 from tau2.config import (
     DEFAULT_AUDIO_NATIVE_MODELS,
@@ -13,7 +14,6 @@ from tau2.config import (
     DEFAULT_BACKCHANNEL_MAX_THRESHOLD_SECONDS,
     DEFAULT_BACKCHANNEL_MIN_THRESHOLD_SECONDS,
     DEFAULT_BACKCHANNEL_POISSON_RATE,
-    DEFAULT_CHANNEL_EFFECTS_MODE,
     DEFAULT_INTEGRATION_DURATION_SECONDS,
     DEFAULT_INTERRUPTION_CHECK_INTERVAL_SECONDS,
     DEFAULT_LLM_AGENT,
@@ -33,7 +33,6 @@ from tau2.config import (
     DEFAULT_SEED,
     DEFAULT_SEND_AUDIO_INSTANT,
     DEFAULT_SILENCE_ANNOTATION_THRESHOLD_SECONDS,
-    DEFAULT_SPEECH_EFFECTS_MODE,
     DEFAULT_TELEPHONY_RATE,
     DEFAULT_TICK_DURATION_SECONDS,
     DEFAULT_USE_LLM_BACKCHANNEL,
@@ -44,11 +43,11 @@ from tau2.config import (
 )
 from tau2.data_model.cascaded import CascadedConfig, CascadedConfigRequest
 from tau2.data_model.live_config import LiveConfig
+from tau2.data_model.played_audio_asr import PlaybackASRConfig
 from tau2.data_model.saasr import SaasrConfig
 from tau2.data_model.semantic_communication import CommunicateScoring
 from tau2.data_model.user_simulation import UserSimulationConfig
-from tau2.data_model.voice import SpeechComplexity, VoiceSettings
-from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
+from tau2.data_model.voice import VoiceSettings
 
 
 class AudioNativeConfig(BaseModel):
@@ -60,16 +59,10 @@ class AudioNativeConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    user_audio_renderer: Literal["standard", "saasr"] = "standard"
+    user_audio_renderer: Literal["saasr"] = "saasr"
     saasr_config: SaasrConfig | None = None
     saasr_identity: dict | None = None
-
-    @model_validator(mode="after")
-    def validate_user_renderer(self):
-        """Continuous caller scenes need background ticks during synthesis."""
-        if (self.user_audio_renderer == "saasr") != (self.saasr_config is not None):
-            raise ValueError("SAASR renderer requires saasr_config and vice versa")
-        return self
+    played_audio_asr: PlaybackASRConfig = Field(default_factory=PlaybackASRConfig)
 
     @model_validator(mode="before")
     @classmethod
@@ -143,27 +136,6 @@ class AudioNativeConfig(BaseModel):
         default=None,
         description="Evaluator-owned caller, followup and watchdog controls.",
     )
-    user_simulation_origin: Optional[str] = Field(default=None)
-
-    @model_validator(mode="after")
-    def resolve_user_simulation(self):
-        """Move historical Qwen caller settings to their evaluator-owned field once."""
-        from tau2.data_model.user_simulation import merge_user_settings
-
-        system = self.qwen_agent_config
-        if system is not None and system.evaluation is not None:
-            self.user_simulation_origin = self.user_simulation_origin or (
-                "legacy_qwen"
-                if self.user_simulation is None
-                else "explicit_and_legacy_qwen"
-            )
-            self.user_simulation = merge_user_settings(
-                self.user_simulation, system.evaluation
-            )
-            self.qwen_agent_config = system.model_copy(update={"evaluation": None})
-        elif self.user_simulation is not None and self.user_simulation_origin is None:
-            self.user_simulation_origin = "explicit"
-        return self
 
     qwen_agent_config: Optional[QwenAgentConfig] = Field(
         default=None, description="Complete Qwen Audio Agent system settings"
@@ -183,18 +155,15 @@ class AudioNativeConfig(BaseModel):
     realtime_generation: Optional[bool] = Field(
         default=None,
         description="Whether user LLM and TTS generation run without blocking audio ticks. "
-        "Defaults to enabled for qwen_agent and avartha_pipecat and disabled for "
-        "other providers.",
+        "Defaults to enabled for the SAASR caller renderer.",
     )
 
     @property
     def realtime_generation_enabled(self) -> bool:
-        """Resolve the provider-aware default for real-time user generation."""
+        """Resolve real-time generation from the selected caller renderer."""
         if self.realtime_generation is not None:
             return self.realtime_generation
-        if self.user_audio_renderer == "saasr":
-            return True
-        return self.provider in ("avartha_pipecat", "qwen_agent")
+        return self.user_audio_renderer == "saasr"
 
     @model_validator(mode="after")
     def validate_qwen_agent_config(self):
@@ -237,9 +206,10 @@ class AudioNativeConfig(BaseModel):
     def serialize_avartha_config(self, handler):
         """Other providers keep their existing serialized contract."""
         value = handler(self)
+        if "played_audio_asr" not in self.model_fields_set:
+            value.pop("played_audio_asr", None)
         if self.user_simulation is None:
             value.pop("user_simulation", None)
-            value.pop("user_simulation_origin", None)
         if self.avartha_config is None:
             value.pop("avartha_config", None)
         if self.qwen_agent_config is None:
@@ -413,6 +383,7 @@ class AudioNativeConfig(BaseModel):
 class RecordedAudioNativeConfig(AudioNativeConfig):
     """Passive saved settings, including providers no longer available to run."""
 
+    user_audio_renderer: Literal["standard", "saasr"] = "standard"
     provider: str
     live_config: LiveConfig | None = None
 
@@ -527,7 +498,7 @@ class RunSettings(BaseModel):
     )
     gaia2_allow_stale_runtime: bool = Field(
         default=False,
-        description="Development-only Gaia2 mode that skips runtime seal comparison.",
+        description="Legacy compatibility field for older Gaia2 runs.",
     )
 
     @model_serializer(mode="wrap")
@@ -591,18 +562,8 @@ class RunSettings(BaseModel):
     review_model: Annotated[
         str,
         Field(
-            description="LLM model for conversation review and hallucination checks.",
+            description="LLM model for conversation review.",
             default=DEFAULT_LLM_EVAL_USER_SIMULATOR,
-        ),
-    ]
-
-    hallucination_retries: Annotated[
-        int,
-        Field(
-            description="Maximum number of retries when a user simulator hallucination is detected. "
-            "Set to 0 to disable. "
-            "Each retry re-runs the simulation with a different seed and feedback.",
-            default=3,
         ),
     ]
 
@@ -683,34 +644,6 @@ class VoiceRunSettings(RunSettings):
             description="Configuration for audio-native mode (provider, model, timing, thresholds, etc.).",
         ),
     ]
-
-    speech_complexity: Annotated[
-        SpeechComplexity,
-        Field(
-            description="Speech environment complexity level: 'control' (clean speech, no effects), 'regular' (realistic with background noise and effects), plus ablation variants",
-            default="regular",
-        ),
-    ]
-
-    channel_effects_mode: Annotated[
-        Literal["light", "regular", "heavy"],
-        Field(
-            default=DEFAULT_CHANNEL_EFFECTS_MODE,
-            description="Caller channel condition overlay.",
-        ),
-    ]
-    speech_effects_mode: Annotated[
-        Literal["light", "regular", "heavy"],
-        Field(
-            default=DEFAULT_SPEECH_EFFECTS_MODE,
-            description="Caller speech condition overlay.",
-        ),
-    ]
-    pass3_condition: Literal["regular", "channel_heavy", "speech_heavy"] | None = None
-    voice_sampling_seed: int | None = Field(
-        default=None,
-        description="Optional seed for caller voice sampling, independent of the run seed.",
-    )
 
     agent_voice_settings: Annotated[
         Optional[VoiceSettings],

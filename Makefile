@@ -30,7 +30,7 @@ test-voice:
 ## Run Gaia2 and shared scenario tests (requires: gaia2, voice, dev extras)
 .PHONY: test-gaia2
 test-gaia2:
-	uv run pytest tests/test_domains/test_gaia2 tests/test_task_authoring tests/test_persistent_tasks tests/test_scenario_runtime.py tests/test_scenario_replay.py tests/test_scenario_metrics.py tests/test_evaluator/test_scenario_assertions.py tests/test_streaming/test_scenario_voice.py tests/test_metrics/test_active_persistent_task.py tests/test_metrics/test_interaction_variants.py
+	uv run pytest tests/test_domains/test_gaia2 tests/test_persistent_tasks tests/test_scenario_runtime.py tests/test_scenario_replay.py tests/test_scenario_metrics.py tests/test_evaluator/test_scenario_assertions.py tests/test_streaming/test_scenario_voice.py tests/test_metrics/test_active_persistent_task.py tests/test_metrics/test_interaction_variants.py
 
 ## Run all tests (requires: uv sync --all-extras)
 .PHONY: test-all
@@ -60,16 +60,6 @@ lint-fix:
 ## Run both linting and formatting
 .PHONY: check-all
 check-all: lint format
-
-## Generate leaderboard submission JSON schema from Pydantic models
-.PHONY: generate-schema
-generate-schema:
-	uv run python -m tau2.scripts.leaderboard.generate_schema
-
-## Check that leaderboard submission JSON schema is up-to-date
-.PHONY: check-schema
-check-schema:
-	uv run python -m tau2.scripts.leaderboard.generate_schema --check
 
 ## Install pre-commit hooks
 .PHONY: setup-hooks

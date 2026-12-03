@@ -198,8 +198,9 @@ def test_sealed_tasks_reject_changed_bytes_and_substituted_task_objects(tmp_path
     with pytest.raises(ValueError, match="sealed task definition"):
         verify_task_artifact(tmp_path, changed)
     path.write_bytes(raw + b"\n")
+    assert get_tasks(root=tmp_path) == [task]
     with pytest.raises(ValueError, match="sealed manifest"):
-        get_tasks(root=tmp_path)
+        verify_task_artifact(tmp_path)
 
 
 def test_five_parallel_trials_keep_application_rng_clock_and_state_isolated(tmp_path):

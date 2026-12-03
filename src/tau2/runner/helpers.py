@@ -5,8 +5,6 @@ Helper functions for task loading, run configuration, and metadata.
 from typing import Optional
 
 from tau2.config import (
-    DEFAULT_LLM_NL_ASSERTIONS,
-    DEFAULT_LLM_NL_ASSERTIONS_ARGS,
     DOMAIN_TOOLS_VERSION,
     VOICE_INSTRUCTION_PROMPT_VERSION,
     VOICE_USER_SIMULATOR_VERSION,
@@ -146,7 +144,7 @@ def get_info(
         config: The run configuration (TextRunConfig or VoiceRunConfig).
         tasks: Actual selected tasks (or the single leased task in a worker).
         **overrides: Override specific fields (e.g., user_persona_config,
-            user_voice_settings, speech_complexity, policy_override).
+            user_voice_settings, policy_override).
 
     Returns:
         Info object with run metadata.
@@ -156,10 +154,6 @@ def get_info(
     user_persona_config = overrides.get("user_persona_config")
     user_voice_settings = overrides.get("user_voice_settings")
     policy_override = overrides.get("policy_override")
-    speech_complexity = overrides.get(
-        "speech_complexity",
-        config.speech_complexity if is_voice else None,
-    )
 
     # Pack prompts are persona-specific and recorded in language_tasks below.
     global_user_sim_guidelines = None
@@ -190,11 +184,11 @@ def get_info(
     )
     from tau2.domains.gaia2.language_runtime import (
         language_environment_kwargs,
-        pin_language_artifacts,
+        load_run_language,
         resolve_task,
     )
 
-    loaded = pin_language_artifacts(config, update=False)
+    loaded = load_run_language(config)
     selected = tasks if tasks is not None else select_run_tasks(config, loaded)
     language_tasks = {
         task.id: resolve_task(loaded, task, config.seed or 0) for task in selected
@@ -203,8 +197,6 @@ def get_info(
     # Resolve the run-level policy for its channel settings. Individual
     # simulations also record their task-specific policy (e.g. callback orders).
     info_env_kwargs: dict = language_environment_kwargs(loaded)
-    if config.domain == "gaia2" and getattr(config, "gaia2_allow_stale_runtime", False):
-        info_env_kwargs["allow_stale_runtime"] = True
     environment_info = get_environment_info(
         config.domain, include_tool_info=False, env_kwargs=info_env_kwargs
     )
@@ -233,19 +225,10 @@ def get_info(
         ),
         num_trials=config.num_trials,
         max_steps=config.effective_max_steps,
-        nl_assertions_judge={
-            "model": DEFAULT_LLM_NL_ASSERTIONS,
-            "model_args": dict(DEFAULT_LLM_NL_ASSERTIONS_ARGS),
-        },
         max_errors=config.max_errors,
         user_info=user_info,
         agent_info=agent_info,
         environment_info=environment_info,
         seed=config.seed,
-        speech_complexity=speech_complexity,
-        channel_effects_mode=(config.channel_effects_mode if is_voice else None),
-        speech_effects_mode=(config.speech_effects_mode if is_voice else None),
-        pass3_condition=(config.pass3_condition if is_voice else None),
-        voice_sampling_seed=(config.voice_sampling_seed if is_voice else None),
         audio_native_config=getattr(config, "audio_native_config", None),
     )

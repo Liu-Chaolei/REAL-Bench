@@ -212,12 +212,13 @@ QWEN_AUDIO_REALTIME_API_KEY=${UNUSED_INACTIVE_KEY}
 UNRELATED_JUDGE_KEY=judge-private
 """
     path.write_text(original)
+    (tmp_path / "qw.env").touch()
     config = QwenAgentConfig(
-        config_env_file=str(path),
+        api_config_dir=str(tmp_path),
         speech_to_speech=SpeechToSpeechConfig(asr_model="qwen-audio-3.1-asr-flash"),
     )
-    resolved = config.resolved_environment({"DASHSCOPE_API_KEY3": "ambient-private"})
-    assert resolved["TAU_S2S_ASR_API_KEY"] == "ambient-private"
+    resolved = config.resolved_environment()
+    assert resolved["TAU_S2S_ASR_API_KEY"] == "qwen-private"
     assert resolved["TAU_S2S_ASR_BASE_URL"] == (
         "wss://dashscope.aliyuncs.com/api-ws/v1/realtime"
     )

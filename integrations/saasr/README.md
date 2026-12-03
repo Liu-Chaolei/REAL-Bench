@@ -35,14 +35,31 @@ python3 integrations/saasr/prepare_config.py \
   --output integrations/saasr/runtime.local.json
 ```
 
-Use it with the Qwen voice runner and an existing provider configuration:
+Render the compact scenes once with the benchmark Python environment.
+
+```bash
+.venv/bin/python integrations/saasr/prepare_scenes.py \
+  --saasr-config integrations/saasr/runtime.local.json
+```
+
+The command reads the Compact selection from the Gaia2 release manifest and
+skips scenes it has already prepared. Use `--task-ids` to select particular tasks
+or `--benchmark` to select an installed benchmark.
+
+Prepared audio lives in `data/saasr/prepared/<domain>/<task-id>/` by default.
+Each render includes the background WAV, the playback arrays, and the scene
+metadata. The renderer uses a fixed per-task seed derived from the first trial
+of the default benchmark seed, so changing a trial's seed still reuses its
+prepared background. Match the runtime configuration's worker and scene inputs
+to the ones used for preparation.
+
+Pass the same configuration to the Qwen voice runner.
 
 ```bash
 UV_FROZEN=1 uv run tau2 run --audio-native --benchmark compact \
   --audio-native-provider qwen_agent \
   --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
-  --user-audio-renderer saasr \
   --saasr-config integrations/saasr/runtime.local.json \
   --num-tasks 1 --max-concurrency 1
 ```
@@ -54,10 +71,9 @@ using another task set requires its own explicit scene mappings. The original
 When using `run_hpc.sh smoke`, select explicit `--task-ids` from compact and pass
 the same `--saasr-config`; the smoke helper does not accept `--benchmark`.
 
-The worker uses Qwen3-TTS for scene voices. The benchmark may use its configured
-foreground TTS callback for live caller speech; the SAASR scene worker is still
-needed for background preparation and acoustic mixing. Scene main-dialogue text
-is retained as source data and is never replayed as the live caller request.
+The worker uses Qwen3-TTS for scene voices. With `prepared_scene_dir` set,
+evaluation reads the saved background and noise arrays. Live caller speech
+uses the configured foreground TTS callback or the SAASR worker.
 
 The published audio is approximately 239 MB. It contains source references and
 noise, not generated benchmark runs or TTS model weights. Third-party source and

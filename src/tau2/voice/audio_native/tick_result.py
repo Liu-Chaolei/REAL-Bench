@@ -1,7 +1,6 @@
 """Provider-agnostic tick result classes for discrete-time audio native interaction.
 
 This module provides the core data structures for tick-based full-duplex simulation:
-- UtteranceTranscript: Tracks audio/text for proportional distribution
 - TickResult: Contains all events and audio for a single tick
 
 These classes are provider-agnostic and used by DiscreteTimeAudioNativeAgent
@@ -17,49 +16,6 @@ from tau2.data_model.audio import AudioFormat
 from tau2.data_model.message import ToolCall
 from tau2.data_model.transcript import LiveTranscriptTick
 from tau2.data_model.usage import UsageRecord
-from tau2.voice.utils.transcript_utils import get_proportional_text
-
-
-class UtteranceTranscript(BaseModel):
-    """Tracks transcript for one utterance, distributing text proportionally.
-
-    As audio streams in, we track total audio bytes and transcript text.
-    When playing back, we distribute transcript proportionally across audio.
-
-    This allows showing text at roughly the same rate as speech, even when
-    audio and text arrive at different rates from the API.
-    """
-
-    model_config = ConfigDict(frozen=False)
-
-    item_id: str
-    audio_bytes_received: int = 0
-    transcript_received: str = ""
-    audio_bytes_played: int = 0
-    transcript_chars_shown: int = 0
-
-    def add_audio(self, num_bytes: int) -> None:
-        """Track audio bytes received for this utterance."""
-        self.audio_bytes_received += num_bytes
-
-    def add_transcript(self, text: str) -> None:
-        """Track transcript text received for this utterance."""
-        self.transcript_received += text
-
-    def get_transcript_for_audio(self, audio_bytes_to_play: int) -> str:
-        """Get proportional transcript text for this audio chunk."""
-        self.audio_bytes_played += audio_bytes_to_play
-
-        if self.audio_bytes_received == 0 or not self.transcript_received:
-            return ""
-
-        text, self.transcript_chars_shown = get_proportional_text(
-            transcript=self.transcript_received,
-            total_duration=self.audio_bytes_received,
-            audio_played=self.audio_bytes_played,
-            start_char=self.transcript_chars_shown,
-        )
-        return text
 
 
 class PlaybackCancellation(BaseModel):
@@ -173,12 +129,6 @@ class TickResult(BaseModel):
         # Exclude from serialization due to large size
     )
 
-    # --- Transcript ---
-    proportional_transcript: str = Field(
-        default="",
-        description="Transcript text proportional to audio played this tick",
-    )
-
     # --- Interruption tracking ---
     was_truncated: bool = Field(
         default=False, description="True if agent was interrupted this tick"
@@ -187,16 +137,6 @@ class TickResult(BaseModel):
         default=0, description="Bytes of agent audio discarded due to interruption"
     )
     playback_cancellations: List[PlaybackCancellation] | None = None
-    audio_truncation_applied: bool = Field(
-        default=False,
-        description="Adapter already removed cancelled responses; preserve other audio.",
-    )
-    skip_item_id: Optional[str] = Field(
-        default=None,
-        exclude=True,
-        description="Item ID to skip audio from after truncation",
-    )
-
     # --- Tick-based interruption info (for accurate timing) ---
     interruption_audio_start_ms: Optional[int] = Field(
         default=None,
@@ -355,41 +295,6 @@ class TickResult(BaseModel):
         padding = self.silence_byte * (self.bytes_per_tick - len(raw_audio))
         return raw_audio + padding
 
-    def truncate_agent_audio(
-        self,
-        item_id: Optional[str],
-        audio_start_ms: int,
-        cumulative_user_audio_at_tick_start_ms: int,
-        bytes_per_tick: int,
-    ) -> int:
-        """Mark truncation point using tick-based timing.
-
-        Args:
-            item_id: The item ID to skip future audio from.
-            audio_start_ms: Cumulative position in user audio buffer where
-                speech was detected.
-            cumulative_user_audio_at_tick_start_ms: Cumulative user audio sent
-                before this tick started.
-            bytes_per_tick: Bytes per tick for calculating played audio.
-
-        Returns:
-            Bytes that were received but won't be 'played'.
-        """
-        self.was_truncated = True
-        self.skip_item_id = item_id
-        self.interruption_audio_start_ms = audio_start_ms
-        self.cumulative_user_audio_at_tick_start_ms = (
-            cumulative_user_audio_at_tick_start_ms
-        )
-        self.bytes_per_tick = bytes_per_tick
-
-        # Calculate how much was received vs how much would have been played
-        received = self.agent_audio_bytes
-        played_bytes = len(self.get_played_agent_audio())
-        discarded = max(0, received - played_bytes)
-        self.truncated_audio_bytes = discarded
-        return discarded
-
     def summary(self) -> str:
         """Generate a summary of this tick (timing shown separately after pause)."""
         event_counts: dict[str, int] = {}
@@ -422,16 +327,6 @@ class TickResult(BaseModel):
             parts.append(
                 f"  ⚡ INTERRUPTED: {self.truncated_audio_bytes} bytes ({truncated_ms:.0f}ms) discarded"
             )
-        # Show proportional transcript text for this tick's audio
-        if self.proportional_transcript:
-            transcript = self.proportional_transcript
-            # Truncate long transcripts for display
-            if len(transcript) > 100:
-                display_text = transcript[:100] + "..."
-            else:
-                display_text = transcript
-            # Show as a nicely formatted quote
-            parts.append(f'  📝 Transcript: "{display_text}"')
         # Show tool calls if any
         if self.tool_calls:
             parts.append(f"  🔧 Tool calls: {len(self.tool_calls)}")
@@ -443,99 +338,3 @@ class TickResult(BaseModel):
 # ---------------------------------------------------------------------------
 # Shared helper functions used by multiple discrete-time adapters
 # ---------------------------------------------------------------------------
-
-
-def buffer_excess_audio(
-    result: TickResult,
-    bytes_per_tick: int,
-) -> List[Tuple[bytes, Optional[str]]]:
-    """Cap *result.agent_audio_chunks* to *bytes_per_tick* bytes.
-
-    Splits the chunk list into a "keep" portion (written back to
-    ``result.agent_audio_chunks``) and an "excess" portion that is returned
-    for the caller to buffer until the next tick.
-
-    When ``result.was_truncated`` is True the excess is discarded instead
-    (byte count added to ``result.truncated_audio_bytes``), unless the adapter
-    already applied response-scoped cancellation (``audio_truncation_applied``).
-    In that case remaining audio belongs to unaffected responses and is buffered.
-    """
-    if result.was_truncated and not result.audio_truncation_applied:
-        total_bytes = 0
-        keep_chunks: List[Tuple[bytes, Optional[str]]] = []
-        discarded_bytes = 0
-
-        for chunk_data, item_id in result.agent_audio_chunks:
-            if total_bytes + len(chunk_data) <= bytes_per_tick:
-                keep_chunks.append((chunk_data, item_id))
-                total_bytes += len(chunk_data)
-            else:
-                space_left = bytes_per_tick - total_bytes
-                if space_left > 0:
-                    keep_chunks.append((chunk_data[:space_left], item_id))
-                    discarded_bytes += len(chunk_data) - space_left
-                else:
-                    discarded_bytes += len(chunk_data)
-                total_bytes = bytes_per_tick
-
-        result.agent_audio_chunks = keep_chunks
-        result.truncated_audio_bytes += discarded_bytes
-        return []
-
-    # Normal (non-truncated) case: buffer excess for next tick.
-    total_bytes = 0
-    keep_chunks: List[Tuple[bytes, Optional[str]]] = []
-    buffer_chunks: List[Tuple[bytes, Optional[str]]] = []
-
-    for index, (chunk_data, item_id) in enumerate(result.agent_audio_chunks):
-        if total_bytes + len(chunk_data) <= bytes_per_tick:
-            keep_chunks.append((chunk_data, item_id))
-            total_bytes += len(chunk_data)
-        else:
-            space_left = bytes_per_tick - total_bytes
-            if space_left > 0:
-                keep_chunks.append((chunk_data[:space_left], item_id))
-                buffer_chunks.append((chunk_data[space_left:], item_id))
-            else:
-                buffer_chunks.append((chunk_data, item_id))
-            # The rest is already buffered; don't rescan a growing audio backlog.
-            buffer_chunks.extend(result.agent_audio_chunks[index + 1 :])
-            break
-
-    result.agent_audio_chunks = keep_chunks
-    return buffer_chunks
-
-
-def get_proportional_transcript(
-    agent_audio_chunks: List[Tuple[bytes, Optional[str]]],
-    utterance_transcripts: dict[str, UtteranceTranscript],
-    item_id_map: Optional[dict[str, str]] = None,
-) -> str:
-    """Compute proportional transcript for the audio chunks played this tick.
-
-    Args:
-        agent_audio_chunks: The ``(data, item_id)`` pairs kept for this tick.
-        utterance_transcripts: Mapping of item/content IDs to their
-            ``UtteranceTranscript`` trackers.
-        item_id_map: Optional mapping from the ID carried on audio chunks to
-            the ID used as key in *utterance_transcripts*.  Nova needs this
-            because it sends text and audio under different content IDs.
-    """
-    if not agent_audio_chunks:
-        return ""
-
-    audio_by_item: dict[str, int] = {}
-    for chunk_data, item_id in agent_audio_chunks:
-        if item_id:
-            audio_by_item[item_id] = audio_by_item.get(item_id, 0) + len(chunk_data)
-
-    transcript_parts: list[str] = []
-    for item_id, audio_bytes in audio_by_item.items():
-        lookup_id = item_id_map.get(item_id, item_id) if item_id_map else item_id
-        if lookup_id in utterance_transcripts:
-            ut = utterance_transcripts[lookup_id]
-            text = ut.get_transcript_for_audio(audio_bytes)
-            if text:
-                transcript_parts.append(text)
-
-    return " ".join(transcript_parts)

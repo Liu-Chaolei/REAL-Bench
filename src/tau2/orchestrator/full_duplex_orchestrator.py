@@ -18,6 +18,7 @@ from tau2.data_model.language import CallContext
 from tau2.data_model.message import (
     AssistantMessage,
     Message,
+    MultiToolMessage,
     Tick,
     ToolCall,
     ToolMessage,
@@ -47,15 +48,28 @@ StreamingAgentT = TypeVar("StreamingAgentT", bound=FullDuplexAgent)
 StreamingUserT = TypeVar("StreamingUserT", bound=FullDuplexUser)
 
 
-def _merge_final_live_transcript(ticks, final_live_transcript):
-    """Attach final observer text without mixing session and tick clocks."""
+def _merge_final_live_transcript(ticks, final_live_transcript, final_media=None):
+    """Attach playback drained during shutdown and the completed recognition."""
 
-    if final_live_transcript is None or not final_live_transcript.fragments:
+    if final_live_transcript is None and final_media is None:
         return
     for tick in reversed(ticks):
         if tick.agent_chunk is None:
             continue
         raw = dict(tick.agent_chunk.raw_data or {})
+        if final_media is not None and raw.get("media_origin") is not None:
+            for name in ("media_timeline", "speech_intervals"):
+                raw[name] = [*raw.get(name, []), *final_media[name]]
+            raw["media_cutoff"] = final_media["media_cutoff"]
+            stream_end = final_media.get("played_stream_end_ms")
+            if stream_end is not None:
+                raw["played_stream_duration_ms"] = max(
+                    raw["played_stream_duration_ms"],
+                    stream_end - raw["played_stream_start_ms"],
+                )
+        if final_live_transcript is None or not final_live_transcript.fragments:
+            tick.agent_chunk.raw_data = raw
+            break
         existing = raw.get("live_transcript")
         if existing is None:
             final_data = final_live_transcript.model_dump(mode="json")
@@ -176,6 +190,7 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         # Tick-based trajectory structure
         self.ticks: list[Tick] = []
         self._tool_executor = None
+        self._seen_tool_call_ids: set[str] = set()
         self._scenario_user_input = None
         self._scenario_user_text = ""
         self._scenario_user_utterance = None
@@ -810,6 +825,9 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                 self._tool_executor.submit(tool_calls)
                 results = []
             else:
+                from tau2.environment.execution import admit_tool_calls
+
+                admit_tool_calls(tool_calls, self._seen_tool_call_ids)
                 results = self._execute_tool_calls(tool_calls)
             tool_results = list(results)
 
@@ -1079,6 +1097,28 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         cancel_generation = getattr(self.user, "cancel_pending_generation", None)
         if cancel_generation is not None:
             cancel_generation()
+        if self._tool_executor is not None:
+            for role, pending_field, result_field in (
+                ("assistant", "pending_agent_tool_results", "agent_tool_results"),
+                ("user", "pending_user_tool_results", "user_tool_results"),
+            ):
+                ready = self._tool_executor.drain(role)
+                if ready:
+                    pending = getattr(self, pending_field)
+                    messages = (
+                        pending.tool_messages
+                        if isinstance(pending, MultiToolMessage)
+                        else [pending]
+                        if pending is not None
+                        else []
+                    )
+                    setattr(
+                        self,
+                        pending_field,
+                        self._wrap_tool_results([*messages, *ready]),
+                    )
+                    if self.ticks:
+                        getattr(self.ticks[-1], result_field).extend(ready)
         try:
             self.agent.stop(
                 None, self.agent_state, tool_results=self.pending_agent_tool_results
@@ -1106,11 +1146,12 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             final_live_transcript, final_live_transcript_error = (
                 get_final_live_transcript()
             )
-        _merge_final_live_transcript(ticks, final_live_transcript)
+        final_media = getattr(self.agent, "final_media", None)
+        _merge_final_live_transcript(ticks, final_live_transcript, final_media)
         diagnostic_recorder = getattr(self.environment, "diagnostic_recorder", None)
         if diagnostic_recorder is not None:
             _merge_final_live_transcript(
-                diagnostic_recorder.media_ticks, final_live_transcript
+                diagnostic_recorder.media_ticks, final_live_transcript, final_media
             )
             diagnostic_recorder.finish_dialogue(final_live_transcript)
         agent_cost, user_cost = get_cost(self.get_messages())

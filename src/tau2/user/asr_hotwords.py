@@ -125,6 +125,7 @@ def build_hotword_profile(
                 raise ValueError("ASR hotword cache does not match its source material")
             return cached.model_copy(update={"cache_hit": True})
         response = generate(
+            api_role="ASR_HOTWORDS",
             model=model,
             messages=[
                 SystemMessage(

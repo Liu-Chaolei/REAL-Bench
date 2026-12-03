@@ -12,9 +12,6 @@ def evaluation_error_info(error: Exception) -> dict:
     """Classify a scoring failure without replacing its completed conversation."""
     components = {
         "evaluator_env.py": "env",
-        "evaluator_communicate.py": "communicate",
-        "evaluator_nl_assertions.py": "nl_assertion",
-        "evaluator_action.py": "action",
     }
     component = next(
         (

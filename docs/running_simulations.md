@@ -21,6 +21,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
   --config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
+  --saasr-config /path/to/runtime.local.json \
   --num-tasks 1
 ```
 

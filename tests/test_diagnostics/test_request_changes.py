@@ -167,10 +167,9 @@ def test_cancel_has_two_delivered_request_boundaries_and_keeps_old_reply():
     assert "never" not in request_relations(evidence)
 
 
-def test_late_management_result_is_hidden_from_earlier_feedback_window():
+def test_feedback_windows_use_delivered_requests_without_management_results():
     from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
     from tau2.diagnostics.conciseness.evidence import build_windows
-    from tau2.diagnostics.conciseness.models import FeedbackConfig
 
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -218,10 +217,6 @@ def test_late_management_result_is_hidden_from_earlier_feedback_window():
             },
         },
     )
-    windows = build_windows(evidence, FeedbackConfig())
-    before = windows[0]["sources"]["management:c"]
-    after = windows[1]["sources"]["management:c"]
-    assert "result" not in before
-    assert before["completed_media"] is None
-    assert after["result"] == {"accepted": True}
-    assert after["completed_media"] == 8
+    windows = build_windows(evidence)
+    assert set(windows[0]["sources"]) == {"user:a"}
+    assert set(windows[1]["sources"]) == {"user:a", "user:b"}

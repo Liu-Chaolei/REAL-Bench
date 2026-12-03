@@ -23,8 +23,6 @@ UV_FROZEN=1 uv sync --extra voice --extra diagnostics --extra dev
 ```bash
 UV_FROZEN=1 uv run tau2 run \
   --domain gaia2 \
-  --agent-llm gpt-4.1 \
-  --user-llm gpt-4.1 \
   --num-tasks 1 \
   --save-to gaia2-text-smoke
 ```
@@ -36,6 +34,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
   --config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
+  --saasr-config /path/to/runtime.local.json \
   --num-tasks 1 --max-concurrency 1
 ```
 

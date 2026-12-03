@@ -17,4 +17,3 @@ max_characters: 200000
 conciseness:
   calibration: calibration/concise-feedback.zh-initial.json
   # language: en  # Saved runs otherwise use their recorded language.
-  evidence_max_characters: 12000

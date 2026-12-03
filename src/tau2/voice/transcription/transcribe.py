@@ -7,7 +7,6 @@ import wave
 
 import requests
 import websockets
-from dotenv import load_dotenv
 
 from tau2.config import (
     DEFAULT_OPENAI_OUTPUT_SAMPLE_RATE,
@@ -16,6 +15,7 @@ from tau2.config import (
 )
 from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
 from tau2.data_model.voice import TranscriptionConfig, TranscriptionResult
+from tau2.utils.env_config import load_provider_environment
 from tau2.utils.retry import api_retry
 from tau2.voice.utils.audio_preprocessing import (
     convert_to_mono,
@@ -23,7 +23,7 @@ from tau2.voice.utils.audio_preprocessing import (
     resample_audio,
 )
 
-load_dotenv()
+load_provider_environment()
 
 
 @api_retry

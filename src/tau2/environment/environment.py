@@ -497,8 +497,16 @@ class Environment:
 
     def get_response(self, message: ToolCall) -> ToolMessage:
         """Execute a normal tool, optionally journaling a timed scenario."""
+        from tau2.environment.execution import reject_malformed_tool_call
+
         runtime = getattr(self, "scenario_runtime", None)
         observer = getattr(self, "diagnostic_recorder", None)
+        rejected = reject_malformed_tool_call(message)
+        if rejected is not None:
+            if observer:
+                token = observer.before(message, message.arguments)
+                observer.after(token, message, message.arguments, rejected)
+            return rejected
         if runtime is None:
             token = observer.before(message, message.arguments) if observer else None
             response = self._get_response(message)

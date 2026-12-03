@@ -1,70 +1,7 @@
 """Shared natural-language checks receive timing evidence and fail closed."""
 
-import pytest
-
 from tau2.data_model.message import AssistantMessage
 from tau2.data_model.tasks import EvaluationCriteria, RewardType, Task, UserScenario
-from tau2.evaluator.evaluator_nl_assertions import NLAssertionsEvaluator
-
-
-def test_time_assertion_receives_actual_execution_times(monkeypatch):
-    expectation = (
-        "The booking must not start before the three-minute waiting period ends."
-    )
-    task = Task(
-        id="time",
-        user_scenario=UserScenario(instructions=expectation),
-        evaluation_criteria=EvaluationCriteria(
-            nl_assertions=[expectation], reward_basis=[RewardType.NL_ASSERTION]
-        ),
-    )
-
-    def judge(**kwargs):
-        prompt = kwargs["messages"][-1].content
-        assert '"started_time": 1010' in prompt
-        assert '"name": "book"' in prompt
-        return AssistantMessage(
-            role="assistant",
-            content=__import__("json").dumps(
-                {
-                    "results": [
-                        {
-                            "expectedOutcome": expectation,
-                            "metExpectation": False,
-                            "reasoning": "The booking occurred after ten seconds, before three minutes.",
-                        }
-                    ]
-                }
-            ),
-        )
-
-    monkeypatch.setattr("tau2.evaluator.evaluator_nl_assertions.generate", judge)
-    reward = NLAssertionsEvaluator.calculate_reward(
-        task,
-        [],
-        environment_trace=[
-            {
-                "time": 1011,
-                "started_time": 1010,
-                "kind": "tool",
-                "name": "book",
-                "arguments": {},
-                "error": False,
-            }
-        ],
-    )
-    assert reward.reward == 0
-
-
-def test_empty_judge_results_cannot_pass_declared_assertions(monkeypatch):
-    monkeypatch.setattr(
-        "tau2.evaluator.evaluator_nl_assertions.generate",
-        lambda **kwargs: AssistantMessage(role="assistant", content='{"results":[]}'),
-    )
-    with pytest.raises(ValueError, match="exactly one result"):
-        NLAssertionsEvaluator.evaluate_nl_assertions(
-            [], ["The requested condition holds"]
-        )
 
 
 def test_required_runtime_fact_uses_actual_result_and_missing_fact_fails():
@@ -84,16 +21,22 @@ def test_required_runtime_fact_uses_actual_result_and_missing_fact_fails():
     ]
     scoring = CommunicateScoring(scorer="substring")
     assert (
-        CommunicateEvaluator.calculate_reward(
-            task, messages, scoring=scoring, runtime_bindings={"created": "actual-123"}
-        ).reward
-        == 1
+        CommunicateEvaluator.evaluate_communicate_info(
+            messages,
+            task.evaluation_criteria.communicate_info,
+            scoring=scoring,
+            runtime_bindings={"created": "actual-123"},
+        )[0].met
+        is True
     )
-    missing = CommunicateEvaluator.calculate_reward(
-        task, messages, scoring=scoring, runtime_bindings={}
+    missing = CommunicateEvaluator.evaluate_communicate_info(
+        messages,
+        task.evaluation_criteria.communicate_info,
+        scoring=scoring,
+        runtime_bindings={},
     )
-    assert missing.reward == 0
-    assert "verified runtime result" in missing.communicate_checks[0].justification
+    assert missing[0].met is False
+    assert "verified runtime result" in missing[0].justification
 
 
 def test_saved_scenario_regrading_retains_task_scoring_and_strict_replay(monkeypatch):

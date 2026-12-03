@@ -19,6 +19,14 @@ class QwenTTSConnectionError(ConnectionError):
     """Retryable transport failure with provider details removed."""
 
 
+class QwenTTSError(RuntimeError):
+    """Qwen TTS request failure; ``status_code`` enables the shared retry policy."""
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
 def _resolve_key(config: QwenTTSConfig) -> str:
     key = resolve_env_reference(
         read_config_environment(config.config_env_file), config.api_key_env
@@ -69,9 +77,10 @@ def synthesize_qwen(text: str, config: QwenTTSConfig) -> AudioData:
                     code = error_body.get("code", "unknown")
                 except (ValueError, TypeError):
                     code = "unknown"
-                raise RuntimeError(
+                raise QwenTTSError(
                     f"Qwen TTS failed (HTTP {response.status_code}, code={code}, "
-                    f"model={config.model_id}, voice={config.voice_id})"
+                    f"model={config.model_id}, voice={config.voice_id})",
+                    status_code=response.status_code,
                 )
             output = (response.json().get("output") or {}).get("audio") or {}
             encoded = output.get("data")

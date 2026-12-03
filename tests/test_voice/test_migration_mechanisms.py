@@ -8,7 +8,6 @@ from tau2.adapters.qwen_audio_agent.adapter import (
     DiscreteTimeQwenAgentAdapter,
 )
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.config import DEFAULT_QWEN_ASR_STREAMING_MODEL
 from tau2.data_model.asr import HotwordSettings
 from tau2.data_model.audio import AudioEncoding
 from tau2.data_model.message import UserMessage
@@ -74,16 +73,11 @@ def test_stage_activation_waits_for_actual_speech():
 
 
 def test_streaming_qwen_uses_native_pcm_playback_format():
-    config = QwenAgentConfig(
-        asr_provider="qwen",
-        asr_model=DEFAULT_QWEN_ASR_STREAMING_MODEL,
-        asr_base_url="https://dashscope.aliyuncs.com",
-    )
+    config = QwenAgentConfig()
     adapter = DiscreteTimeQwenAgentAdapter(
         200,
         config,
         provider=SimpleNamespace(),
-        transcriber=SimpleNamespace(),
     )
     assert adapter.playback_audio_format.encoding == AudioEncoding.PCM_S16LE
     assert adapter.playback_audio_format.sample_rate == 24000

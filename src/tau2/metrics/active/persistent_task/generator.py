@@ -78,7 +78,7 @@ class RequestGenerator:
         from tau2.utils.llm_utils import generate
 
         prompt = (
-            "Generate one concise user request for a customer-service agent. "
+            "Generate one concise user request for an AI assistant. "
             "Return JSON with text, language, state and operation. "
             "Do not answer the request. Do not mention internal IDs. "
             f"Language: {context.language}. State: {context.intent.state.value}. "
@@ -97,6 +97,7 @@ class RequestGenerator:
         if self.config.api_key_env:
             args["api_key"] = os.environ[self.config.api_key_env]
         response = generate(
+            api_role="ACTIVE_REQUEST",
             messages=[UserMessage(role="user", content=prompt)],
             model=model,
             **args,

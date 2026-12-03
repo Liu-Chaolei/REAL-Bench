@@ -44,7 +44,6 @@ from tau2.utils.llm_utils import generate
 # =============================================================================
 
 SYSTEM_PROMPT = """\
-You are a customer service agent that helps users according to the policy below.
 Always follow the policy strictly. Use the provided tools when needed.
 
 <policy>

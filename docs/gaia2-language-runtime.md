@@ -1,6 +1,6 @@
 # Gaia2 English runtime
 
-Gaia2 的文本和语音调用使用同一份独立英文配置。活动入口只注册 `gaia2` 环境，题集为 `gaia2` 和 `gaia2_hidden`。旧 τ domain 数据和源码保存在本地 `data/archives/tau-legacy-*`，不再参与运行。
+Gaia2 的文本和语音调用使用同一份独立英文配置。活动入口只注册 `gaia2` 环境，题集为 `gaia2` 和 `gaia2_hidden`。
 
 ## 数据与代码
 
@@ -8,7 +8,7 @@ Gaia2 的文本和语音调用使用同一份独立英文配置。活动入口�
 - `data/tau2/domains/gaia2/language/en/metadata.json`：任务 ID 与 caller 性别信息。
 - `src/tau2/domains/gaia2/language.py`：固定读取 Gaia2 配置，不再发现外部语言包。
 - `src/tau2/domains/gaia2/language_runtime.py`：选择题集、解析 caller、构造和记录调用上下文。
-- `data/tau2/benchmarks/gaia2.json`：基础题、交互变体、隐藏信息等任务组清单。
+- `data/tau2/domains/gaia2/manifest.json`：基础题、交互变体、隐藏信息等任务组清单。
 
 语言层只接受英文和 Gaia2。旧的语言扩展、区域数据库、本地化工厂和人工客服转接规则已移除。
 

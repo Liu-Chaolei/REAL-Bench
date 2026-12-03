@@ -72,10 +72,21 @@ class ToolCall(BaseModel):
     id: str = Field(default="", description="The unique identifier for the tool call.")
     name: str = Field(description="The name of the tool.")
     arguments: dict = Field(description="The arguments of the tool.")
+    invalid_arguments: dict | None = Field(
+        default=None, description="Original wire arguments and the decoding error."
+    )
     requestor: ToolRequestor = Field(
         "assistant",
         description="The requestor of the tool call.",
     )
+
+    @model_serializer(mode="wrap")
+    def serialize_call(self, handler):
+        """Preserve the trajectory format for ordinary calls."""
+        value = handler(self)
+        if self.invalid_arguments is None:
+            value.pop("invalid_arguments", None)
+        return value
 
     def __str__(self) -> str:
         lines = [f"ToolCall (from {self.requestor})"]
@@ -144,6 +155,7 @@ class ToolCall(BaseModel):
             self.id == other.id
             and self.name == other.name
             and self.arguments == other.arguments
+            and self.invalid_arguments == other.invalid_arguments
             and self.requestor == other.requestor
         )
 

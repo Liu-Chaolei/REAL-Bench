@@ -1,10 +1,5 @@
 """Post-call evidence windows for one continuous, jointly scored task."""
 
-from tau2.data_model.message import AssistantMessage, SystemMessage
-from tau2.data_model.simulation import RewardInfo
-from tau2.data_model.tasks import RewardType
-from tau2.orchestrator.scenario_stages import SERIES_VERSION
-
 
 def validate_delivery(task, summary):
     """Validate recorded stage identities and positions; return undelivered stages."""
@@ -49,64 +44,3 @@ def validate_delivery(task, summary):
             missing.append(stage.stage)
             gap = True
     return missing
-
-
-def communication_reward(task, records, summary, scoring, language, bindings):
-    """Evaluate all required facts within their actual playback windows."""
-    from tau2.evaluator.evaluator_communicate import CommunicateEvaluator
-
-    checks = []
-    rows = summary["stages"]
-    for index, stage in enumerate(task.scenario.stages):
-        started = rows[index]["started"]
-        following = rows[index + 1]["started"] if index + 1 < len(rows) else None
-        messages = []
-        if started is not None:
-            lower = started["time"]
-            upper = following["time"] if following else float("inf")
-            messages = [
-                AssistantMessage(role="assistant", content=str(row["result"]))
-                for row in records or []
-                if row["kind"] == "agent"
-                and lower <= row["time"] < upper
-                and row.get("result")
-            ]
-        checks.extend(
-            CommunicateEvaluator.evaluate_communicate_info(
-                messages,
-                stage.criteria.get("communicate_info") or [],
-                scoring=scoring,
-                customer_language=language,
-                runtime_bindings=bindings,
-            )
-        )
-    reward = float(all(check.met for check in checks))
-    return RewardInfo(
-        reward=reward,
-        communicate_checks=checks,
-        reward_breakdown={RewardType.COMMUNICATE: reward},
-        info={
-            "series_version": SERIES_VERSION,
-            "communicate_scoring": scoring.model_dump(mode="json"),
-        },
-    )
-
-
-def boundary_evidence(summary):
-    """Describe time windows to the existing process judge, after the call only."""
-    import json
-
-    return SystemMessage(
-        role="system",
-        content=(
-            "Continuous task stage boundaries (scenario Unix seconds). Evaluate each "
-            "stage's conditions only in its actual window, ending at the next request. "
-            "A user STOP records interaction closure, not business success. Later "
-            "corrections cannot satisfy an earlier required response; explicit later "
-            "revisions are allowed. Recorded tool results, not completion claims, prove "
-            "application effects. A stage with no started position was never requested; "
-            "do not invent dialogue or credit its completion. A started stage without "
-            "a completed position was only partially delivered.\n"
-            + json.dumps(summary, ensure_ascii=False)
-        ),
-    )

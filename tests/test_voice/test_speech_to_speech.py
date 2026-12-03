@@ -183,10 +183,11 @@ QWEN_AUDIO_REALTIME_MODEL=old-realtime-model
 UNRELATED_JUDGE_KEY=judge-secret
 """
     path.write_text(original)
+    (tmp_path / "qw.env").touch()
     config = QwenAgentConfig(
-        config_env_file=str(path), speech_to_speech=SpeechToSpeechConfig()
+        api_config_dir=str(tmp_path), speech_to_speech=SpeechToSpeechConfig()
     )
-    env = config.resolved_environment({})
+    env = config.resolved_environment()
     assert env["QWEN_AUDIO_REALTIME_PROVIDER"] == "speech-to-speech"
     assert env["QWEN_AUDIO_REALTIME_API_KEY"] == ""
     assert env["QWEN_AUDIO_REALTIME_MODEL"] == env["QWEN_AUDIO_REALTIME_VOICE"] == ""
@@ -198,36 +199,6 @@ UNRELATED_JUDGE_KEY=judge-secret
     assert path.read_text() == original
     with pytest.raises(ValueError, match="environment variable names"):
         SpeechToSpeechConfig(llm_api_key_env="literal-key")
-
-
-def test_mimo_caller_and_frontend_use_same_refs_without_changing_backend(tmp_path):
-    path = tmp_path / "config.env"
-    path.write_text(
-        "MIMO_API_KEY=caller-secret\nMIMO_BASE_URL=https://mimo.invalid/v1\n"
-        "MIMO_MODEL=mimo-v2.6-pro\nGAIA2_BACKEND_API_KEY=backend-secret\n"
-        "GAIA2_BACKEND_API_BASE=https://backend.invalid/v1\n"
-        "GAIA2_BACKEND_MODEL=MiniMax-M3\n"
-    )
-    config = QwenAgentConfig(
-        config_env_file=str(path),
-        user_llm_api_key_env="MIMO_API_KEY",
-        user_llm_base_url_env="MIMO_BASE_URL",
-        user_llm_model_env="MIMO_MODEL",
-        speech_to_speech=SpeechToSpeechConfig(
-            llm_api_key_env="MIMO_API_KEY",
-            llm_base_url_env="MIMO_BASE_URL",
-            llm_model_env="MIMO_MODEL",
-        ),
-    )
-    model, args = config.user_llm_settings()
-    assert model == "openai/mimo-v2.6-pro"
-    assert args["api_base"] == "https://mimo.invalid/v1"
-    env = config.resolved_environment({})
-    assert env["TAU_S2S_LLM_MODEL"] == "mimo-v2.6-pro"
-    assert env["TAU_S2S_LLM_API_KEY"] == args["api_key"]
-    assert env["OPENAI_MODEL"] == "MiniMax-M3"
-    assert "caller-secret" not in config.model_dump_json()
-    assert QwenAgentConfig().user_llm_settings() is None
 
 
 def sse(*events):
@@ -416,6 +387,7 @@ GAIA2_BACKEND_API_BASE=https://backend.invalid/v1
 GAIA2_BACKEND_MODEL=backend-model
 """
     path.write_text(original)
+    (tmp_path / "qw.env").touch()
     speech = SpeechToSpeechConfig(
         llm_api_key_env="MINIMAX_API_KEY",
         llm_base_url_env="MINIMAX_BASE_URL",
@@ -423,8 +395,8 @@ GAIA2_BACKEND_MODEL=backend-model
         llm_fallback_api_key_env="MINIMAX_API_KEY2",
         llm_fallback_base_url_env="MINIMAX_BASE_URL2",
     )
-    config = QwenAgentConfig(config_env_file=str(path), speech_to_speech=speech)
-    env = config.resolved_environment({})
+    config = QwenAgentConfig(api_config_dir=str(tmp_path), speech_to_speech=speech)
+    env = config.resolved_environment()
     assert env["TAU_S2S_LLM_FALLBACK_API_KEY"] == "secondary-secret"
     assert env["TAU_S2S_LLM_FALLBACK_BASE_URL"] == "https://secondary.invalid/v1"
     assert env["OPENAI_API_KEY"] == "backend-secret"

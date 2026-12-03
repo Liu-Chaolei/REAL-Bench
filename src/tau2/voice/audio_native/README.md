@@ -1,23 +1,23 @@
-# Audio Native Providers
+# Shared Audio-Native Runtime
 
-Full-duplex voice evaluation via provider-specific realtime APIs. Each provider connects to a different voice AI service and exposes the same `DiscreteTimeAdapter` interface to the simulation framework.
+This directory contains the shared media and timing utilities used by the
+full-duplex adapters. Provider implementations live under
+[`tau2.adapters`](../../adapters/README.md). `adapter.py` remains as a small
+compatibility import for callers that used the old module path.
 
-## Supported Providers
+## Provider implementations
 
 | Provider | Type | API | Model |
 |----------|------|-----|-------|
-| **openai** | Native audio | OpenAI Realtime API | gpt-realtime-1.5 |
-| **xai** | Native audio | xAI Grok Voice Agent | grok-voice-think-fast-2.0 |
-| **nova** | Native audio | Amazon Nova Sonic | amazon.nova-2-sonic-v1:0 |
-| **qwen** | Native audio | Alibaba Qwen Omni | qwen3-omni-flash-realtime |
-| **avartha_pipecat** | Hosted voice agent | Avartha over Pipecat SmallWebRTC | Agent URL (`--avartha-base-url`) |
-| **phonic** | Native audio | Phonic speech-to-speech | phonic-1 |
-| **livekit** | Cascaded (STT→LLM→TTS) | LiveKit + Deepgram + OpenAI | Configurable |
+| Provider | Implementation |
+|----------|----------------|
+| `openai`, `xai`, `nova`, `qwen`, `phonic`, `livekit`, `launa`, `avartha_pipecat` | `src/tau2/adapters/<provider>/` |
+| `qwen_agent` | `src/tau2/adapters/qwen_audio_agent/` |
 
 ## Architecture
 
 ```
-DiscreteTimeAdapter (adapter.py)          ← shared base class
+DiscreteTimeAdapter (tau2/adapters/base.py) ← shared base class
 ├── _async_run_tick()                     ← template method: buffering, transcript, timing
 ├── _send_audio_chunked()                 ← shared VoIP send helper
 ├── StreamingTelephonyConverter           ← shared audio format conversion (audio_converter.py)
@@ -31,12 +31,12 @@ DiscreteTimeAdapter (adapter.py)          ← shared base class
 └── livekit/discrete_time_adapter.py      ← own run_tick (cascaded pipeline, different interaction model)
 ```
 
-Each provider has:
+Each provider under `tau2/adapters/` typically has:
 - `provider.py` — WebSocket/API client (connect, send audio, receive events)
 - `events.py` — Pydantic models for provider-specific event types
 - `discrete_time_adapter.py` — Implements `_execute_tick()`: convert audio, send, receive, process events
 
-The base class handles: TickResult creation, audio buffering/capping, proportional transcript distribution, barge-in buffer clearing, tool result queuing, tick timing enforcement, and cumulative state tracking.
+The base class records presented audio, playback timing, cancellations, and tool results in TickResult. The shared evaluator transcribes the audio presented to the simulated caller.
 
 ## Avartha
 
@@ -53,14 +53,15 @@ tau2 run --audio-native --benchmark none --domain gaia2 \
 
 The adapter installs the domain policy as the call's prompt, registers the
 domain tools, and records the call's session ID on each simulation. See the
-[Avartha provider guide](avartha_pipecat/README.md) for the protocol,
+[Avartha provider guide](../../adapters/avartha_pipecat/README.md) for the protocol,
 options, and live test setup.
 
-`openai_live` and `gemini` are retired. Saved results remain readable; new runs and resume are rejected. Ordinary `openai` is retained.
+`openai_live` and `gemini` are retired. Saved results remain readable through
+the compatibility readers, while new runs and resume are rejected.
 
 ## Adding a New Provider
 
-New complete-agent integrations belong in [`tau2/adapters`](../../adapters/README.md). Existing low-level providers below retain their paths.
+Voice agent and provider integrations live in [`tau2/adapters`](../../adapters/README.md).
 
 1. Create `provider.py` with `connect()`, `send_audio()`, `receive_events_for_duration()`, `send_tool_result()`
 2. Create `events.py` with typed event models and a `parse_*_event()` function
@@ -69,7 +70,7 @@ New complete-agent integrations belong in [`tau2/adapters`](../../adapters/READM
    - `_execute_tick`: convert audio, send + receive concurrently, process events
    - `_flush_pending_tool_results`: send queued tool results to API
    - `connect` / `disconnect` / `run_tick` / `is_connected`: lifecycle (use `BackgroundAsyncLoop`)
-4. Register in `adapter.py` `create_adapter()` factory
+4. Register the adapter in `tau2/adapters/registry.py`
 5. Add to `config.py` (model, sample rates, endpoints)
 6. Run `test_provider_suite.py` to validate
 

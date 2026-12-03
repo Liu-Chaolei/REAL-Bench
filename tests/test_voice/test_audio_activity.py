@@ -1,13 +1,26 @@
 """Small, key-free tests for the shared audio clock and detector."""
 
 import asyncio
+import base64
 import struct
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
+from tau2.adapters.base import DiscreteTimeAdapter
+from tau2.adapters.openai.discrete_time_adapter import DiscreteTimeOpenAIAdapter
+from tau2.adapters.openai.events import AudioDeltaEvent, SpeechStartedEvent
+from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+from tau2.adapters.registry import create_adapter
+from tau2.adapters.xai.discrete_time_adapter import DiscreteTimeXAIAdapter
+from tau2.adapters.xai.events import XAIAudioDeltaEvent, XAISpeechStartedEvent
 from tau2.data_model.audio import TELEPHONY_AUDIO_FORMAT
+from tau2.data_model.run_config import AudioNativeConfig
+from tau2.data_model.simulation import VoiceRunConfig
 from tau2.voice.audio_activity import MediaPlayback, SpeechDetector, merge_intervals
-from tau2.voice.audio_native.adapter import DiscreteTimeAdapter
+from tau2.voice.audio_native.audio_converter import StreamingPcm16Converter
+from tau2.voice.audio_native.tick_result import TickResult
 
 
 def test_packet_boundaries_do_not_change_detection():
@@ -45,6 +58,100 @@ def test_receipt_queue_gap_and_response_scoped_cancel():
     assert playback.queue[0]["start"] == now[0]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["openai", "qwen_agent"])
+@pytest.mark.parametrize("instant", [False, True])
+async def test_caller_packet_timing_comes_from_evaluation_config(
+    monkeypatch, provider, instant
+):
+    transport = SimpleNamespace(
+        send_audio=AsyncMock(), send=AsyncMock(), input_sample_rate=16000
+    )
+    options = (
+        {"qwen_agent_config": QwenAgentConfig()} if provider == "qwen_agent" else {}
+    )
+    adapter, _ = create_adapter(provider, 50, send_audio_instant=instant, **options)
+    monkeypatch.setattr(adapter, "_start_media_receiver", lambda *_: None)
+    if provider == "qwen_agent":
+        adapter.provider = transport
+        adapter._input_converter = StreamingPcm16Converter(16000, 16000)
+    else:
+        adapter._provider = transport
+    audio = bytes(round(adapter.audio_format.bytes_per_second * 0.05))
+    await adapter._execute_tick(audio, 1, None, 0)
+    if provider == "qwen_agent":
+        durations = [
+            len(base64.b64decode(call.args[0]["audio"])) / 32000
+            for call in transport.send.await_args_list
+        ]
+    else:
+        durations = [
+            len(call.args[0]) / 8000 for call in transport.send_audio.await_args_list
+        ]
+    assert durations == ([0.05] if instant else [0.02, 0.02, 0.01])
+
+
+@pytest.mark.parametrize("provider", ["phonic", "avartha_pipecat"])
+def test_realtime_only_transport_rejects_instant_run_mode(provider):
+    options = (
+        {
+            "avartha_config": {
+                "base_url": "https://example.test/inference/serverless/pipecat/v1/public/agent"
+            }
+        }
+        if provider == "avartha_pipecat"
+        else {}
+    )
+    audio = AudioNativeConfig(provider=provider, send_audio_instant=True, **options)
+    with pytest.raises(ValueError, match="requires real-time caller audio delivery"):
+        VoiceRunConfig(domain="gaia2", audio_native_config=audio)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["openai", "xai"])
+async def test_interrupt_uses_shared_playback_clock_and_discards_late_audio(provider):
+    transport = SimpleNamespace(truncate_item=AsyncMock())
+    if provider == "openai":
+        adapter = DiscreteTimeOpenAIAdapter(200, provider=transport)
+        audio_event = AudioDeltaEvent
+        speech_event = SpeechStartedEvent
+    else:
+        adapter = DiscreteTimeXAIAdapter(200)
+        audio_event = XAIAudioDeltaEvent
+        speech_event = XAISpeechStartedEvent
+    now = [0.0]
+    adapter.playback.clock = lambda: now[0]
+    result = TickResult(tick_number=1, audio_sent_bytes=0, audio_sent_duration_ms=0)
+    adapter._stream_result = result
+
+    def audio(item_id, size):
+        return audio_event(
+            type="response.output_audio.delta",
+            item_id=item_id,
+            delta=base64.b64encode(b"\xaf" * size).decode(),
+        ).model_copy(update={"received_monotonic": now[0]})
+
+    await adapter._media_event(adapter._process_event, audio("old", 16000))
+    now[0] = 0.6
+    await adapter._media_event(
+        adapter._process_event,
+        speech_event(type="input_audio_buffer.speech_started"),
+    )
+    await adapter._media_event(adapter._process_event, audio("new", 800))
+    await adapter._media_event(adapter._process_event, audio("old", 800))
+
+    [cut] = result.playback_cancellations
+    assert cut.response_id == "old"
+    assert cut.played_bytes == 4800
+    assert cut.discarded_bytes == 11200
+    assert result.truncated_audio_bytes == 12000
+    assert adapter.playback.pending_response_ids() == ["new"]
+    if provider == "openai":
+        transport.truncate_item.assert_awaited_once_with(
+            item_id="old", content_index=0, audio_end_ms=600
+        )
+
+
 class Adapter(DiscreteTimeAdapter):
     """Protocol stub using the production common media lifecycle."""
 
@@ -74,7 +181,7 @@ class Adapter(DiscreteTimeAdapter):
 
         def handle(result, event):
             if event == "cancel":
-                result.agent_audio_chunks.clear()
+                self._cancel_playback(result, ["response"])
             else:
                 result.agent_audio_chunks.append((event, "response"))
 
@@ -83,7 +190,7 @@ class Adapter(DiscreteTimeAdapter):
         async def send(data):
             pass
 
-        await self._send_audio_chunked(user_audio, send, 160)
+        await self._send_audio_chunked(user_audio, send)
 
 
 @pytest.mark.asyncio
@@ -131,7 +238,7 @@ async def test_known_user_duration_excludes_padding_and_keeps_pause():
         await asyncio.sleep(0)
 
 
-def test_both_metrics_use_precise_shared_evidence(tmp_path):
+def test_voice_metric_uses_precise_shared_evidence(tmp_path):
     import base64
     from types import SimpleNamespace
 
@@ -139,10 +246,6 @@ def test_both_metrics_use_precise_shared_evidence(tmp_path):
     from tau2.data_model.message import AssistantMessage, Tick, UserMessage
     from tau2.diagnostics.collect import collect_audio
     from tau2.diagnostics.voice import evaluate_voice
-    from tau2.metrics.voice_interaction_metrics import (
-        extract_all_segments,
-        extract_turn_transitions,
-    )
 
     fmt = TELEPHONY_AUDIO_FORMAT.model_dump(mode="json")
     tick = Tick(
@@ -179,9 +282,6 @@ def test_both_metrics_use_precise_shared_evidence(tmp_path):
             },
         ),
     )
-    user, agent = extract_all_segments([tick])
-    transitions = extract_turn_transitions(user, agent)
-    assert transitions[0].gap_sec == pytest.approx(0.02)
     audio = collect_audio(SimpleNamespace(ticks=[tick]), tmp_path)
     evidence = DiagnosticEvidence(
         simulation_id="s", task_id="t", domain="mock", audio=audio

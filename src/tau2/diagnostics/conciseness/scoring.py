@@ -6,11 +6,11 @@ from statistics import mean
 
 
 def response_length(replies):
-    """Count NFC non-whitespace characters; utterance splitting adds no budget."""
+    """Count NFC non-whitespace characters in the available playback transcript."""
     return sum(
         not char.isspace()
         for row in replies
-        for char in unicodedata.normalize("NFC", row["text"])
+        for char in unicodedata.normalize("NFC", row["text"] or "")
     )
 
 
@@ -66,15 +66,19 @@ def score_window(inventory, alignment, replies, budget=None):
     optional = counts["optional"]["matched"]
     optional_unknown = counts["optional"]["uncertain"]
     length = response_length(replies)
+    missing_transcript = any(row["text"] is None for row in replies)
     lower_r, upper_r = matched / required, (matched + unknown) / required
     result = {
-        "status": "evidence_incomplete" if unknown or optional_unknown else "measured",
+        "status": "evidence_incomplete"
+        if missing_transcript or unknown or optional_unknown
+        else "measured",
         "required_total": required,
         "required_matched": matched,
         "required_uncertain": unknown,
         "optional_matched": optional,
         "optional_uncertain": optional_unknown,
         "response_length": length,
+        "response_length_complete": not missing_transcript,
         "required_coverage": lower_r if not unknown else None,
         "required_coverage_lower": lower_r,
         "required_coverage_upper": upper_r,
@@ -85,6 +89,9 @@ def score_window(inventory, alignment, replies, budget=None):
         "reason": None if budget else "uncalibrated_language",
         "findings": alignment["findings"],
     }
+    if missing_transcript:
+        result["reason"] = "unverified_assistant_transcript"
+        return result
     if budget is None:
         return result
     lower = _point(matched, optional, required, length, budget)
@@ -108,6 +115,9 @@ def trial_summary(windows):
         "scored_windows": len(scored),
         "window_coverage": len(scored) / len(applicable) if applicable else None,
         "response_length": sum(w.get("response_length", 0) for w in windows),
+        "response_length_complete": all(
+            w.get("response_length_complete", True) for w in windows
+        ),
         "required_total": sum(w["required_total"] for w in scored),
         "required_matched": sum(w["required_matched"] for w in scored),
         "required_uncertain": sum(w["required_uncertain"] for w in scored),
@@ -192,22 +202,6 @@ def aggregate_reports(rows):
     result["required_total"] = total
     result["required_matched"] = matched
     result["required_uncertain"] = unknown
-    result["outcomes"] = {
-        state: {
-            "windows": len(bucket),
-            "feedback_score": mean(values)
-            if (
-                values := [
-                    w["feedback_score"]
-                    for w in bucket
-                    if w.get("feedback_score") is not None
-                ]
-            )
-            else None,
-        }
-        for state in sorted({w.get("outcome", "unknown") for w in windows})
-        if (bucket := [w for w in windows if w.get("outcome", "unknown") == state])
-    }
     valid_rewards = [
         r["reward"]
         for r in rows

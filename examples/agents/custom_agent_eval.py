@@ -55,7 +55,6 @@ class VerboseAgent(HalfDuplexAgent[list]):
         self, message_history: Optional[list[Message]] = None
     ) -> list[APICompatibleMessage]:
         system_prompt = (
-            f"You are a helpful customer service agent.\n\n"
             f"## Policy\n{self.domain_policy}\n\n"
             f"Always follow the policy. Use tools when needed."
         )

@@ -51,8 +51,7 @@ def run_simulation(
         communicate_scoring: Scorer for orchestrators built without a call
             context; defaults to the pinned semantic judge. An orchestrator's
             call context always supplies its own scorer.
-        canonical_tasks: Whether the run's plan bound the canonical registry
-            tasks (voice-v1); the call's language reload must repeat it.
+        canonical_tasks: Legacy compatibility argument.
         on_trajectory_ready: Optional checkpoint callback, invoked with the full
             completed conversation before any grading model or state comparison.
 
@@ -75,42 +74,11 @@ def run_simulation(
     from tau2.persistent_tasks.availability import reject_retired_task
 
     reject_retired_task(orchestrator.task)
-    # Direct callers of this layer need the same fresh scenario for replay that
-    # batch execution passes explicitly. Resolve it before any provider work.
+    # The constructed call carries the language and scoring settings for replay.
     call_context = orchestrator.call_context
     customer_language = None
     if call_context is not None:
-        from tau2.domains.gaia2.language_runtime import (
-            language_environment_kwargs,
-            task_digest,
-        )
-        from tau2.runner.presets import reload_recorded_call
-
         context = call_context.language
-        loaded = reload_recorded_call(
-            context,
-            orchestrator.environment.get_domain_name(),
-            canonical_tasks=canonical_tasks,
-        )
-        if task_digest(orchestrator.task) != context.task_sha256:
-            raise ValueError(
-                "Evaluation task differs from the constructed language call"
-            )
-        expected_kwargs = language_environment_kwargs(loaded)
-        if expected_kwargs:
-            if env_kwargs is None:
-                env_kwargs = expected_kwargs
-            else:
-                if any(
-                    key not in env_kwargs or env_kwargs[key] != value
-                    for key, value in expected_kwargs.items()
-                ):
-                    raise ValueError(
-                        "Explicit evaluation environment differs from the constructed language call"
-                    )
-                # Retrieval and intake add domain-specific constructor arguments
-                # alongside the pinned regional database and policy inputs.
-                env_kwargs = {**env_kwargs, **expected_kwargs}
         if env_kwargs is not None and (
             "task" in env_kwargs and env_kwargs["task"] != orchestrator.task
         ):
@@ -244,9 +212,7 @@ def run_simulation(
         simulation = orchestrator.run()
     except BaseException:
         if state_sidecar is not None:
-            state_sidecar.close_and_drain(
-                metrics_config.state_sidecar_drain_timeout_seconds
-            )
+            state_sidecar.close_and_drain()
         if recorder is not None:
             recorder.close()
         if active_manager is not None:
@@ -431,7 +397,6 @@ def run_simulation(
             state_ready = pool.submit(
                 copy_context().run,
                 state_sidecar.close_and_drain,
-                metrics_config.state_sidecar_drain_timeout_seconds,
             )
             outcomes_ready = pool.submit(copy_context().run, score_outcomes)
             finalize_diagnostics(

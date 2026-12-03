@@ -1,13 +1,9 @@
 {
-  "config_env_file": "config.env",
-  "user_llm_api_key_env": "USER_API_KEY",
-  "user_llm_base_url_env": "USER_API_BASE",
-  "user_llm_model_env": "USER_MODEL",
-  "user_silence_checkin_seconds": 0.0,
   "dynamic_followup": {
     "enabled": false
   },
   "watchdog": {
     "enabled": false
-  }
+  },
+  "api_config_dir": "config"
 }

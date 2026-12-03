@@ -1,6 +1,6 @@
 # 有效交互轻量评测实现方案
 
-状态：轻量版已实现，2026-11-07。使用方法见 [有效交互诊断](../effective-interaction.md)。保留本文作为实现设计说明。
+历史设计记录。发言有用性评分入口已移除。
 
 第一版只做一件事：一通对话调用一次 LLM Judge，列出有效和无效的交互，再用程序计算比例。
 
@@ -180,12 +180,7 @@ max_characters: 200000
 
 规划的命令：
 
-```bash
-tau2 metrics run RUN_DIR --config examples/effective-interaction.yaml --only interaction --dry-run
-tau2 metrics run RUN_DIR --config examples/effective-interaction.yaml --only interaction
-tau2 metrics summarize RUN_DIR
-tau2 metrics export RUN_DIR --output interaction-report.json
-```
+
 
 dry-run 沿用当前命令，最多补充目标发言数与输入字符数，不做付费预评分或复杂费用估算。
 

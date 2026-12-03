@@ -7,12 +7,19 @@ import numpy as np
 from openai import OpenAI
 
 from tau2.knowledge.embedders.base import BaseEmbedder
+from tau2.utils.env_config import configured_default
 
 
 class OpenAIEmbedder(BaseEmbedder):
     """Embedder using OpenAI's embedding models."""
 
-    def __init__(self, model: str = "text-embedding-ada-002", api_key: str = None):
+    def __init__(
+        self,
+        model: str = configured_default(
+            "OPENAI_EMBEDDING_MODEL", "text-embedding-ada-002"
+        ),
+        api_key: str = None,
+    ):
         """
         Initialize OpenAI embedder.
 

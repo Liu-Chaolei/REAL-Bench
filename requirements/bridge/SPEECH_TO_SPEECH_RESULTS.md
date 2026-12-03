@@ -130,11 +130,7 @@ Qwen Gateway 又使用这些对外的说话状态来调度授权播报，两者�
 
 ## 运行入口
 
-配置：[config.speech-to-speech.example.json](config.speech-to-speech.example.json)。
+本记录使用当时的 Speech-to-Speech 实验配置。
 构建脚本会校验静态资源、锁定 CPU 依赖并完成镜像系统检查；运行时自动管理每题服务。
 
-```bash
-integrations/qwen_audio_agent/run_hpc.sh smoke \
-  --config integrations/qwen_audio_agent/config.speech-to-speech.example.json \
-  --task-ids 1 --max-seconds 240 --save-to qwen-s2s-task1-new
-```
+现用启动方式见 [Qwen Audio Agent 指南](README.md)。

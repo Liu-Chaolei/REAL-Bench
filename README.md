@@ -83,19 +83,13 @@ UV_FROZEN=1 uv sync --extra dev
 
 ### API 配置
 
-普通 τ 任务可以使用仓库根目录的 <code>.env</code>：
-
-~~~bash
-cp .env.example .env
-~~~
-
-REAL-Bench 的完整评测推荐使用共享配置目录（默认 <code>~/.config/qwaudio</code>）：
+文本、语音和独立评分默认读取仓库 <code>config/</code> 下的三个配置文件：
 
 | 文件 | 用途 |
 | --- | --- |
-| <code>config.env</code> | 供应商的 API key、地址和原始模型名 |
-| <code>qw.env</code> | 被测 Agent 后端的连接选择 |
-| <code>realbench.env</code> | 用户模拟器、ASR/TTS、评分和题目生成角色 |
+| <code>config/config.env</code> | 供应商的 API key、地址和原始模型名 |
+| <code>config/qw.env</code> | 被测 Agent 前后台的连接选择 |
+| <code>config/realbench.env</code> | 用户模拟器、ASR/TTS、评分和复审角色 |
 
 配置示例和角色继承规则见 [API 配置说明](docs/api-configuration.md)。私有
 配置文件不要提交到 Git；运行结果只记录非敏感连接信息和引用名。
@@ -110,6 +104,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
   --config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
+  --saasr-config /path/to/runtime.local.json \
   --num-tasks 1 \
   --max-concurrency 1 \
   --save-to realbench-smoke
@@ -124,8 +119,6 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
 ~~~bash
 UV_FROZEN=1 uv run tau2 run \
   --domain gaia2 \
-  --agent-llm gpt-4.1 \
-  --user-llm gpt-4.1 \
   --num-trials 1 \
   --num-tasks 2 \
   --save-to gaia2-text-smoke
@@ -235,6 +228,7 @@ data/simulations/                 本地运行结果（默认不纳入版本控�
 
 ## 相关文档
 
+- [文档导航](docs/README.md)：当前入口与历史材料的分类
 - [Getting Started](docs/getting-started.md)：安装、API key 和基础运行
 - [API 配置](docs/api-configuration.md)：<code>config.env</code>、<code>qw.env</code>、<code>realbench.env</code>
 - [REAL 指标](docs/real-metrics.md)：评分定义、证据和缓存

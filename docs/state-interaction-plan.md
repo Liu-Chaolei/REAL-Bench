@@ -30,7 +30,6 @@ constraints
 operations and results
 dialogue history
 visibility
-uncertainty
 ~~~
 
 The domain adapter supplies operation schemas, state effects and completion

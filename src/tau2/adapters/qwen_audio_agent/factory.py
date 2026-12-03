@@ -5,7 +5,7 @@ from tau2.data_model.audio import AudioEncoding, AudioFormat
 
 
 def behavior(config, audio_format=None):
-    """Describe the external system's prompt, turn and playback behavior."""
+    """Describe the external system's playback and lifecycle behavior."""
     from tau2.adapters.registry import AdapterBehavior
 
     playback = None
@@ -14,22 +14,9 @@ def behavior(config, audio_format=None):
             encoding=AudioEncoding.PCM_S16LE, sample_rate=config.playback_sample_rate
         )
     return AdapterBehavior(
-        policy_only=True,
-        initial_greeting=False,
-        flush_results_on_stop=True,
-        hosted_turn_detection=True,
         input_audio_format=QWEN_AGENT_INPUT_AUDIO_FORMAT,
         playback_audio_format=playback,
         protocol_trace=True,
-    )
-
-
-def observer_preparation(config):
-    """Request only the existing hotword selection on the evaluator side."""
-    from tau2.adapters.registry import ObserverPreparation
-
-    return ObserverPreparation(
-        hotwords=config.asr_hotwords, api_config_dir=config.api_config_dir
     )
 
 

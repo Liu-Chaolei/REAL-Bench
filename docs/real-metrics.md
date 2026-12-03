@@ -5,7 +5,7 @@ configuration, see [metrics-inventory.md](metrics-inventory.md).
 
 The optional diagnostics suite reports whole-call intent fidelity, four execution
 scores and unified voice interaction measurements alongside the task's environment
-result. Interaction usefulness, state interaction and concise feedback are
+result. State interaction and concise feedback are
 additional opt-in modules. The execution adapter covers the Gaia2 tasks, including
 the 200 request variants in the 1,000-task population, and their three
 requests. Agent implementations share the same environment and playback evidence;
@@ -18,8 +18,9 @@ UV_FROZEN=1 uv sync --extra gaia2 --extra voice --extra diagnostics --extra dev
 
 tau2 run --benchmark none --domain gaia2 --audio-native \
   --audio-native-provider qwen_agent \
-  --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.metrics.example.json \
-  --metrics-config examples/real-metrics.yaml --num-tasks 1 --save-to metrics-example
+  --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
+  --saasr-config /path/to/saasr.json \
+  --metrics-config examples/real-metrics.unified.yaml --num-tasks 1 --save-to metrics-example
 ```
 
 Qwen backend observation requires an image containing the updated bridge. Build
@@ -31,11 +32,8 @@ python integrations/qwen_audio_agent/build_image.py ../qwen-audio-agent \
   --tag docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.3-real-metrics
 ```
 
-The existing HPC smoke helper accepts `--metrics-config` too. Models and credentials
-for the evaluated Agent, caller, original reward and diagnostics remain separate.
-An omitted diagnostic model inherits the run's resolved communication judge.
-Explicit `model` and per-role `models` profiles take precedence; credentials use
-`api_key_env`. See `examples/real-metrics.yaml`.
+The HPC smoke helper accepts `--metrics-config`. Set diagnostic models in
+`config/realbench.env` using the JUDGE role and its diagnostic subroles.
 
 Changing runtime-bound code requires reference verification and sealing through
 `tau2 gaia2 verify --reference --workers 8 --seal` before a Gaia2 live run.
@@ -43,12 +41,12 @@ Changing runtime-bound code requires reference verification and sealing through
 ## Saved runs
 
 ```bash
-tau2 metrics run data/simulations/metrics-example \
-  --config examples/real-metrics.yaml --dry-run
-tau2 metrics run data/simulations/metrics-example \
-  --config examples/real-metrics.yaml --only intent,execution,voice
-tau2 metrics summarize data/simulations/metrics-example
-tau2 metrics export data/simulations/metrics-example --output metrics.json
+tau2 metrics run data/results/metrics-example \
+  --config examples/real-metrics.unified.yaml --dry-run
+tau2 metrics run data/results/metrics-example \
+  --config examples/real-metrics.unified.yaml --only intent,execution,voice
+tau2 metrics summarize data/results/metrics-example
+tau2 metrics export data/results/metrics-example --output metrics.json
 ```
 
 `run` resumes successful cached requests and evaluates missing/error results.
@@ -56,6 +54,15 @@ tau2 metrics export data/simulations/metrics-example --output metrics.json
 number of independently graded saved calls. Request budgets apply per call to
 diagnostics other than `state_interaction`. Online and saved-evidence State
 interpretation have no request-count cap; their actual requests are still counted.
+State progressivity uses changes supported by the recorded events. The
+interpreter uses the visible dialogue for short replies and returns an empty
+interpretation for fragments with no usable state content. A window with no
+state change can count as stagnant. Missing required evidence and failed
+interpretation requests can still make a window unscorable.
+Delivering a concrete answer advances an open communication item. Grounding
+compares the reported facts with the visible evidence. Actions such as sending
+an email still need the observed result or application state to complete their
+action item.
 Different configurations/code produce separate content-addressed profiles;
 reports group different profiles instead of pooling them. The latest sidecar
 is displayed by `tau2 view`, including offline evaluations.
@@ -66,6 +73,11 @@ results, phase-state snapshots and delivered audio timelines. Its manifest check
 file hashes. Scores and model request records are in `evaluations/<profile>/`.
 Model response replay validates content hashes; changing input or policy invalidates
 its cache. No Agent operation is repeated to obtain a diagnostic score.
+State writes scores and compact window details in `state_interaction.json`.
+Each window records its event IDs, progress, Grounding evidence references, and
+scoring issues. The online worker publishes its progress in `status.json` and
+keeps compact judge responses in its request cache. Full events and tool payloads
+are available in the evidence directory.
 
 Historical calls lacking this evidence are reported as unavailable. They are not
 assigned guessed state snapshots or backend messages.
@@ -78,7 +90,10 @@ message boundaries, corrections and temporal anchors. There is no lossy summary.
 GT and prediction extraction are independent, and each intent is judged against
 the opposite raw text. Per-call results contain Precision, Recall, F1 and
 directional item explanations. The benchmark summary exposes one Intent F1
-(Macro F1); Precision and Recall remain in the diagnostic details. Batch
+(Macro F1), with Precision and Recall in the diagnostic details. Extraction
+records supported requirements at the precision expressed in the source. The
+judge checks those requirements against the other text, with unsupported items
+counted as missing or extra and altered requirements counted as changed. Batch
 Precision/Recall and Macro F1 give each task equal weight after averaging its
 trials. Macro F1 averages task F1 values; it is not recomputed from averaged
 Precision/Recall. Exact-complete match and micro F1 are retired. Coverage belongs
@@ -87,8 +102,8 @@ to evaluation logs.
 ### Duplicate delegations (intent v2 legacy)
 
 The following section describes the historical `tau-real-intent/2` pipeline.
-New scoring uses `tau-real-intent/3` and does not run the extra repetition check;
-old v2 records remain readable with their frozen repetition judgments.
+Current scoring uses `tau-real-intent/4`. Historical v2 records retain their
+frozen repetition judgments when read.
 
 User extraction merges repeated emphasis while retaining explicitly requested
 repetitions. Backend extraction retains independently issued goals even when
@@ -173,9 +188,9 @@ samples. On-time means response delay < 2.75 seconds, independent of tools;
 yield confirmation requires one second of silence without a timeliness deadline.
 See [interaction-metrics.md](interaction-metrics.md) for exact definitions.
 
-Historical `real_voice` results retain their recorded versions and remain
-separate from the unified metrics. Late rate and audible pre-tool speech are
-retired from new output; historical definitions do not govern new recordings.
+Historical `real_voice` results can be summarized from their saved scores and
+samples. New scoring uses `tau-voice-interaction/4` and reports unavailable
+when classified media evidence is missing.
 
 Infrastructure and caller errors retain diagnostic detail but do not enter
 headline valid-sample aggregates. A model failure with complete evidence remains
@@ -211,9 +226,9 @@ and model ability scores are separate.
 
 Source revisions, licenses and upstream file hashes are shipped in
 `tau2/diagnostics/SOURCE.json`. The independent metric versions are
-`tau-real-intent/3`, `tau-real-execution/1`, and, for new source-classified voice
+`tau-real-intent/4`, `tau-real-execution/1`, and, for new source-classified voice
 records, `tau-voice-interaction/4`. Duplicate delegation checking was a legacy
-τ extension (`tau-intent-repetition/1`); current intent v3 does not invoke it.
+τ extension (`tau-intent-repetition/1`).
 The pinned original REAL source provenance remains in `SOURCE.json`.
 
 Implementation test results and the real frontend authentication limitation are

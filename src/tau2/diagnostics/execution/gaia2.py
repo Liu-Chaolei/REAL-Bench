@@ -106,9 +106,11 @@ def _metadata_for_snapshot(snapshot, root, manifest, *, use_cache=True):
             return cached
 
     from tau2.domains.gaia2.tools import Gaia2Tools
-    from tau2.domains.gaia2.utils import read_snapshot
+    from tau2.domains.gaia2.utils import read_snapshot, resolve_assets
 
-    tools = Gaia2Tools(read_snapshot(snapshot, root), assets=Path(manifest["assets"]))
+    tools = Gaia2Tools(
+        read_snapshot(snapshot, root), assets=resolve_assets(root, manifest)
+    )
     try:
         result = _extract_metadata(tools)
     finally:

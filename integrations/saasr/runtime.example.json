@@ -5,6 +5,7 @@
   "devices": ["cuda:0"],
   "model_dir": "/path/to/Qwen3-TTS-12Hz-1.7B-Base",
   "scene_index": "scenes/compact/index.json",
+  "prepared_scene_dir": "../../data/saasr/prepared",
   "request_timeout_seconds": 900,
   "prepare_timeout_seconds": 3600
 }

@@ -1,6 +1,7 @@
 # Parallel runner: a shared task queue for tau-bench, tau-voice, and tau-multi
 
-Status: draft design (2026-08-04)
+Historical design from 2026-08-04. The multi-provider `run_multiple.py` launcher
+described here has been retired.
 
 **Scope**: standard tau (text), tau-voice, and tau-multi (the multilingual
 pool/preset drivers on `soham/tau-multilingual`). Hyper-tau is explicitly

@@ -121,8 +121,4 @@ Qwen 源码版本为 `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`。
 最终相关回归检查 12 项通过；此前不限时、评分及断点续跑检查 14 项通过，二者有重叠。
 相关修改通过 Ruff 检查与格式检查，`git diff --check` 通过；τ 主 `uv.lock` 和 Qwen 工作区没有变更。
 
-```bash
-LITELLM_LOCAL_MODEL_COST_MAP=True integrations/qwen_audio_agent/run_hpc.sh smoke \
-  --config integrations/qwen_audio_agent/config.speech-to-speech.example.json \
-  --task-ids 0 1 2 --max-seconds 0 --save-to qwen-s2s-unlimited-new
-```
+现用启动方式见 [Qwen Audio Agent 指南](README.md)。

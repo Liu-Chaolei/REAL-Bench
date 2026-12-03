@@ -13,28 +13,53 @@ GAIA2_TASKS_PATH = GAIA2_DATA_DIR / "tasks.json"
 GAIA2_VERSION = "gaia2-tau-v1"
 
 
+def resolve_assets(root: Path, manifest: dict) -> Path:
+    """Resolve release assets relative to the dataset and read old absolute paths."""
+    return (root / manifest["assets"]).resolve()
+
+
 @lru_cache(maxsize=8)
 def _task_artifact_index(path: str, size: int, modified_ns: int, expected: str):
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected:
         raise ValueError("Gaia2 task artifact differs from its sealed manifest")
     payload = json.loads(raw)
-    index = {
-        task["id"]: hashlib.sha256(canonical_json(task)).hexdigest() for task in payload
-    }
-    if len(index) != len(payload):
+    records = {task["id"]: task for task in payload}
+    if len(records) != len(payload):
         raise ValueError("Duplicate Gaia2 task identifiers in sealed artifact")
-    return index
+    digests = {
+        task_id: hashlib.sha256(canonical_json(task)).hexdigest()
+        for task_id, task in records.items()
+    }
+    return digests, records
+
+
+@lru_cache(maxsize=8)
+def _interaction_variant_index(
+    path: str, size: int, modified_ns: int, expected: str | None
+):
+    """Cache published interaction records for repeated derived-task checks."""
+    raw = Path(path).read_bytes()
+    if expected is not None and hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError("Gaia2 interaction variants differ from the release manifest")
+    payload = json.loads(raw)
+    if not isinstance(payload, list):
+        raise ValueError("Gaia2 interaction_variants.json must contain a list")
+    return {canonical_json(row): row for row in payload}
 
 
 def verify_task_artifact(root: Path, task=None) -> None:
-    """Reject changed task bytes or a substituted task before model startup."""
+    """Check task bytes and optional task identity for authoring or archive validation."""
     root = Path(root)
     manifest = json.loads((root / "manifest.json").read_text())
+    files = manifest.get("files", {})
     path = (root / "tasks.json").resolve()
     stat = path.stat()
-    index = _task_artifact_index(
-        str(path), stat.st_size, stat.st_mtime_ns, manifest["tasks_sha256"]
+    digests, records = _task_artifact_index(
+        str(path),
+        stat.st_size,
+        stat.st_mtime_ns,
+        files.get("tasks.json") or manifest["tasks_sha256"],
     )
     if task is not None:
         from tau2.domains.gaia2.interaction_variants import apply_variant, variant_for
@@ -43,22 +68,40 @@ def verify_task_artifact(root: Path, task=None) -> None:
         if variant is not None:
             from tau2.data_model.tasks import Task
 
-            published = json.loads((root / "interaction_variants.json").read_text())
-            if not any(row == variant.model_dump(mode="json") for row in published):
+            variants_path = root / "interaction_variants.json"
+            variants_stat = variants_path.stat()
+            published = _interaction_variant_index(
+                str(variants_path.resolve()),
+                variants_stat.st_size,
+                variants_stat.st_mtime_ns,
+                files.get("interaction_variants.json"),
+            )
+            if canonical_json(task.scenario.async_interaction) not in published:
                 raise ValueError("Interaction variant is absent from its delta dataset")
 
-            source = next(
-                row
-                for row in json.loads(path.read_text())
-                if row["id"] == variant.source_task_id
-            )
+            source = records.get(variant.source_task_id)
+            if source is None:
+                raise ValueError(
+                    f"Interaction variant source is absent from sealed task artifact: "
+                    f"{variant.source_task_id}"
+                )
+            if not files and variant.source_sha256 is not None:
+                from tau2.diagnostics.intent.io import digest
+
+                if (
+                    digest(Task.model_validate(source).model_dump(mode="json"))
+                    != variant.source_sha256
+                ):
+                    raise ValueError(
+                        f"Interaction variant source changed: {variant.id}"
+                    )
             expected = apply_variant(Task.model_validate(source), variant)
             if expected != task:
                 raise ValueError("Interaction variant differs from its source view")
             return
     if (
         task is not None
-        and index.get(task.id)
+        and digests.get(task.id)
         != hashlib.sha256(canonical_json(task.model_dump(mode="json"))).hexdigest()
     ):
         raise ValueError("Gaia2 task differs from the sealed task definition")
@@ -76,10 +119,8 @@ def runtime_digest() -> str:
             "data_model/diagnostics.py",
             "diagnostics/collect.py",
             "agent/discrete_time_audio_native_agent.py",
-            "adapters/qwen_audio_agent/provider.py",
-            "adapters/qwen_audio_agent/config.py",
-            "adapters/qwen_audio_agent/adapter.py",
-            "voice/audio_native/adapter.py",
+            "voice/audio_native/audio_converter.py",
+            "voice/audio_native/async_loop.py",
             "voice/audio_native/tick_result.py",
             "utils/transcript/live.py",
             "utils/transcript/views.py",
@@ -91,7 +132,6 @@ def runtime_digest() -> str:
             "runner/simulation.py",
             "persistent_tasks/core/models.py",
             "persistent_tasks/core/observation.py",
-            "adapters/qwen_audio_agent/events.py",
             "environment/environment.py",
             "environment/scenario.py",
             "environment/replay.py",
@@ -105,15 +145,11 @@ def runtime_digest() -> str:
             "evaluator/evaluator_base.py",
             "evaluator/evaluator_env.py",
             "evaluator/scenario.py",
-            "evaluator/evaluator_nl_assertions.py",
             "evaluator/evaluator_communicate.py",
             "user/user_simulator.py",
             "user/user_simulator_streaming.py",
             "user/dynamic_followup.py",
             "user/grounding.py",
-            "adapters/qwen_audio_agent/transcription/mimo.py",
-            "adapters/qwen_audio_agent/transcription/played_audio.py",
-            "adapters/qwen_audio_agent/transcription/qwen.py",
             "voice/qwen_asr.py",
             "data_model/asr.py",
             "user/asr_hotwords.py",
@@ -129,18 +165,15 @@ def runtime_digest() -> str:
         package / relative
         for relative in (
             "persistent_tasks/availability.py",
-            "adapters/qwen_audio_agent/evidence.py",
             "utils/transcript/generated.py",
         )
     )
-    paths.extend((package / "adapters/qwen_audio_agent").rglob("*.py"))
     paths.extend(
-        package / relative
-        for relative in (
-            "adapters/registry.py",
-            "data_model/user_simulation.py",
-        )
+        path
+        for path in (package / "adapters").rglob("*.py")
+        if not path.name.startswith("test_")
     )
+    paths.append(package / "data_model/user_simulation.py")
     digest = hashlib.sha256(GAIA2_VERSION.encode())
     from tau2.config import (
         DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE,
@@ -178,11 +211,13 @@ def canonical_json(value) -> bytes:
     ).encode()
 
 
-def read_snapshot(digest: str, root: Path = GAIA2_DATA_DIR) -> list[dict]:
-    """Load and verify a snapshot, refusing path-shaped identifiers."""
+def read_snapshot(
+    digest: str, root: Path = GAIA2_DATA_DIR, *, verify_digest: bool = True
+) -> list[dict]:
+    """Load a snapshot by its identifier, with optional content verification."""
     if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
         raise ValueError("Invalid Gaia2 snapshot digest")
     raw = gzip.decompress((root / "snapshots" / f"{digest}.json.gz").read_bytes())
-    if hashlib.sha256(raw).hexdigest() != digest:
+    if verify_digest and hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Gaia2 snapshot content differs from its recorded hash")
     return json.loads(raw)

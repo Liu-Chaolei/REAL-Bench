@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
-from tau2.voice.audio_native.avartha_pipecat.provider import (
+from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+from tau2.adapters.avartha_pipecat.provider import (
     HARNESS_TOOLS_PROTOCOL,
     AgentLLMStartedEvent,
     AgentPlaybackEvent,

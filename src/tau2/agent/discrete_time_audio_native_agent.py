@@ -9,7 +9,7 @@ The agent is provider-agnostic - it works with any adapter implementing Discrete
 Key features:
 - Tick-based audio exchange: one tick = one call to get_next_chunk()
 - Proper audio timing: agent audio capped per tick, excess buffered
-- Proportional transcript: text distributed based on audio played
+- Playback transcription: the evaluator observes only presented audio
 - Tool support: tool calls returned to orchestrator for execution
 - Interruption handling: client-side truncation on user speech
 - Multi-provider support: OpenAI Realtime and xAI Grok Voice
@@ -45,26 +45,32 @@ from typing import TYPE_CHECKING, List, Literal, Optional, Tuple, Union
 from loguru import logger
 
 if TYPE_CHECKING:
+    from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+    from tau2.adapters.nova.provider import NovaVADConfig
+    from tau2.adapters.openai.provider import OpenAIVADConfig
+    from tau2.adapters.qwen.provider import QwenVADConfig
     from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from tau2.adapters.xai.provider import XAIVADConfig
     from tau2.data_model.cascaded import CascadedConfig
-    from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
-    from tau2.voice.audio_native.nova.provider import NovaVADConfig
-    from tau2.voice.audio_native.openai.provider import OpenAIVADConfig
-    from tau2.voice.audio_native.qwen.provider import QwenVADConfig
-    from tau2.voice.audio_native.xai.provider import XAIVADConfig
+    from tau2.voice.transcription.played_audio.observer import PlaybackObserver
 
 from pydantic import ConfigDict, Field
 
+from tau2.adapters.base import DiscreteTimeAdapter
+from tau2.adapters.registry import adapter_behavior, create_adapter, get_adapter_class
 from tau2.agent.base.streaming import StreamingState
 from tau2.agent.base_agent import FullDuplexAgent, ValidAgentInputMessage
 from tau2.config import (
-    AUDIO_NATIVE_PROVIDER_TYPES,
     DEFAULT_AUDIO_NATIVE_MAX_INACTIVE_SECONDS,
     DEFAULT_AUDIO_NATIVE_PROVIDER,
-    DEFAULT_OPENAI_VAD_THRESHOLD,
     DEFAULT_SEND_AUDIO_INSTANT,
 )
-from tau2.data_model.audio import TELEPHONY_AUDIO_FORMAT, AudioEncoding, AudioFormat
+from tau2.data_model.audio import (
+    TELEPHONY_AUDIO_FORMAT,
+    AudioData,
+    AudioEncoding,
+    AudioFormat,
+)
 from tau2.data_model.message import (
     AssistantMessage,
     EnvironmentMessage,
@@ -79,7 +85,6 @@ from tau2.data_model.usage import UsageRecord
 from tau2.environment.tool import Tool
 from tau2.utils.transcript.linearization import has_meaningful_content
 from tau2.utils.utils import get_now
-from tau2.voice.audio_native.adapter import DiscreteTimeAdapter, create_adapter
 from tau2.voice.audio_native.tick_result import TickResult
 from tau2.voice.pricing import compute_tick_cost
 
@@ -93,6 +98,7 @@ AudioNativeProvider = Literal[
     "avartha_pipecat",
     "phonic",
     "livekit",
+    "launa",
 ]
 
 # VAD config union type (string annotations for lazy resolution)
@@ -102,48 +108,6 @@ VADConfig = Union[
     "NovaVADConfig",
     "QwenVADConfig",
 ]
-
-AUDIO_NATIVE_VOICE_INSTRUCTION = """
-You are a customer service agent handling a voice call with a customer.
-
-# Voice Call Instructions
-
-1. First, authenticate the customer according to the domain policy.
-2. Respond naturally and conversationally.
-3. Be helpful and follow the domain policy.
-""".strip()
-
-CASCADED_MODEL_INSTRUCTION = (
-    AUDIO_NATIVE_VOICE_INSTRUCTION
-    + """
-
-# Transcribed Speech
-
-For the conversation, you will see transcribed speech, not written text. Expect:
-- Misspellings of names, emails, or technical terms
-- Missing or incorrect punctuation (periods, commas)
-- Run-on sentences or incomplete thoughts
-
-Do not use bullets (numbered or unnumbered) or markdown formatting.
-"""
-)
-
-# System prompt without XML tags (for xAI and other providers that prefer plain text)
-AUDIO_NATIVE_SYSTEM_PROMPT_PLAIN = """
-{agent_instruction}
-
-{domain_policy}
-""".strip()
-
-# System prompt with XML tags (for providers that work better with structured prompts)
-AUDIO_NATIVE_SYSTEM_PROMPT_XML = """
-<instructions>
-{agent_instruction}
-</instructions>
-<policy>
-{domain_policy}
-</policy>
-""".strip()
 
 
 class DiscreteTimeAgentState(StreamingState[ValidAgentInputMessage, AssistantMessage]):
@@ -173,38 +137,6 @@ class DiscreteTimeAgentState(StreamingState[ValidAgentInputMessage, AssistantMes
     consecutive_inactive_ticks: int = 0
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
-
-
-def build_audio_native_system_prompt(
-    domain_policy: str,
-    *,
-    provider: AudioNativeProvider,
-    use_xml_prompt: bool = False,
-    agent_instruction_override: Optional[str] = None,
-) -> str:
-    """Assemble the agent prompt without constructing an agent or provider."""
-    # Use plain text by default (use_xml_prompt=False), or XML if explicitly set to True
-    template = (
-        AUDIO_NATIVE_SYSTEM_PROMPT_XML
-        if use_xml_prompt
-        else AUDIO_NATIVE_SYSTEM_PROMPT_PLAIN
-    )
-
-    # Use CASCADED_MODEL_INSTRUCTION for cascaded models (e.g., livekit)
-    # which work with transcribed speech rather than native audio
-    provider_type = AUDIO_NATIVE_PROVIDER_TYPES.get(provider, "audio_native")
-    if provider_type == "cascaded":
-        agent_instruction = CASCADED_MODEL_INSTRUCTION
-    else:
-        agent_instruction = AUDIO_NATIVE_VOICE_INSTRUCTION
-
-    if agent_instruction_override is not None:
-        agent_instruction = agent_instruction_override
-
-    return template.format(
-        agent_instruction=agent_instruction,
-        domain_policy=domain_policy,
-    )
 
 
 class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
@@ -285,8 +217,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
                 used when provider="avartha_pipecat".
         """
         self.tools = tools
-        if provider not in AUDIO_NATIVE_PROVIDER_TYPES:
-            raise ValueError(f"Audio provider {provider!r} is retired or unsupported")
+        adapter_class = get_adapter_class(provider)
         self.domain_policy = domain_policy
         self.tick_duration_ms = tick_duration_ms
         self.modality = modality
@@ -304,10 +235,10 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         self.additional_stop_tool_names = additional_stop_tool_names
         self.avartha_config = avartha_config
         self.qwen_agent_config = qwen_agent_config
-        self.observer_hotwords = None
+        self.playback_observer: PlaybackObserver | None = None
+        self.final_media = None
         self._diagnostics_enabled = False
-        from tau2.adapters.registry import adapter_behavior
-
+        self._caller_upsampler = None
         self.adapter_behavior = adapter_behavior(
             provider, qwen_agent_config, audio_format
         )
@@ -326,53 +257,20 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             self.audio_format.bytes_per_second * tick_duration_ms / 1000
         )
 
-        # VAD config - defaults depend on provider (lazy imports to avoid
-        # pulling in websockets/aiohttp when voice extras aren't installed)
-        if vad_config is not None:
-            self.vad_config = vad_config
-        elif provider == "openai":
-            from tau2.voice.audio_native.openai.provider import (
-                OpenAIVADConfig,
-                OpenAIVADMode,
-            )
+        self.vad_config = vad_config
+        if self.vad_config is None and adapter_class.vad_config_type is not None:
+            self.vad_config = adapter_class.vad_config_type()
 
-            self.vad_config = OpenAIVADConfig(
-                mode=OpenAIVADMode.SERVER_VAD,
-                threshold=DEFAULT_OPENAI_VAD_THRESHOLD,
-            )
-        elif provider == "xai":
-            from tau2.voice.audio_native.xai.provider import XAIVADConfig
-
-            self.vad_config = XAIVADConfig()
-        elif provider == "qwen":
-            from tau2.voice.audio_native.qwen.provider import QwenVADConfig
-
-            self.vad_config = QwenVADConfig()
-        elif (
-            provider == "avartha_pipecat" or self.adapter_behavior.hosted_turn_detection
-        ):
-            # Turn detection is configured on the hosted agent.
-            self.vad_config = None
-        elif provider == "phonic":
-            # Phonic does its own turn detection.
-            self.vad_config = None
-        elif provider == "livekit":
-            from tau2.voice.audio_native.livekit.discrete_time_adapter import (
-                LiveKitVADConfig,
-            )
-
-            self.vad_config = LiveKitVADConfig()
-        else:  # nova
-            from tau2.voice.audio_native.nova.provider import NovaVADConfig
-
-            self.vad_config = NovaVADConfig()
-
-        # Adapter - created lazily if not provided
+        # Adapter instances are created lazily so prompt review needs no transport.
         self._adapter = adapter
         self._owns_adapter = adapter is None
-
-        # Build system prompt
-        self.system_prompt = self._build_system_prompt()
+        policy = (
+            f"<policy>\n{domain_policy}\n</policy>" if use_xml_prompt else domain_policy
+        )
+        instructions = agent_instruction_override
+        if instructions and use_xml_prompt:
+            instructions = f"<instructions>\n{instructions}\n</instructions>"
+        self.system_prompt = f"{instructions}\n\n{policy}" if instructions else policy
 
         self.done = False
 
@@ -397,19 +295,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             )
             logger.info(f"Agent audio taps enabled, output dir: {audio_taps_dir}")
 
-    def _build_system_prompt(self) -> str:
-        """Build the same prompt used by offline review."""
-        if self.adapter_behavior.policy_only:
-            # The remote system retains its native agent instructions. Only
-            # public business policy/language guidance is added by its launcher.
-            return self.domain_policy
-        return build_audio_native_system_prompt(
-            self.domain_policy,
-            provider=self.provider,
-            use_xml_prompt=self.use_xml_prompt,
-            agent_instruction_override=self.agent_instruction_override,
-        )
-
     @property
     def adapter(self) -> DiscreteTimeAdapter:
         """Get the adapter, creating it if needed based on provider."""
@@ -428,7 +313,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
                 language=self.language,
                 avartha_config=self.avartha_config,
                 qwen_agent_config=self.qwen_agent_config,
-                observer_hotwords=self.observer_hotwords,
             )
         if self._diagnostics_enabled:
             self._adapter.enable_diagnostics()
@@ -449,7 +333,11 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         if message_history is None:
             message_history = []
 
-        # Connect adapter if not connected
+        observer = self.playback_observer
+        if self._caller_upsampler is not None:
+            self._caller_upsampler.reset()
+        if observer is not None:
+            observer.validate_config()
         if not self.adapter.is_connected:
             self.adapter.connect(
                 system_prompt=self.system_prompt,
@@ -457,6 +345,12 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
                 vad_config=self.vad_config,
                 modality=self.modality,
             )
+        if observer is not None:
+            try:
+                observer.connect()
+            except BaseException:
+                self.cleanup()
+                raise
 
         return DiscreteTimeAgentState(
             system_messages=[SystemMessage(role="system", content=self.system_prompt)],
@@ -550,6 +444,10 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             # Re-raise to trigger proper error handling (retry, error.json, etc.)
             raise
 
+        if self.playback_observer is not None:
+            tick_result.live_transcript = self.playback_observer.observe(
+                tick_result, tick_result.playback_audio_format or self.audio_format
+            )
         state.last_tick_result = tick_result
 
         # Check for provider inactivity (warning only, does not raise)
@@ -689,29 +587,48 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         if audio_bytes is None:
             return self._get_silence()
 
-        if self.adapter_behavior.input_audio_format is not None:
-            if chunk.audio_format != self.audio_format:
-                raise ValueError(
-                    f"Expected Agent input {self.audio_format}, got {chunk.audio_format}"
-                )
-            if len(audio_bytes) % self.audio_format.bytes_per_sample:
-                raise ValueError("Agent input has an incomplete PCM sample")
+        source_format = chunk.audio_format
+        if source_format is None:
+            if self.adapter_behavior.input_audio_format is not None:
+                raise ValueError("Agent input audio format is required")
             return audio_bytes
-
-        # Verify format matches configured audio format
-        # The user simulator should already output the correct format
-        if (
-            chunk.audio_format
-            and chunk.audio_format.encoding == self.audio_format.encoding
+        if len(audio_bytes) % source_format.bytes_per_sample:
+            raise ValueError("Agent input has an incomplete audio sample")
+        if source_format == self.audio_format:
+            return audio_bytes
+        if self.audio_format.channels != 1 or not (
+            self.audio_format.is_pcm16 or self.audio_format.is_ulaw
         ):
-            return audio_bytes
+            raise ValueError(
+                f"Cannot convert caller audio from {source_format} to {self.audio_format}"
+            )
 
-        # If format doesn't match, we'd need conversion here
-        # For now, assume it's already in the right format
-        logger.warning(
-            f"Expected {self.audio_format.encoding} format, got {chunk.audio_format}"
+        if (
+            source_format == TELEPHONY_AUDIO_FORMAT
+            and self.audio_format.is_pcm16
+            and self.audio_format.sample_rate > source_format.sample_rate
+            and self.audio_format.sample_rate % source_format.sample_rate == 0
+        ):
+            from tau2.voice.audio_native.audio_converter import CallerAudioUpsampler
+
+            if self._caller_upsampler is None:
+                self._caller_upsampler = CallerAudioUpsampler(
+                    self.audio_format.sample_rate
+                )
+            return self._caller_upsampler.convert_input(audio_bytes)
+
+        from tau2.voice.utils.audio_preprocessing import (
+            convert_to_mono,
+            convert_to_pcm16,
+            convert_to_ulaw,
+            resample_audio,
         )
-        return audio_bytes
+
+        audio = convert_to_mono(
+            convert_to_pcm16(AudioData(data=audio_bytes, format=source_format))
+        )
+        audio = resample_audio(audio, self.audio_format.sample_rate)
+        return convert_to_ulaw(audio).data if self.audio_format.is_ulaw else audio.data
 
     def _handle_tool_result(
         self,
@@ -762,7 +679,10 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         """
         # get_played_agent_audio() returns exactly bytes_per_tick, already padded
         agent_audio = tick_result.get_played_agent_audio()
-        transcript = tick_result.proportional_transcript or ""
+        live = tick_result.live_transcript
+        transcript = (
+            "".join(fragment.text for fragment in live.fragments) if live else ""
+        )
 
         # Use the configured audio format
         audio_format = tick_result.playback_audio_format or self.audio_format
@@ -771,7 +691,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         if tick_result.media_origin is not None:
             has_speech = bool(tick_result.speech_intervals)
         else:
-            from tau2.data_model.audio import AudioData
             from tau2.voice.audio_activity import detect_speech
             from tau2.voice.utils.audio_preprocessing import convert_to_pcm16
 
@@ -816,7 +735,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         )
         # Check if this is a stop message (done or transfer tool call)
         message = self._check_if_stop_toolcall(message)
-        self._last_media_message = message
         return message
 
     def _create_empty_response(self) -> AssistantMessage:
@@ -850,37 +768,19 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             return []
         return self._adapter.get_usage_records()
 
-    def create_initial_message(
-        self, content: str = "Hi! How can I help you today?"
-    ) -> AssistantMessage:
-        """Create the initial greeting message with silence audio.
-
-        The initial message is text-only (no TTS) but includes silence audio
-        to maintain temporal alignment in the tick-based trajectory.
-
-        Args:
-            content: The greeting text content.
-
-        Returns:
-            AssistantMessage with text content and silence audio.
-        """
-        # Generate silence audio for one tick
+    def create_initial_message(self, content: str | None = None) -> AssistantMessage:
+        """Initialize the caller's audio clock with silence."""
         output_format = self._get_output_audio_format()
         silence = self._get_output_silence()
-        if not self.adapter_behavior.initial_greeting:
-            # An external system has not spoken merely because the harness
-            # created its first tick. Let the real voice conversation open.
-            content = None
         return AssistantMessage(
             role="assistant",
-            content=content,
             is_audio=False,
             audio_content=base64.b64encode(silence).decode("utf-8"),
             audio_format=output_format,
             timestamp=get_now(),
             chunk_id=0,
             is_final_chunk=True,
-            contains_speech=False,  # It's a text greeting, not synthesized speech
+            contains_speech=False,
             cost=0.0,
         )
 
@@ -918,11 +818,11 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         Args:
             participant_chunk: The last chunk from the user (unused).
             state: The final agent state (unused).
-            tool_results: Any pending tool results not yet delivered (unused).
+            tool_results: Completed tool results still awaiting delivery.
         """
         if self._agent_input_tap:
             self._agent_input_tap.save()
-        if self.adapter_behavior.flush_results_on_stop and tool_results is not None:
+        if self._adapter is not None and tool_results is not None:
             messages = (
                 tool_results.tool_messages
                 if isinstance(tool_results, MultiToolMessage)
@@ -933,7 +833,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         if self._agent_output_tap:
             self._agent_output_tap.save()
             logger.info("Saved agent_input audio tap")
-        self.cleanup()
+        self._close_session(deliver_tool_results=True)
 
     def cleanup(self) -> None:
         """Clean up resources (disconnect from API).
@@ -941,35 +841,30 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         Note: Prefer using stop() which is called automatically by the orchestrator.
         This method is kept for backwards compatibility and explicit cleanup.
         """
-        if self._owns_adapter and self._adapter is not None:
-            tail = self._adapter.finish_media()
-            message = getattr(self, "_last_media_message", None)
-            if tail and message is not None:
-                destinations = [message]
-                recorder = getattr(self, "diagnostic_recorder", None)
-                if recorder is not None and recorder.media_ticks:
-                    destinations.append(recorder.media_ticks[-1].agent_chunk)
-                for destination in destinations:
-                    if destination is not None and destination.raw_data is not None:
-                        for key, rows in tail.items():
-                            if key == "media_cutoff":
-                                destination.raw_data[key] = rows
-                            else:
-                                destination.raw_data.setdefault(key, []).extend(rows)
-                        raw = destination.raw_data
-                        played = [
-                            r for r in tail["media_timeline"] if r["role"] == "agent"
-                        ]
-                        if played and raw.get("playback_start_monotonic") is not None:
-                            raw["played_stream_duration_ms"] = max(
-                                raw["played_stream_duration_ms"],
-                                (
-                                    max(r["end"] for r in played)
-                                    - raw["playback_start_monotonic"]
-                                )
-                                * 1000,
+        self._close_session()
+
+    def _close_session(self, *, deliver_tool_results: bool = False) -> None:
+        tail = None
+        try:
+            if self._owns_adapter and self._adapter is not None:
+                tail = self._adapter.finish_media()
+                if tail is not None:
+                    self.final_media = tail
+        finally:
+            try:
+                if deliver_tool_results and self._adapter is not None:
+                    self._adapter.flush_tool_results()
+            finally:
+                try:
+                    if self._owns_adapter and self._adapter is not None:
+                        self._adapter.disconnect()
+                finally:
+                    if self.playback_observer is not None:
+                        self.playback_observer.close(tail)
+                        if tail is not None:
+                            tail["played_stream_end_ms"] = (
+                                self.playback_observer.played_duration_ms
                             )
-            self._adapter.disconnect()
 
     @property
     def has_pending_output(self) -> bool:
@@ -983,8 +878,13 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             self._adapter.enable_diagnostics()
 
     def get_run_metadata(self):
-        """Read public adapter provenance after its connection has closed."""
-        return self._adapter.get_run_metadata() if self._adapter is not None else {}
+        """Read public Agent and evaluator-observer provenance."""
+        metadata = self._adapter.get_run_metadata() if self._adapter is not None else {}
+        if self.playback_observer is not None:
+            metadata.setdefault("system_metadata", {}).update(
+                self.playback_observer.summary()
+            )
+        return metadata
 
     def get_diagnostic_evidence(self):
         """Read optional evidence without inspecting Provider internals."""
@@ -995,17 +895,15 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         )
 
     def recheck_heard_audio(self, evidence, fragments):
-        """Delegate observer rechecking only when an adapter already exists."""
-        return (
-            self._adapter.recheck_heard_audio(evidence, fragments)
-            if self._adapter is not None
-            else {"status": "unavailable"}
-        )
+        """Recheck the public playback transcript using the shared recognizer."""
+        if self.playback_observer is None:
+            return {"status": "unavailable"}
+        return self.playback_observer.recheck(evidence, fragments)
 
     def set_observer_stage(self, stage: int) -> None:
         """Advance evaluator-side staged ASR vocabulary after real speech starts."""
-        if self._adapter is not None:
-            self._adapter.set_observer_stage(stage)
+        if self.playback_observer is not None:
+            self.playback_observer.activate_stage(stage)
 
     def get_async_evidence_source(self):
         """Return an optional passive evidence port implemented by the transport Adapter."""
@@ -1040,10 +938,13 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         )
 
     def get_final_live_transcript(self):
-        """Return observer text finalized during adapter shutdown."""
-        if self._adapter is None:
-            return None, None
-        return self._adapter.get_final_live_transcript()
+        """Return observer text finalized during evaluator shutdown."""
+        observer = self.playback_observer
+        return (
+            (observer.final_transcript, observer.final_error)
+            if observer
+            else (None, None)
+        )
 
     def _check_if_stop_toolcall(self, message: AssistantMessage) -> AssistantMessage:
         """Check if the message is a stop message.
@@ -1053,7 +954,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         is_stop = False
         if message.tool_calls:
             for tool_call in message.tool_calls:
-                if (
+                if tool_call.invalid_arguments is None and (
                     tool_call.name == self.STOP_FUNCTION_NAME
                     or tool_call.name in self.additional_stop_tool_names
                 ):

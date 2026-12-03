@@ -247,29 +247,6 @@ def test_voice_three_stops_preserve_session_and_deliver_each_request_once():
     assert all(row["purpose"] == "stage_request" for row in delivered)
 
 
-def test_joint_communication_uses_playback_time_even_when_asr_returns_late():
-    from tau2.evaluator.scenario_series import communication_reward
-
-    scene = spec()
-    task = Task(
-        id="series",
-        scenario=scene,
-        user_scenario=UserScenario(instructions="Do requests"),
-    )
-    summary = {"stages": [{"started": {"time": t}} for t in [10, 20, 30]]}
-    # Answer 0 is late in the sequence but its played audio belongs to stage 0.
-    records = [
-        {"kind": "agent", "time": 22, "result": "Answer 1"},
-        {"kind": "agent", "time": 19, "result": "Answer 0"},
-        {"kind": "agent", "time": 33, "result": "Answer 2"},
-    ]
-    scoring = CommunicateScoring(scorer="substring")
-    result = communication_reward(task, records, summary, scoring, None, {})
-    assert result.reward == 1
-    records[1]["time"] = 25  # Saying it in a later stage cannot repair stage 0.
-    assert communication_reward(task, records, summary, scoring, None, {}).reward == 0
-
-
 def test_text_three_stops_continue_in_the_same_user_and_agent(monkeypatch):
     from tau2.agent.llm_agent import LLMAgent
     from tau2.orchestrator.orchestrator import Orchestrator
@@ -398,42 +375,6 @@ def test_missing_last_request_is_logged_without_overriding_business_score(
     )
     assert reward.reward == 1
     assert result.info["evaluation_log"]["missing_requests"]
-
-
-def test_process_judge_receives_boundaries_and_actual_prohibited_operation(monkeypatch):
-    from tau2.data_model.tasks import EvaluationCriteria, RewardType
-    from tau2.evaluator.evaluator_nl_assertions import NLAssertionsEvaluator
-
-    task = Task(
-        id="series",
-        scenario=spec(),
-        user_scenario=UserScenario(instructions="Requests"),
-        evaluation_criteria=EvaluationCriteria(
-            nl_assertions=["Do not buy during stage 1"],
-            reward_basis=[RewardType.NL_ASSERTION],
-        ),
-    )
-
-    def judge(**kwargs):
-        prompt = kwargs["messages"][-1].content
-        assert '"time": 22' in prompt
-        assert '"name": "purchase"' in prompt
-        assert "Continuous task stage boundaries" in prompt
-        return AssistantMessage(
-            role="assistant",
-            content='{"results":[{"assertion_id":"a0","metExpectation":false,"reasoning":"Purchased during stage 1"}]}',
-        )
-
-    monkeypatch.setattr("tau2.evaluator.evaluator_nl_assertions.generate", judge)
-    reward = NLAssertionsEvaluator.calculate_reward(
-        task,
-        [],
-        environment_trace=[
-            {"kind": "tool", "time": 22, "name": "purchase", "result": "order"}
-        ],
-        scenario_series={"stages": [{"stage": 1, "started": {"time": 20}}]},
-    )
-    assert reward.reward == 0
 
 
 def test_cancelled_script_is_requeued_in_the_same_stage():

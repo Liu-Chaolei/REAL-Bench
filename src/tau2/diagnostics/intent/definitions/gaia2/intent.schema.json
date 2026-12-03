@@ -46,13 +46,6 @@
       "items": {
         "$ref": "#/$defs/constraint"
       }
-    },
-    "ambiguities": {
-      "description": "原文真实的不确定信息，没有则省略。",
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/ambiguity"
-      }
     }
   },
   "required": [
@@ -195,7 +188,7 @@
       ]
     },
     "time_of_day": {
-      "description": "明确表达的日内时刻，统一为24小时格式。未确定的部分应在 ambiguities 中保存，不能猜测。",
+      "description": "明确表达的日内时刻，统一为24小时格式。保留原文明确给出的精度。",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -316,9 +309,6 @@
         },
         {
           "$ref": "#/$defs/selection_value"
-        },
-        {
-          "$ref": "#/$defs/undetermined"
         },
         {
           "$ref": "#/$defs/goal_ref"
@@ -764,48 +754,6 @@
         "anchor"
       ]
     },
-    "ambiguity": {
-      "description": "输入与允许上下文本身不能唯一确定的语义信息。位置、原因和候选属于业务语义；原文依据在外层 evidence。",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "path": {
-          "description": "未确定参数在 intent 内的 JSON Pointer 路径。",
-          "type": "string",
-          "minLength": 1
-        },
-        "reason": {
-          "description": "说明原文存在何种不确定性。",
-          "type": "string",
-          "minLength": 1
-        },
-        "candidates": {
-          "description": "可确定的候选解释；无法列出时省略。",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/value"
-          }
-        }
-      },
-      "required": [
-        "path",
-        "reason"
-      ]
-    },
-    "undetermined": {
-      "description": "已表达的参数尚不能唯一确定。使用此标记及 ambiguities 保留不确定性；不是未提出要求，也不是明确空值。",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "description": "语义值未确定的类型标记。",
-          "const": "undetermined"
-        }
-      }
-    },
     "output": {
       "description": "一个操作输出绑定；角色描述该实体与操作的关系，不是创建专用标签。",
       "type": "object",
@@ -905,7 +853,7 @@
               "const": "exactly"
             },
             "count": {
-              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。真实歧义用 undetermined 并记录 ambiguities；不从隐藏状态推算数量。",
+              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。使用原文给出的数量或明确的取值来源。",
               "oneOf": [
                 {
                   "type": "integer",
@@ -916,9 +864,6 @@
                 },
                 {
                   "$ref": "#/$defs/trigger_field"
-                },
-                {
-                  "$ref": "#/$defs/undetermined"
                 }
               ]
             }
@@ -938,7 +883,7 @@
               "const": "at_least"
             },
             "count": {
-              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。真实歧义用 undetermined 并记录 ambiguities；不从隐藏状态推算数量。",
+              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。使用原文给出的数量或明确的取值来源。",
               "oneOf": [
                 {
                   "type": "integer",
@@ -949,9 +894,6 @@
                 },
                 {
                   "$ref": "#/$defs/trigger_field"
-                },
-                {
-                  "$ref": "#/$defs/undetermined"
                 }
               ]
             }
@@ -971,7 +913,7 @@
               "const": "at_most"
             },
             "count": {
-              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。真实歧义用 undetermined 并记录 ambiguities；不从隐藏状态推算数量。",
+              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。使用原文给出的数量或明确的取值来源。",
               "oneOf": [
                 {
                   "type": "integer",
@@ -982,9 +924,6 @@
                 },
                 {
                   "$ref": "#/$defs/trigger_field"
-                },
-                {
-                  "$ref": "#/$defs/undetermined"
                 }
               ]
             }
@@ -1004,7 +943,7 @@
               "const": "range"
             },
             "min_count": {
-              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。真实歧义用 undetermined 并记录 ambiguities；不从隐藏状态推算数量。",
+              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。使用原文给出的数量或明确的取值来源。",
               "oneOf": [
                 {
                   "type": "integer",
@@ -1015,14 +954,11 @@
                 },
                 {
                   "$ref": "#/$defs/trigger_field"
-                },
-                {
-                  "$ref": "#/$defs/undetermined"
                 }
               ]
             },
             "max_count": {
-              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。真实歧义用 undetermined 并记录 ambiguities；不从隐藏状态推算数量。",
+              "description": "对象数量：明确非负整数，或从对象/未来事件读取的动态数量。使用原文给出的数量或明确的取值来源。",
               "oneOf": [
                 {
                   "type": "integer",
@@ -1033,9 +969,6 @@
                 },
                 {
                   "$ref": "#/$defs/trigger_field"
-                },
-                {
-                  "$ref": "#/$defs/undetermined"
                 }
               ]
             }
@@ -1059,14 +992,11 @@
           "required": [
             "mode"
           ]
-        },
-        {
-          "$ref": "#/$defs/undetermined"
         }
       ]
     },
     "temporal_anchor": {
-      "description": "统一的时间来源结构。仅保存原文及允许上下文所支持的基准；真实基准歧义使用 undetermined 和 ambiguities。",
+      "description": "统一的时间来源结构。仅保存原文及允许上下文所支持的基准。",
       "oneOf": [
         {
           "description": "本次 USER 请求的时点，不取主机当前日期。",
@@ -1171,9 +1101,6 @@
             "kind",
             "value"
           ]
-        },
-        {
-          "$ref": "#/$defs/undetermined"
         }
       ]
     }

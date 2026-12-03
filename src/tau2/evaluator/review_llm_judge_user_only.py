@@ -421,6 +421,7 @@ class UserOnlyReviewer:
         ]
 
         assistant_message = generate(
+            api_role="REVIEW",
             model=review_model,
             messages=messages,
             call_name="llm_judge_user_only_review",
@@ -520,6 +521,7 @@ class FullDuplexUserOnlyReviewer:
         ]
 
         assistant_message = generate(
+            api_role="REVIEW",
             model=review_model,
             messages=llm_messages,
             call_name="llm_judge_user_only_streaming_review",

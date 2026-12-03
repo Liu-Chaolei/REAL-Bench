@@ -1070,12 +1070,16 @@ class Orchestrator(BaseOrchestrator[AgentT, UserT, Message]):
             self.trajectory.append(user_msg)
             diagnostic_recorder = getattr(self.environment, "diagnostic_recorder", None)
             if diagnostic_recorder is not None and not user_msg.is_tool_call():
+                scenario_input_id = (user_msg.raw_data or {}).get("scenario_input_id")
                 diagnostic_recorder.message_event(
                     "user_turn",
                     "user",
                     user_msg.content or "",
                     ["agent"],
                     event_id=f"message:{self.step_count}:user",
+                    metadata={"scenario_input_id": scenario_input_id}
+                    if scenario_input_id
+                    else None,
                 )
             self.message = user_msg
             self.from_role = Role.USER

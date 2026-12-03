@@ -101,6 +101,7 @@ class SaasrSession:
         language,
         identity=None,
         foreground_synthesizer=None,
+        prepared_scene=None,
     ):
         self.config = config
         self.scene_yaml = Path(scene_yaml).resolve()
@@ -126,7 +127,7 @@ class SaasrSession:
         if hasattr(self.pool, "register_session"):
             self.pool.register_session(self)
         try:
-            self.prepare()
+            self.prepare(prepared_scene)
         except BaseException:
             self.close()
             raise
@@ -137,7 +138,7 @@ class SaasrSession:
             {
                 "scene_yaml": str(self.scene_yaml),
                 "model_dir": str(self.config.model_dir),
-                "scene_seed": self.seed,
+                "scene_seed": self.scene["seed"] if not prepare else self.seed,
                 **payload,
             },
             prepare=prepare,
@@ -151,11 +152,17 @@ class SaasrSession:
             except TimeoutError:
                 pass
 
-    def prepare(self):
+    def prepare(self, prepared_scene=None):
         """Prepare all background before the remote Agent session is opened."""
-        self.scene = self.request(
-            {"op": "prepare", "output_dir": str(self.directory / "scene")}, prepare=True
-        )
+        if prepared_scene is None:
+            self.scene = self.request(
+                {"op": "prepare", "output_dir": str(self.directory / "scene")},
+                prepare=True,
+            )
+        else:
+            directory = Path(prepared_scene).resolve()
+            self.scene = json.loads((directory / "scene.json").read_text())
+            self.scene["directory"] = str(directory)
         if self.scene["sample_rate"] != PCM_SAMPLE_RATE:
             raise ValueError("SAASR worker returned an incompatible sample rate")
         directory = Path(self.scene["directory"])

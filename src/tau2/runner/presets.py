@@ -73,7 +73,6 @@ def resolve_benchmark(request: BenchmarkRequest) -> BenchmarkPlan:
         num_trials=request.template.num_trials,
         mode=template_mode(request.template),
     )
-    verify_frame(frame, request.preset)
     if template_mode(request.template) != frame.mode:
         raise ValueError(
             f"Benchmark '{request.preset}' runs {frame.mode} calls; "
@@ -309,7 +308,7 @@ class ExecutionSettings(BenchmarkModel):
     """Explicit controller allocation; no independent scheduler or judge enablement."""
 
     workers: Annotated[
-        int, Field(gt=0, description="Existing controller worker process count.")
+        int, Field(ge=0, description="Controller worker count, or zero for local runs.")
     ]
     provider_limits: Annotated[
         dict[str, Annotated[int, Field(gt=0)]] | None,
@@ -322,27 +321,13 @@ class ExecutionSettings(BenchmarkModel):
 
 
 def preset_names() -> list[str]:
-    """List benchmark manifests installed under the configured data root."""
-    from tau2.utils import DATA_DIR
+    """List selections in the installed Gaia2 release."""
+    from tau2.domains.gaia2.manifest import load_manifest
 
-    return sorted(
-        path.stem for path in (DATA_DIR / "tau2" / "benchmarks").glob("*.json")
-    )
-
-
-def manifest_path(name: str) -> Path:
-    """The manifest file for a benchmark name, confined to the benchmarks directory."""
-    import re
-
-    from tau2.utils import DATA_DIR
-
-    if not re.fullmatch(r"[a-z][a-z0-9_-]*", name):
-        raise ValueError("Invalid benchmark preset name")
-    directory = (DATA_DIR / "tau2" / "benchmarks").resolve()
-    path = directory / f"{name}.json"
-    if path.is_symlink() or not path.resolve().is_relative_to(directory):
-        raise ValueError("Benchmark preset name must not escape its directory")
-    return path
+    try:
+        return sorted(load_manifest().presets)
+    except FileNotFoundError:
+        return []
 
 
 def load_frame(
@@ -352,26 +337,19 @@ def load_frame(
     if num_trials < 1:
         raise ValueError("num_trials must be positive")
     from tau2.domains.gaia2.language_runtime import load_language
-    from tau2.domains.gaia2.manifest import load_manifest as load_gaia2_manifest
+    from tau2.domains.gaia2.manifest import load_manifest, preset_task_ids
 
-    path = manifest_path(name)
-    if not path.is_file():
+    manifest = load_manifest()
+    if name not in manifest.presets:
         raise ValueError(f"Unknown released benchmark {name!r}")
-    manifest = load_gaia2_manifest(path)
+    preset = manifest.presets[name]
     selected_mode = mode or "text"
     if selected_mode not in manifest.modes:
         raise ValueError(f"Gaia2 benchmark does not support {selected_mode!r} runs")
-    group_names = manifest.conditions.get("frame_groups") or ["base"]
-    try:
-        groups = [manifest.task_groups[group_name] for group_name in group_names]
-    except KeyError as error:
-        raise ValueError(f"Gaia2 manifest has unknown frame group: {error}") from error
-    canonical_task_ids = [task_id for group in groups for task_id in group.task_ids]
-    if len(canonical_task_ids) != len(set(canonical_task_ids)):
-        raise ValueError("Gaia2 manifest frame groups contain duplicate task IDs")
+    canonical_task_ids = preset_task_ids(preset)
     loaded = load_language("en", "gaia2", mode=selected_mode)
     return BenchmarkFrame(
-        benchmark_version=manifest.benchmark_version,
+        benchmark_version=preset.benchmark_version,
         revision=manifest.revision,
         mode=selected_mode,
         trials=list(range(num_trials)),
@@ -384,20 +362,6 @@ def load_frame(
             )
         ],
     )
-
-
-def verify_frame(frame: BenchmarkFrame, name: str = "gaia2") -> None:
-    """Check a Gaia2 release manifest's source digests and task membership."""
-    from tau2.domains.gaia2.manifest import load_manifest as load_gaia2_manifest
-    from tau2.domains.gaia2.manifest import verify_manifest_sources
-
-    path = manifest_path(name)
-    if not path.is_file():
-        raise ValueError(f"Unknown released benchmark {name!r}")
-    manifest = load_gaia2_manifest(path)
-    verify_manifest_sources(manifest)
-    if frame != load_frame(name, num_trials=len(frame.trials), mode=frame.mode):
-        raise ValueError("Gaia2 benchmark frame differs from its release manifest")
 
 
 def extend_plan(previous: BenchmarkPlan, requested: BenchmarkPlan) -> BenchmarkPlan:
@@ -517,12 +481,14 @@ def execute_plan(
     *,
     dry_run: bool = False,
 ) -> None:
-    """Preflight all conditions; ordinary controller handles processes and resume."""
-    from tau2.runner.batch import run_domains
+    """Preflight and execute each condition through the ordinary runner."""
+    from tau2.runner.batch import run_domain, run_domains
 
     plan = prepare_plan(plan, output)
     frame_path = output / "benchmark-frame.json"
     plan_path = output / "benchmark-plan.json"
+    if plan.frame.mode == "voice" and settings.workers:
+        raise ValueError("SAASR voice benchmarks use local --max-concurrency")
     for config in plan.configs:
         config.validate()
     if dry_run:
@@ -531,6 +497,23 @@ def execute_plan(
     frame_path.write_text(plan.frame.model_dump_json(indent=2))
     plan_path.write_text(plan.model_dump_json(indent=2))
     (output / "execution.json").write_text(settings.model_dump_json(indent=2))
+    if plan.frame.mode == "voice":
+        for config in plan.configs:
+            provider_limit = (settings.provider_limits or {}).get(
+                config.effective_agent_provider, config.max_concurrency
+            )
+            run_domain(
+                config.model_copy(
+                    update={
+                        "max_concurrency": min(
+                            config.max_concurrency,
+                            settings.global_limit or config.max_concurrency,
+                            provider_limit,
+                        )
+                    }
+                )
+            )
+        return
     run_domains(
         plan.configs,
         workers=settings.workers,

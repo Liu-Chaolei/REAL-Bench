@@ -7,7 +7,6 @@
 Modify／Cancel／AddTask 使用独立场景机制，复用公共后台证据接口；交互差异保存在独立
 `interaction_variants.json`，不恢复旧固定 async 或 qpt 材料。三类 split 自动安装
 题目运行模式；每题仅执行其已保存的业务变化。见
-[实施计划](modify-cancel-addtask-plan.md) 与
 [数据说明](../data/tau2/domains/gaia2/README.md)。
 
 ## 适配边界

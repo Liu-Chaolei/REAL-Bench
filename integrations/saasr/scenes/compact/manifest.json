@@ -1,7 +1,6 @@
 {
   "schema_version": "realbench-saasr-compact-v1",
   "benchmark": "compact",
-  "benchmark_sha256": "09686d9b5d66a3fe5f53a120dffbee59c9ae06acc37159acfcc1ef32719a9a4a",
   "task_count": 100,
   "source_task_count": 100,
   "asset_count": 120,
@@ -2884,5 +2883,6 @@
       "sha256": "c008287057a297480885cc3f99299c2420244f7be1250a96808a2162abb69ffb",
       "size": 1410
     }
-  }
+  },
+  "task_ids_sha256": "807329d02ff7c71331de151acdddd7fea31279f9f4621bc35aa7221ed3e4a802"
 }

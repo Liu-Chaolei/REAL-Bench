@@ -22,7 +22,6 @@ from tau2.environment.tool import Tool, as_tool
 from tau2.utils.llm_utils import generate
 
 AGENT_INSTRUCTION = """
-You are a customer service agent that helps the user according to the <policy> provided below.
 In each turn you can either:
 - Send a message to the user.
 - Make a tool call.
@@ -136,6 +135,7 @@ class LLMAgent(
             state.messages.append(message)
         messages = state.system_messages + state.messages
         assistant_message = generate(
+            api_role="AGENT",
             model=self.llm,
             tools=self.tools,
             messages=messages,
@@ -260,6 +260,7 @@ class LLMGTAgent(
             state.messages.append(message)
         messages = state.system_messages + state.messages
         assistant_message = generate(
+            api_role="AGENT",
             model=self.llm,
             tools=self.tools,
             messages=messages,
@@ -304,7 +305,6 @@ class LLMGTAgent(
 
 
 AGENT_SOLO_INSTRUCTION = """
-You are a customer service agent that helps the user according to the <policy> provided below.
 You will be provided with a ticket that contains the user's request.
 You will need to plan and call the appropriate tools to solve the ticket.
 
@@ -332,7 +332,7 @@ class LLMSoloAgent(
     LLMConfigMixin, HalfDuplexAgent[LLMAgentStateType], Generic[LLMAgentStateType]
 ):
     """
-    An LLM agent that can be used to solve a task without any interaction with the customer.
+    An LLM agent that can be used to solve a task without any interaction with the user.
     The task need to specify a ticket format.
     """
 
@@ -477,6 +477,7 @@ class LLMSoloAgent(
             state.messages.append(message)
         messages = state.system_messages + state.messages
         assistant_message = generate(
+            api_role="AGENT",
             model=self.llm,
             tools=self.tools,
             messages=messages,

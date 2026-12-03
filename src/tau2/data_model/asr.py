@@ -82,6 +82,8 @@ class StagedHotwordProfile(BaseModel):
     prompt_sha256: str
     extractor_model: str
     catalog_sha256: str
+    bound_input_sha256: str | None = None
+    source_task_id: str | None = None
     stages: tuple[StageHotwordVocabulary, ...] = ()
 
     def for_stage(self, stage: int) -> StageHotwordVocabulary:
@@ -101,7 +103,7 @@ class StagedHotwordProfile(BaseModel):
     def record(self) -> dict:
         return {
             "enabled": True,
-            **self.model_dump(mode="json"),
+            **self.model_dump(mode="json", exclude_none=True),
             "stages": [
                 {
                     **stage.model_dump(mode="json"),

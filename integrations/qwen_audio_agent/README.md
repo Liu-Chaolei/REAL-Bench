@@ -1,8 +1,7 @@
-> 当前 Gaia2 链路使用三文件 API 配置：`config.env` 保存供应商连接，`qw.env` 选择 Agent，`realbench.env` 选择评测与生成角色。入口示例为 `config.gaia2.unified.json`，评分示例为 `examples/real-metrics.unified.yaml`。详见 [API 配置使用说明](../../docs/api-configuration.md)。本页旧供应商专用示例通过原单文件入口兼容使用。
-
-> Python 侧接入代码已迁至 [统一 Adapter 目录](../../src/tau2/adapters/qwen_audio_agent/README.md)。
-> 本目录保留构建、部署与容器内系统材料。新的调用者配置使用
-> `--user-simulation-config examples/user-simulation.gaia2.json`；旧 Qwen JSON 仍可在入口转换。
+The Gaia2 integration uses `config/config.env`, `config/qw.env` and
+`config/realbench.env` for model and API settings. Start from
+`config.gaia2.unified.json` and `examples/real-metrics.unified.yaml`.
+See the [API configuration guide](../../docs/api-configuration.md).
 
 
 # Evaluate the complete Qwen Audio Agent with τ-Voice
@@ -24,7 +23,7 @@ Each call has its own container, control token, loopback ports, MCP server,
 workspace and application state. Five simultaneous containers and trial clocks
 are covered by the migration's isolation checks.
 
-For Gaia2, use `config.gaia2.example.json` and `smoke --domain gaia2` after data
+For Gaia2, use `config.gaia2.unified.json` and `smoke --domain gaia2` after data
 verification. Its image must declare `gaia2` support. See the
 [Gaia2 guide](../../docs/gaia2.md) for import and scoring.
 
@@ -124,115 +123,26 @@ stopping that clock. See [the implementation plan](../../docs/scenario-clock-inj
 
 ## Configure
 
-### Speech-to-Speech frontend
+### Agent frontend and evaluator audio
 
-The completed one-task connectivity check is documented in
+The unified profile uses the native Qwen Audio frontend. Agent frontend and
+backend connections come from `config/qw.env`, which references the supplier
+connections in `config/config.env`. The evaluator gets the caller LLM,
+TTS, playback ASR and judges from `config/realbench.env`. Playback ASR receives
+the audio actually delivered to the caller.
+
+An image with speech-to-speech support can select the alternate frontend through
+`"speech_to_speech": {}`. Its model connections come from the `QWEN_S2S_*`
+settings in `config/qw.env`. Previous experiments are recorded in
 [SPEECH_TO_SPEECH_RESULTS.md](SPEECH_TO_SPEECH_RESULTS.md).
-The subsequent three-task run without a duration cap, including the confirmed
-user turn scheduling issue, is documented in
-[UNLIMITED_THREE_RESULTS.md](UNLIMITED_THREE_RESULTS.md).
-The `v1.2` evaluator scheduling fix and its one-task acceptance result are in
-[TURN_TAKING_FIX_RESULTS.md](TURN_TAKING_FIX_RESULTS.md).
 
-The current default path uses the native Qwen Audio frontend and Qwen models for
-caller TTS and played-audio observer ASR. The native Qwen Code backend keeps its
-separate `GAIA2_BACKEND_*` connection. `config.speech-to-speech.example.json` is
-retained as a historical optional frontend profile; it is not used by the default
-Qwen smoke path. Automatic listener hotwords are currently disabled; the optional
-Qwen listener implementation and its A/B evidence remain documented in
-[USER_ASR_HOTWORDS.md](USER_ASR_HOTWORDS.md).
+Use `--user-simulation-config examples/user-simulation.gaia2.json` to supply
+caller behavior settings or
+`--played-audio-asr-config examples/played-audio-asr.stage-hotwords.json` to
+enable stage-specific hotwords. The ASR model is selected in
+`config/realbench.env`.
 
-The supplied speech and Gaia2 configurations use Qwen directly. Optional
-`llm_fallback_api_key_env` and `llm_fallback_base_url_env` remain available for
-a compatible backup using the same model.
-HTTP, connection, timeout and streamed provider errors switch the current request
-to that pair before any content or tool call has been delivered. Later requests
-in the same call stay on the backup. If a response has already delivered content
-or a tool call, it fails without replaying that request; the next request uses
-the backup. Client cancellation does not trigger a switch. Both failures produce
-a sanitized error, and switching is recorded in the redacted container log.
-Only the frontend LLM uses this fallback; backend and evaluator credentials keep
-their separate configuration. Image `0.5.1` or newer is required. Custom speech
-configurations enable it with `llm_fallback_api_key_env` and
-`llm_fallback_base_url_env`; omitting both retains a single endpoint.
-
-The historical `speech_to_speech` profile remains available for compatibility,
-but is not part of the current Qwen Audio Agent path. Current runs use the native
-Qwen Audio frontend and Qwen ASR/TTS directly. The frontend receives PCM audio at
-the negotiated Qwen rate; the current bridge reports 16 kHz input and 24 kHz
-playback. Cancellation and played-audio observation remain owned by the Qwen
-adapter.
-
-The existing top-level `tts` and `asr_*` settings still describe the evaluator's
-caller voice and played-audio observer. They are independent of the Agent's new
-frontend. The user simulator receives only actually played audio through that
-observer, never the frontend's internal recognition or future response text.
-
-The new image contains a separately locked CPU runtime profile: native VAD,
-remote OpenAI-compatible STT/LLM/TTS handlers and their dependencies. The stock
-HF wheel is installed with `--no-deps`; unused local ASR/TTS/model-backend
-dependencies are deliberately excluded. The integration has its own
-`speech/requirements.lock` and does not change the main `uv.lock`. Silero 6.2.3,
-Smart Turn v3.2, NLTK resources and the HF wheel are hash-verified during build;
-the native Torch Hub cache is populated from Silero's unmodified PyPI source
-distribution. Runtime has offline model caches and needs no GPU or downloads.
-Public generic audio from the provider test fixtures is included only for
-key-free image contracts; it contains no benchmark task content.
-
-### Realtime frontend
-
-The supplied `config.example.json` reads the existing, read-only configuration:
-`/hpc_stor03/sjtu_home/chaolei.liu/.config/qwaudio/config.env`.
-It safely parses dotenv without sourcing a shell, expands `${VARIABLE}` references
-and rejects missing/cyclic references in selected settings. Ambient variables
-have precedence over file values; `environment` optionally maps container names
-to explicit source variable names. Only Agent connection settings are forwarded.
-Other judge/intent keys and original file contents never enter the container.
-Saved run configuration contains variable names and the file path, never keys.
-
-Supported automatic aliases:
-
-| Agent setting | Config source (after explicit ambient overrides) |
-| --- | --- |
-| Realtime API key | `QWEN_AUDIO_REALTIME_API_KEY`, `DASHSCOPE_API_KEY` |
-| Realtime endpoint | `QWEN_AUDIO_REALTIME_URL`, `QWEN_AUDIO_REALTIME_BASE_URL` |
-| Realtime provider/model | `QWEN_AUDIO_REALTIME_PROVIDER`, `QWEN_AUDIO_REALTIME_MODEL` |
-| Backend API key | `QWEN_CODE_API_KEY`, `GAIA2_BACKEND_API_KEY`, `OPENAI_API_KEY` |
-| Backend base URL | `QWEN_CODE_API_BASE`, `GAIA2_BACKEND_API_BASE`, `OPENAI_BASE_URL` |
-| Backend model | `QWEN_CODE_MODEL`, `GAIA2_BACKEND_MODEL`, `OPENAI_MODEL` |
-| Backend reasoning | `QWEN_CODE_REASONING_EFFORT`, `GAIA2_BACKEND_REASONING_EFFORT` |
-
-The configured frontend is `qwen-audio-3.1-realtime-flash`/DashScope; the backend
-is Qwen Code `0.26.0` using `MiniMax-M3` with reasoning effort `low`. An `openai/`
-routing prefix is removed from an explicitly mapped model name. Reasoning uses
-native generation settings and the compatible endpoint's `reasoning_effort`
-request parameter; the complete-system contract checks the actual request.
-
-The supplied configuration selects **Qwen caller TTS and Qwen listener ASR**:
-
-- Caller TTS: `qwen-audio-3.1-tts-flash`, using the Qwen/DashScope credential in
-  the shared private file. The exact caller text is synthesized without text
-  optimization.
-- Observer ASR: `qwen-audio-3.1-asr-flash`, using `DASHSCOPE_API_KEY3` and the
-  configured DashScope regional host. It consumes only actually played Agent
-  audio, normalized to 16 kHz WAV. Per-task hotwords are prepared before the
-  conversation starts. Recognition uses the shared asynchronous segment and
-  bounded-review lifecycle (4 s maximum or 0.6 s trailing silence), with measured
-  segment timestamps. Actual vocabulary, provider usage and release latency are
-  saved in provenance. The active observer configuration is Qwen-only.
-- Native Agent credentials: the example explicitly selects `DASHSCOPE_API_KEY3`
-  for Qwen Realtime. Backend variable references stay pinned to
-  `GAIA2_BACKEND_*`, separating them from evaluator credentials.
-
-In the Realtime configuration, Qwen keys remain on the evaluator side. The
-legacy Speech-to-Speech configuration may contain its historical provider
-settings, but the current custom integration selects Qwen through `tts` and
-`asr_provider` settings.
-
-The caller waits for new Agent speech or information, released scenario requests,
-or tool replies. Silence alone never triggers a progress question. The historical
-`user_silence_checkin_seconds` field is accepted when reading old configurations
-and results but no longer controls runtime behavior.
+The caller waits for Agent speech, released scenario requests or tool replies.
 
 Scenario callers retain free-text generation. An ungrounded reply is corrected
 privately using its reason and the original request, with at most two additional
@@ -256,15 +166,11 @@ Scoring errors retain the actual UUID, duration, ticks and execution journal;
 termination. Such runs have no score and are excluded from agent accuracy. The
 existing trajectory evaluator can rescore them into a separate output directory.
 
-The smoke helper privately loads `GAIA2_JUDGE_*` for the customer, listener
-reactions, communication judge and natural-language assertion judge, preserving
-the configured Responses API and reasoning effort. Assertion criteria and reward
-calculation are unchanged. The resolved assertion judge is recorded in run
-metadata and in each nonempty assertion evaluation. Ordinary runs retain their
-default assertion judge unless `TAU2_NL_ASSERTIONS_MODEL` and, optionally,
-`TAU2_NL_ASSERTIONS_REASONING_EFFORT` are set before starting the CLI.
+The smoke helper selects USER and REPLY_JUDGE from `config/realbench.env`.
+User sub-roles inherit USER; diagnostics and review inherit JUDGE. Model choices
+are configured in those shared files, including for independent saved-run scoring.
 Its derived JSON contains only credential references and
-nonsecret model settings. For MiniMax's initial customer request, the final role
+nonsecret model settings. For MiniMax's initial user request, the final role
 reminder becomes the required conversational input; its text and all task
 instructions stay identical. Other model requests retain their existing roles.
 Missing provider prices in LiteLLM mean printed cost totals are not billing
@@ -291,9 +197,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --num-tasks 3 --max-seconds 0
 ```
 
-Qwen Audio Agent smoke runs use the SAASR caller renderer exclusively. Provide a
-local SAASR worker configuration with `--saasr-config`; the former standard
-caller TTS and μ-law transport path is rejected by the Qwen adapter.
+The shared voice runner starts SAASR using the worker and scene configuration passed through `--saasr-config`.
 
 Use `--dry-run` for a preview, `--num-tasks 1` for one call, or `--task-ids 0 1 2`
 for explicit tasks. Each call uses a fresh isolated Agent. The helper retains

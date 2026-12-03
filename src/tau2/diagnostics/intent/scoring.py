@@ -13,7 +13,7 @@ def harmonic(precision: float, recall: float) -> float:
     return 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
 
-def direction_counts(value: dict[str, Any]) -> dict[str, Any]:
+def direction_counts(value: dict[str, Any], *, legacy: bool = False) -> dict[str, Any]:
     counts = Counter(row["status"] for row in value.get("rows", []))
     return {
         "total": sum(counts.values()) - counts["ignored"],
@@ -25,9 +25,9 @@ def direction_counts(value: dict[str, Any]) -> dict[str, Any]:
                 "missing",
                 "extra",
                 "ignored",
-                "uncertain",
             )
         },
+        **({"uncertain": counts["uncertain"]} if legacy else {}),
     }
 
 
@@ -35,8 +35,15 @@ def ratio(counts: dict[str, int]) -> float:
     return counts["matched"] / counts["total"] if counts["total"] else 1.0
 
 
-def score_direction(value: dict[str, Any], direction: str) -> dict[str, Any]:
-    if value.get("status") not in {"complete", "uncertain", "error", "unavailable"}:
+def score_direction(
+    value: dict[str, Any], direction: str, *, legacy: bool = False
+) -> dict[str, Any]:
+    states = (
+        ("error", "unavailable", "uncertain", "complete")
+        if legacy
+        else ("error", "unavailable", "complete")
+    )
+    if value.get("status") not in states:
         raise ValueError("Invalid direction status")
     if value.get("status") in {"complete", "uncertain"} or (
         "repetition_status" in value and "judgments" in value
@@ -44,13 +51,13 @@ def score_direction(value: dict[str, Any], direction: str) -> dict[str, Any]:
         items = value["items"]
         if digest(items) != value["items_sha256"]:
             raise ValueError("Frozen item checksum differs")
-        regenerated = materialize(value["judgments"], items, direction)
+        regenerated = materialize(value["judgments"], items, direction, legacy=legacy)
         if regenerated != value["rows"]:
             raise ValueError("Rows differ from validated frozen item judgments")
         uncertain = any(row["status"] == "uncertain" for row in regenerated)
         expected = next(
             state
-            for state in ("error", "unavailable", "uncertain", "complete")
+            for state in states
             if state
             in {
                 "uncertain" if uncertain else "complete",
@@ -59,15 +66,13 @@ def score_direction(value: dict[str, Any], direction: str) -> dict[str, Any]:
         )
         if expected != value["status"]:
             raise ValueError("Direction status disagrees with item judgments")
-    counts = direction_counts(value)
+    counts = direction_counts(value, legacy=legacy)
     components = {}
     for component in sorted({row["component"] for row in value.get("rows", [])}):
         rows = [row for row in value["rows"] if row["component"] == component]
-        subtotal = direction_counts({"rows": rows})
+        subtotal = direction_counts({"rows": rows}, legacy=legacy)
         components[component] = subtotal | {
-            "score": None
-            if subtotal["uncertain"] or value["status"] != "complete"
-            else ratio(subtotal)
+            "score": None if value["status"] != "complete" else ratio(subtotal)
         }
     return {
         "status": value["status"],
@@ -93,7 +98,16 @@ def score_record(evaluation: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(
             "Evaluation records require method=bidirectional_text; run intent evaluate with original texts"
         )
-    directions = {name: score_direction(evaluation[name], name) for name in DIRECTIONS}
+    legacy = evaluation.get("version") in (
+        None,
+        "tau-real-intent/1",
+        "tau-real-intent/2",
+        "tau-real-intent/3",
+    )
+    directions = {
+        name: score_direction(evaluation[name], name, legacy=legacy)
+        for name in DIRECTIONS
+    }
     statuses = {value["status"] for value in directions.values()}
     expected = next(
         state

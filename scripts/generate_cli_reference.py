@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "cli-reference.md"
-# Command groups whose subcommands are collapsed: authoring tools, not run tools.
-COLLAPSED = {"factory"}
+# Command groups whose subcommands are collapsed rather than expanded inline.
+COLLAPSED: set[str] = set()
 
 HEADER = """# CLI reference
 
@@ -25,8 +25,7 @@ uv run --frozen python scripts/generate_cli_reference.py
 ```
 
 For how the commands fit together, see
-[Running the benchmark](running-the-benchmark.md) and the
-[submission guide](leaderboard-submission.md). Terms are defined in the
+[Running the benchmark](running-the-benchmark.md). Terms are defined in the
 [glossary](glossary.md). `tau2 intro` prints a short overview in the terminal.
 
 ## Commands

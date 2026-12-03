@@ -11,6 +11,11 @@ def main():
     parser.add_argument("--worker-python", type=Path, required=True)
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument(
+        "--prepared-scene-dir",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "data/saasr/prepared",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     worker = args.worker_python.absolute()
@@ -26,6 +31,7 @@ def main():
         "scene_index": str(
             Path(__file__).resolve().parent / "scenes/compact/index.json"
         ),
+        "prepared_scene_dir": str(args.prepared_scene_dir.resolve()),
         "request_timeout_seconds": 900,
         "prepare_timeout_seconds": 3600,
     }

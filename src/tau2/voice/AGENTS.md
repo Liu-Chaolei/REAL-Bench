@@ -9,7 +9,7 @@
 | `synthesis/` | Text-to-speech (ElevenLabs), audio effects pipeline |
 | `synthesis/audio_effects/` | Three-tier effects system (speech/source/channel) |
 | `transcription/` | Speech-to-text (Deepgram, OpenAI Whisper/Realtime) |
-| `audio_native/` | Real-time voice providers (see `audio_native/AGENTS.md`) |
+| `audio_native/` | Shared audio utilities for realtime adapters under `tau2/adapters/` |
 | `utils/` | Audio format conversion, WAV I/O, mixing, noise file paths |
 
 ## API Keys

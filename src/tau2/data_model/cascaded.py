@@ -18,6 +18,7 @@ from tau2.config import (
     DEFAULT_CASCADED_MULTILINGUAL_VOICE_ID,
     DEFAULT_CASCADED_TTS_SAMPLE_RATE,
 )
+from tau2.utils.env_config import configured_default
 from tau2.voice.audio_native.languages import (
     CASCADED_LANGUAGE_CODES,
     ELEVENLABS_V2_5_ONLY_LANGUAGES,
@@ -51,7 +52,7 @@ class DeepgramSTTConfig(BaseModel):
     """
 
     provider: Literal["deepgram"] = "deepgram"
-    model: str = "nova-3"
+    model: str = configured_default("CASCADED_STT_MODEL", "nova-3")
     language: str = "en-US"
     interim_results: bool = True
     vad_events: bool = True
@@ -90,7 +91,7 @@ class OpenAILLMConfig(BaseModel):
     """
 
     provider: Literal["openai"] = "openai"
-    model: str = "gpt-4.1"
+    model: str = configured_default("CASCADED_OPENAI_MODEL", "gpt-4.1")
     temperature: Optional[float] = None
     top_p: Optional[float] = None
     reasoning_effort: Optional[Literal["minimal", "low", "medium", "high"]] = None
@@ -114,7 +115,9 @@ class AnthropicLLMConfig(BaseModel):
     """
 
     provider: Literal["anthropic"] = "anthropic"
-    model: str = "claude-sonnet-4-20250514"
+    model: str = configured_default(
+        "CASCADED_ANTHROPIC_MODEL", "claude-sonnet-4-20250514"
+    )
     max_tokens: int = 4096
     temperature: Optional[float] = None
     thinking_budget_tokens: Optional[int] = None
@@ -141,7 +144,7 @@ class DeepgramTTSConfig(BaseModel):
     """
 
     provider: Literal["deepgram"] = "deepgram"
-    model: str = "aura-asteria-en"
+    model: str = configured_default("CASCADED_DEEPGRAM_TTS_MODEL", "aura-asteria-en")
     sample_rate: int = 24000
 
 
@@ -160,7 +163,9 @@ class ElevenLabsTTSConfig(BaseModel):
 
     provider: Literal["elevenlabs"] = "elevenlabs"
     voice_id: str = DEFAULT_CASCADED_MULTILINGUAL_VOICE_ID
-    model: str = "eleven_turbo_v2_5"
+    model: str = configured_default(
+        "CASCADED_ELEVENLABS_TTS_MODEL", "eleven_turbo_v2_5"
+    )
     language: Annotated[
         Optional[str],
         Field(
@@ -242,15 +247,15 @@ class CascadedConfigRequest(BaseModel):
 CASCADED_CONFIGS: Dict[str, CascadedConfig] = {
     # Default: Balanced speed and quality
     "default": CascadedConfig(
-        stt=DeepgramSTTConfig(model="nova-3"),
-        llm=OpenAILLMConfig(model="gpt-4.1"),
-        tts=DeepgramTTSConfig(model="aura-asteria-en"),
+        stt=DeepgramSTTConfig(),
+        llm=OpenAILLMConfig(),
+        tts=DeepgramTTSConfig(),
     ),
     # OpenAI thinking: Uses OpenAI's thinking models with high reasoning effort
     "openai-thinking": CascadedConfig(
-        stt=DeepgramSTTConfig(model="nova-3"),
-        llm=OpenAILLMConfig(model="gpt-5.2", reasoning_effort="high"),
-        tts=DeepgramTTSConfig(model="aura-asteria-en"),
+        stt=DeepgramSTTConfig(),
+        llm=OpenAILLMConfig(reasoning_effort="high"),
+        tts=DeepgramTTSConfig(),
         # preamble=True,
     ),
 }

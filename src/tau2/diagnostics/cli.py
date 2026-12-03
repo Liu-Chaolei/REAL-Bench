@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from tau2.config import DEFAULT_API_CONFIG_DIR
 from tau2.diagnostics.config import MetricsConfig
 from tau2.diagnostics.intent.io import write_json
 
@@ -16,10 +17,12 @@ def add_metrics_args(parser):
         child.add_argument("--output", type=Path)
         if name == "run":
             child.add_argument("--config", type=Path, required=True)
-            child.add_argument("--api-config-dir", type=Path)
+            child.add_argument(
+                "--api-config-dir", type=Path, default=Path(DEFAULT_API_CONFIG_DIR)
+            )
             child.add_argument(
                 "--only",
-                help="Comma-separated intent,execution,voice,interaction,state_interaction,conciseness",
+                help="Comma-separated intent,execution,voice,state_interaction,conciseness",
             )
             child.add_argument("--dry-run", action="store_true")
         child.set_defaults(func=run_metrics)
@@ -96,14 +99,13 @@ def run_metrics(args):
                 "intent",
                 "execution",
                 "voice",
-                "interaction",
                 "state_interaction",
                 "conciseness",
             )
             for x in only
         ):
             raise ValueError(
-                "--only accepts intent,execution,voice,interaction,state_interaction,conciseness"
+                "--only accepts intent,execution,voice,state_interaction,conciseness"
             )
         report = run_saved(
             args.results,

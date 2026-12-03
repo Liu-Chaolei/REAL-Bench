@@ -1,4 +1,4 @@
-"""Asynchronous full-state sidecar for state interaction diagnostics."""
+"""Asynchronous sidecar for state interaction diagnostics."""
 
 from __future__ import annotations
 
@@ -7,74 +7,14 @@ import heapq
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
 from tau2.diagnostics.intent.io import write_json
 from tau2.diagnostics.model import RequestBudget, TauJsonModel
 from tau2.diagnostics.state.adapter import DomainAdapter
 from tau2.diagnostics.state.capture import CAPTURE_VERSION
 from tau2.diagnostics.state.models import DialogueEvent
-from tau2.diagnostics.state.projector import PROJECTOR_VERSION, StateProjector
-from tau2.diagnostics.state.semantic import (
-    INTERPRETATION_PROTOCOL_VERSION,
-    SemanticInterpreter,
-)
-
-
-class StateCheckpointStore:
-    """Persist ordered events and complete per-event state checkpoints."""
-
-    def __init__(self, directory: Path):
-        self.directory = Path(directory)
-        self.checkpoints = self.directory / "checkpoints"
-        self.requests = self.directory / "requests"
-        self.checkpoints.mkdir(parents=True, exist_ok=True)
-        self.requests.mkdir(parents=True, exist_ok=True)
-        self.events: list[dict] = []
-        self._lock = threading.Lock()
-
-    def record_event(self, event: DialogueEvent) -> None:
-        with self._lock:
-            self.events.append(event.model_dump(mode="json"))
-
-    def write_checkpoint(self, result, event: DialogueEvent) -> None:
-        payload = {
-            "sequence": event.sequence,
-            "event_id": event.event_id,
-            "event": event.model_dump(mode="json"),
-            "state_before": result.state_before.model_dump(mode="json"),
-            "interpretation": result.interpretation.model_dump(mode="json"),
-            "state_after": result.state_after.model_dump(mode="json"),
-            "transition": (
-                result.transition.model_dump(mode="json")
-                if result.transition is not None
-                else None
-            ),
-            "status": "complete",
-        }
-        target = self.checkpoints / f"{event.sequence:06d}.json"
-        temporary = target.with_suffix(".json.writing")
-        write_json(temporary, payload)
-        temporary.replace(target)
-
-    def write_status(self, **values: Any) -> None:
-        write_json(
-            self.directory / "status.json",
-            {**values, "capture_version": CAPTURE_VERSION},
-        )
-
-    def write_trace(self, projector: StateProjector):
-        windows, versions, state = projector.finish()
-        trace = {
-            "version": PROJECTOR_VERSION,
-            "interpretation_protocol_version": INTERPRETATION_PROTOCOL_VERSION,
-            "events": self.events,
-            "versions": versions,
-            "transitions": [w.model_dump(mode="json") for w in windows],
-            "final_state": state.model_dump(mode="json"),
-        }
-        write_json(self.directory / "state_trace.json", trace)
-        return windows, versions, state
+from tau2.diagnostics.state.projector import StateProjector
+from tau2.diagnostics.state.semantic import SemanticInterpreter
 
 
 class StateShadowWorker:
@@ -84,7 +24,7 @@ class StateShadowWorker:
         self.task = task
         self.evidence = evidence
         self.config = config
-        self.store = StateCheckpointStore(Path(directory))
+        self.directory = Path(directory)
         self.queue_size = getattr(config, "state_sidecar_queue_size", 256)
         self.stability_seconds = float(
             getattr(config, "state_sidecar_stability_seconds", 30.0)
@@ -97,7 +37,7 @@ class StateShadowWorker:
             TauJsonModel(
                 config,
                 "state_interaction",
-                self.store.requests,
+                self.directory / "requests",
                 self.request_budget,
             ),
             capabilities or {},
@@ -132,11 +72,13 @@ class StateShadowWorker:
             else DialogueEvent.model_validate(copy.deepcopy(event))
         )
         self.received_sequence = max(self.received_sequence, value.sequence)
-        self.store.record_event(value)
         with self._condition:
             if self._closed:
                 return
+            grounding = self.projector.register_agent_turn(value)
             if len(self._ready) >= self.queue_size:
+                if grounding is not None and grounding.window_id is None:
+                    grounding.reason = "sidecar_queue_full"
                 self.failed_events.append(
                     {
                         "sequence": value.sequence,
@@ -180,8 +122,7 @@ class StateShadowWorker:
                         self._condition.wait(timeout=delay)
                 try:
                     try:
-                        result = self.projector.process_event(event)
-                        self.store.write_checkpoint(result, event)
+                        self.projector.process_event(event)
                         self.committed_sequence = event.sequence
                     except Exception as exc:
                         self.failed_events.append(
@@ -193,24 +134,28 @@ class StateShadowWorker:
                         )
                     next_sequence += 1
                 finally:
-                    self.store.write_status(
-                        received_sequence=self.received_sequence,
-                        committed_sequence=self.committed_sequence,
-                        status="running",
-                        failed_events=self.failed_events,
-                    )
+                    self._write_status("running")
         except Exception as exc:
             self._error = exc
         finally:
             self.request_budget.close()
-            self.store.write_status(
-                received_sequence=self.received_sequence,
-                committed_sequence=self.committed_sequence,
-                status="failed" if self._error else "draining",
-                failed_events=self.failed_events,
-            )
+            self._write_status("failed" if self._error else "draining")
 
-    def close_and_drain(self, timeout: float = 900.0) -> None:
+    def _write_status(self, status, **details) -> None:
+        write_json(
+            self.directory / "status.json",
+            {
+                "status": status,
+                "capture_version": CAPTURE_VERSION,
+                "received_sequence": self.received_sequence,
+                "committed_sequence": self.committed_sequence,
+                "failed_events": self.failed_events,
+                **details,
+            },
+        )
+
+    def close_and_drain(self) -> None:
+        """Finish processing queued events and publish the online score."""
         if self._closed:
             return
         self._closed = True
@@ -218,17 +163,7 @@ class StateShadowWorker:
             self.start()
         with self._condition:
             self._condition.notify_all()
-        self.thread.join(timeout=max(0.0, timeout))
-        if self.thread.is_alive():
-            # Prevent the timed-out worker from starting further model calls.
-            self.request_budget.close()
-            self.store.write_status(
-                received_sequence=self.received_sequence,
-                committed_sequence=self.committed_sequence,
-                status="incomplete",
-                failed_events=self.failed_events,
-            )
-            return
+        self.thread.join()
         if self._error is not None:
             self.failed_events.append(
                 {"reason": "state_worker_failed", "error": type(self._error).__name__}
@@ -238,22 +173,13 @@ class StateShadowWorker:
             for row in getattr(self.evidence, "errors", [])
         ):
             self.failed_events.append({"reason": "state_dialogue_capture_failed"})
-        windows, _, _ = self.store.write_trace(self.projector)
         from tau2.diagnostics.state.metrics import result_from_windows
 
-        write_json(
-            self.store.directory / "state_interaction.json",
-            result_from_windows(
-                windows,
-                trace_path="state_trace.json",
-                status="partial" if self.failed_events else None,
-            ),
+        windows = self.projector.finish()
+        score = result_from_windows(
+            windows,
+            self.projector.grounding,
+            status="partial" if self.failed_events else None,
         )
-        status = "complete" if not self.failed_events else "partial"
-        self.store.write_status(
-            received_sequence=self.received_sequence,
-            committed_sequence=self.committed_sequence,
-            status=status,
-            failed_events=self.failed_events,
-            windows=len(windows),
-        )
+        write_json(self.directory / "state_interaction.json", score)
+        self._write_status(score["status"], windows=len(windows))

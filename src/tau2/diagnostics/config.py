@@ -9,6 +9,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tau2.config import (
+    DEFAULT_API_CONFIG_DIR,
     DEFAULT_DIAGNOSTIC_CONCURRENCY,
     DEFAULT_DIAGNOSTIC_MAX_CHARACTERS,
     DEFAULT_DIAGNOSTIC_MAX_REQUESTS,
@@ -96,7 +97,6 @@ class MetricsConfig(BaseModel):
             "intent",
             "execution",
             "voice",
-            "interaction",
             "state_interaction",
             "conciseness",
             "persistent_task",
@@ -118,7 +118,6 @@ class MetricsConfig(BaseModel):
     state_sidecar: Literal["off", "online_full"] = "off"
     state_sidecar_queue_size: int = Field(default=256, ge=1)
     state_sidecar_stability_seconds: float = Field(default=30.0, ge=0)
-    state_sidecar_drain_timeout_seconds: float = Field(default=900.0, gt=0)
     model: ModelProfile = Field(default_factory=ModelProfile)
     models: dict[
         Literal[
@@ -126,7 +125,6 @@ class MetricsConfig(BaseModel):
             "prediction",
             "evaluation",
             "execution",
-            "interaction",
             "state_interaction",
             "feedback_nuggets",
             "feedback_alignment",
@@ -141,6 +139,22 @@ class MetricsConfig(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def resolve_api_profiles(cls, value):
+        if isinstance(value, dict) and "state_sidecar_drain_timeout_seconds" in value:
+            # Saved evidence and older profiles may still include the retired limit.
+            value = dict(value)
+            value.pop("state_sidecar_drain_timeout_seconds")
+        if isinstance(value, dict) and isinstance(
+            feedback := value.get("conciseness"), dict
+        ):
+            if "evidence_max_characters" in feedback:
+                # Saved profiles may contain the retired tool projection setting.
+                value = dict(value)
+                value["conciseness"] = dict(feedback)
+                value["conciseness"].pop("evidence_max_characters")
+        if isinstance(value, dict) and not any(
+            value.get(k) for k in ("api_config_dir", "model", "models")
+        ):
+            value = dict(value, api_config_dir=DEFAULT_API_CONFIG_DIR)
         if isinstance(value, dict) and value.get("api_config_dir"):
             from tau2.utils.api_config import DIAGNOSTIC_ROLES
 
@@ -172,6 +186,7 @@ class MetricsConfig(BaseModel):
     def load(cls, path, api_config_dir=None, judge_from_user=False):
         path = Path(path)
         value = yaml.safe_load(path.read_text())
+        value.setdefault("api_config_dir", DEFAULT_API_CONFIG_DIR)
         if api_config_dir is not None:
             value["api_config_dir"] = str(api_config_dir)
         if judge_from_user:

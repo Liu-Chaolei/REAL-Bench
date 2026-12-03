@@ -7,16 +7,16 @@
 - 业务名称开放；比较符、all/any/not、类型标签及评测状态固定。`constraint.kind` 是业务类别，其他 value.kind 是技术标签。
 - 操作输出使用 `goal.outputs[{entity_ref, role}]`。实体声明不使用 created_by_goal，输出适用于新对象和已存在对象，不根据 action 或 role 的词表判断创建。
 - 关系使用 `{type, arguments:[{name,value}]}`。目标端点用 goal_ref，多端点用 list；type 和角色名共同解释方向，数组位置不是依赖。
-- 量词使用 `{mode,...}`，all/any_one 不带数量；exactly/at_least/at_most 必须有 count；range 必须有 min_count/max_count，含边界。数量为非负整数或 entity_field/trigger_field/undetermined。未知动态数值不求值，已知范围不得倒置。
+- 量词使用 `{mode,...}`。all/any_one 不带数量。exactly/at_least/at_most 必须有 count。range 必须有 min_count/max_count，包含边界。数量为原文支持的非负整数或 entity_field/trigger_field。
 - entity_field 使用 `{kind,entity_ref,field}` 读取对象、集合或输出的语义属性，不要求字段同应用 JSON 字段同名。trigger_field 仍为本规则局部事件变量。
-- 相对日期、state_anchor 和独立时间约束共用 temporal_anchor：user_request、rule_trigger(rule_ref)、goal_completion(goal_ref)、entity_time(entity_ref,field)、absolute_time(value)，真实歧义可用 undetermined。rule_trigger 的目标必须有 trigger。
+- 相对日期、state_anchor 和独立时间约束共用 temporal_anchor。支持 user_request、rule_trigger(rule_ref)、goal_completion(goal_ref)、entity_time(entity_ref,field) 和 absolute_time(value)。rule_trigger 的目标必须有 trigger。
 - absolute_time 保存 YYYY-MM-DD 或 YYYY-MM-DDTHH:MM[:SS]，可带明确 Z/±HH:MM；无时区时不补时区。日内时刻支持 HH:MM 和 HH:MM:SS。基准、活动时间和工具顺序不混同。
 
 ## 四环节与计分
 
-τ 整通入口现使用 `tau-real-intent/3`：GT 合并重复强调，Prediction 保留独立委派目标及 `path/source_id/quote` 来源。生产评分执行双向内容核对，不再增加额外的 repetition check。历史 `tau-real-intent/2` 结果仍保留其冻结的重复记录和最终判定，可继续读取。此扩展不改变双向核对的事实粒度，也不对历史初始请求 sidecar 自动追加新评分。
+τ 整通入口现使用 `tau-real-intent/4`。GT 合并重复强调，Prediction 保留独立委派目标及 `path/source_id/quote` 来源。新提取结果只记录原文支持的业务要求，评分对照双方原文。历史记录继续按保存的判定读取。
 
-下文的初始请求 sidecar 范围说明保留导入接口的历史行为；当前 `tau2 metrics` 使用整通范围及上述 v3 双向内容评分。
+下文的初始请求 sidecar 范围说明对应导入接口的历史行为。当前 `tau2 metrics` 对整通会话做双向内容评分。
 
 GT 在测评前抽取；逐条测评只运行独立后端输入抽取、两次独立原文核对和确定性计分。Qwen 的预测只读取初始用户请求阶段后端实际收到的完整任务消息，不读取 GT 模板或另存的原始 USER 文本。Qwen 接入仍是 post-run sidecar，不向后端注入预测 JSON。
 
@@ -32,7 +32,7 @@ evidence.path 只保存，不校验格式或目标是否存在；quote 继续核
 
 评测固定项目边界，但不匹配两份 JSON：forward 提供 GT intent/items 和后端原文，backward 提供 Prediction intent/items 和前端原文。完整单侧 JSON 保留引用、分支和作用范围；同一段原文可以支持多项，不要求双方节点、路径或目标数量一致。任意 ID 不计语义；输出绑定和类型占位只有纯组织含义时可 ignored，实际对象类型与创建、传递关系不能因此丢失。
 
-Recall=正向matched/有效项目数；Precision=反向matched/有效项目数；F1为两者调和平均。ignored 不进入分母；unknown 记 uncertain，该方向及合并F1为null，另一方向的确定分数保留。结果按forward/backward保存独立计数，没有共享TP/FP/FN。方法标记为bidirectional_text；离线score只接受该方法的记录。
+Recall 为正向 matched 占有效项目的比例，Precision 为反向 matched 占有效项目的比例，F1 为两者的调和平均。分母排除 ignored。原文缺失或结构化提取失败的方向仍可标记为 unavailable。结果按 forward 和 backward 保存各自的计数，方法标记为 bidirectional_text。
 
 ## 定义与产物管理
 

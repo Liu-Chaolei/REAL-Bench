@@ -66,6 +66,7 @@ from tau2.user.user_simulator_base import (
     OUT_OF_SCOPE,
     STOP,
     TRANSFER,
+    WAIT,
     FullDuplexVoiceUser,
     UserState,
     ValidUserInputMessage,
@@ -117,6 +118,32 @@ Consider:
 Respond with ONLY "YES" if the user should interrupt now, or "NO" if they should keep listening.
 """
 # - Is the agent currently in the middle of a sentence which seems to be "filler" sentence with not much additional information?
+
+
+_PROGRESS_UPDATE_PATTERN = re.compile(
+    r"^\s*(?:okay|ok|alright|sure)?[,.!?\s]*(?:\blet me\b|"
+    r"\bi(?:'m| am| will|'ll)\b|\bone moment\b|\bplease hold\b|"
+    r"\bbear with me\b).{0,120}\b(?:check\w*|look\w*|review\w*|verify\w*|confirm\w*|"
+    r"pull up|investigat\w*|work on|process\w*|retrieve\w*|take a look|see what)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_progress_only_agent_text(text: str | None) -> bool:
+    """Recognize short status updates without asking another model."""
+    if not text:
+        return False
+    normalized = " ".join(text.split())
+    if len(normalized.split()) > 24 or "?" in normalized:
+        return False
+    if re.search(
+        r"\b(?:can you|could you|would you|tell me|provide|send me|"
+        r"what|which|when|where|why|how)\b",
+        normalized,
+        re.IGNORECASE,
+    ):
+        return False
+    return bool(_PROGRESS_UPDATE_PATTERN.search(normalized))
 
 
 class UserStreamingState(UserState, StreamingState[ValidUserInputMessage, UserMessage]):
@@ -213,6 +240,7 @@ def user_interruption_policy(
 
     try:
         response = generate(
+            api_role="USER",
             model=decision_model or VOICE_USER_SIMULATOR_DECISION_MODEL,
             messages=decision_messages,
             call_name="interruption_decision",
@@ -289,6 +317,7 @@ def user_backchannel_policy(
 
     try:
         response = generate(
+            api_role="USER",
             model=decision_model or VOICE_USER_SIMULATOR_DECISION_MODEL,
             messages=decision_messages,
             call_name="backchannel_decision",
@@ -1166,7 +1195,7 @@ class VoiceStreamingUserSimulator(
                 )
             if task.discard_reason is None and task.future.done():
                 return task.decision.model_copy(deep=True)
-            return TurnTakingAction(action="wait", info="Customer generation pending")
+            return TurnTakingAction(action="wait", info="User generation pending")
         if state.is_talking:
             return self._compute_turn_taking_action(state)
         if self._listener_task is not None:
@@ -1340,6 +1369,25 @@ class VoiceStreamingUserSimulator(
         """
         Decide the next action to take in the turn-taking.
         """
+        if (
+            not state.is_talking
+            and state.input_ongoing_speech_duration() == 0
+            and state.input_total_speech_duration() > 0
+            and not state.input_from_environment()
+        ):
+            agent_text = " ".join(
+                chunk.content.strip()
+                for chunk in state.input_turn_taking_buffer
+                if isinstance(chunk, AssistantMessage)
+                and chunk.content
+                and chunk.content.strip()
+            )
+            if _is_progress_only_agent_text(agent_text):
+                state.input_turn_taking_buffer = []
+                return TurnTakingAction(
+                    action="wait", info="Ignored agent progress update"
+                )
+
         if (
             state.user_utterance_count > 0
             and not state.is_talking
@@ -1718,10 +1766,21 @@ class VoiceStreamingUserSimulator(
                 full_message.turn_taking_action = action
                 return full_message, new_state
             elif not full_message.has_text_content():
-                logger.info(
-                    "Customer returned no speech or tools; continuing to listen"
-                )
-                return self._emit_waiting_chunk(state)
+                logger.info("User returned no speech or tools; continuing to listen")
+                waiting, state = self._emit_waiting_chunk(new_state)
+                if (full_message.raw_data or {}).get(
+                    "user_event_kind"
+                ) == "semantic_wait":
+                    waiting.cost = full_message.cost
+                    waiting.usage = full_message.usage
+                    waiting.turn_taking_action = TurnTakingAction(
+                        action="wait",
+                        info="User model chose to wait",
+                        llm_generation_seconds=getattr(
+                            state, "_llm_generation_seconds", None
+                        ),
+                    )
+                return waiting, state
             else:
                 logger.debug("Generating message: Creating chunk messages")
                 self._record_spelling_events(full_message, state)
@@ -1800,7 +1859,7 @@ class VoiceStreamingUserSimulator(
         if self.realtime_generation:
             if self._generation_task is not None:
                 raise RuntimeError(
-                    "Tool result arrived while customer generation is pending"
+                    "Tool result arrived while user generation is pending"
                 )
             self._needs_tool_reply = True
             if not state.agent_speech_active:
@@ -1830,6 +1889,8 @@ class VoiceStreamingUserSimulator(
         elif self.is_stop(full_message):
             logger.debug("Tool result processing: stop message detected")
             return full_message, state
+        elif not full_message.has_text_content():
+            return self._emit_waiting_chunk(state)
         else:
             # Queue chunks but DON'T start streaming yet.
             # Speech delivery is deferred to normal turn-taking on the next tick.
@@ -1952,7 +2013,7 @@ class VoiceStreamingUserSimulator(
         role_reminder = SystemMessage(
             role="system",
             content=self.role_reminder_override
-            or "REMINDER: You are the CUSTOMER calling for help. Respond as the customer would - with questions, requests, or information about your issue. Do NOT respond as the customer service agent.",
+            or "REMINDER: You are the user who gave the agent the task. Respond as the user based on the scenario and conversation so far.",
         )
         messages = messages + [role_reminder]
 
@@ -2158,13 +2219,24 @@ class VoiceStreamingUserSimulator(
         else:
 
             def generate_reply(feedback):
-                return generate(
+                reply = generate(
+                    api_role="USER",
                     model=self.llm,
                     messages=messages + feedback,
                     tools=self.tools,
                     call_name="user_streaming_response",
                     **self.llm_args,
                 )
+                # Grounding only reviews speech. Consume the control signal
+                # before the candidate reaches it.
+                if not reply.tool_calls and (reply.content or "").strip() == WAIT:
+                    logger.debug("User model returned semantic wait signal")
+                    reply.content = None
+                    reply.raw_data = {
+                        **(reply.raw_data or {}),
+                        "user_event_kind": "semantic_wait",
+                    }
+                return reply
 
             if self.scenario_constraints is None:
                 assistant_message = generate_reply([])

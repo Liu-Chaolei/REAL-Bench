@@ -1,0 +1,10 @@
+{
+  "asr_append_seconds": 2.0,
+  "asr_hotwords": {
+    "enabled": true,
+    "mode": "gaia2_stage_gt",
+    "weight": 50,
+    "max_terms": 2000,
+    "catalog_dir": "data/gaia2_stage_hotwords/v2"
+  }
+}

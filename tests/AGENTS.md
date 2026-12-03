@@ -10,7 +10,6 @@ benchmark matrix tests are not part of the repository.
 - `test_runner/` — checkpoints, workers, benchmark selection, and run contracts.
 - `test_diagnostics/` — offline diagnostic measures and evidence boundaries.
 - `test_voice/` and `test_streaming/` — audio-native and full-duplex behavior.
-- `test_task_authoring/` — Gaia2 authoring and validation pipeline.
 
 ## Commands
 

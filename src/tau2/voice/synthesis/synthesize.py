@@ -1,7 +1,5 @@
 """Core voice synthesis (TTS) functions."""
 
-from dotenv import load_dotenv
-
 from tau2.data_model.audio import AudioData
 from tau2.data_model.voice import (
     ElevenLabsTTSConfig,
@@ -9,10 +7,11 @@ from tau2.data_model.voice import (
     ProviderConfig,
     QwenTTSConfig,
 )
+from tau2.utils.env_config import load_provider_environment
 from tau2.utils.retry import tts_retry
 from tau2.voice.utils.elevenlabs_utils import tts_elevenlabs
 
-load_dotenv()
+load_provider_environment()
 
 
 @tts_retry

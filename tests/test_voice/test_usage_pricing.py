@@ -6,10 +6,10 @@ provider's wire format.
 
 import pytest
 
+from tau2.adapters.nova.events import NovaUsageEvent, parse_nova_event
 from tau2.data_model.message import AssistantMessage, UserMessage
 from tau2.data_model.usage import UsageRecord, aggregate_usage
 from tau2.utils.llm_utils import get_cost
-from tau2.voice.audio_native.nova.events import NovaUsageEvent, parse_nova_event
 from tau2.voice.pricing import (
     PRICING_VERSION,
     build_session_usage,

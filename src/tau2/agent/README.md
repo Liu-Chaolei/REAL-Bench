@@ -4,7 +4,7 @@
 
 ## Overview
 
-Agents are the system-under-test in tau2 evals. An agent interacts with a simulated user and uses environment tools (API endpoints) to resolve customer service tasks. The eval framework scores the agent on whether it takes the correct actions and follows domain policy.
+Agents are the system-under-test in tau2 evals. An agent interacts with a simulated user and uses environment tools (API endpoints) to carry out the user's task. The eval framework scores the agent on whether it takes the correct actions and follows domain policy.
 
 There are two communication protocols, each with a corresponding base class:
 

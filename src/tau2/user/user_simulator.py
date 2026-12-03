@@ -334,9 +334,7 @@ class UserSimulator(
             The user message.
         """
         if isinstance(message, AssistantMessage) and message.is_audio:
-            raise ValueError(
-                "Assistant message cannot be audio. Use VoiceUserSimulator instead."
-            )
+            raise ValueError("The text user simulator requires text assistant messages.")
         logger.debug(f"User responds to message: {message}")
         # Updating state with new message
         # Skip empty messages (e.g., empty chunks from streaming mode)
@@ -351,6 +349,7 @@ class UserSimulator(
 
         # Generate response
         assistant_message = generate(
+            api_role="USER",
             model=self.llm,
             messages=messages,
             tools=self.tools,

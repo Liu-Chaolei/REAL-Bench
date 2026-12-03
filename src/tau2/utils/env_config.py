@@ -3,9 +3,81 @@
 import os
 import re
 from collections.abc import Mapping
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv.parser import parse_stream
+
+
+@lru_cache(maxsize=1)
+def _repository_defaults():
+    directory = Path(__file__).resolve().parents[3] / "config"
+    return read_environment_files(
+        path
+        for name in ("config.env", "qw.env", "realbench.env")
+        if (path := directory / name).is_file()
+    )
+
+
+def configured_default(name: str, historical_default):
+    """Use repository settings; retain fallbacks for reading saved installations."""
+    values = _repository_defaults()
+    return (
+        resolve_env_reference(values, name) if values.get(name) else historical_default
+    )
+
+
+def configured_arguments(prefix: str, historical_defaults=None) -> dict:
+    """Read one role's default generation parameters from its env settings."""
+    values = _repository_defaults()
+    if prefix + "_MODEL" not in values:
+        return dict(historical_defaults or {})
+    return resolve_generation_arguments(values, prefix)
+
+
+def resolve_generation_arguments(
+    values: Mapping[str, str], prefix: str, inherited: dict | None = None
+) -> dict:
+    """Resolve a role's generation parameters over its inherited defaults."""
+    args = dict(inherited or {})
+    for suffix, name, convert in (
+        ("REASONING_EFFORT", "reasoning_effort", str),
+        ("TEMPERATURE", "temperature", float),
+        ("MAX_TOKENS", "max_tokens", int),
+        ("NUM_RETRIES", "num_retries", int),
+        ("TIMEOUT_SECONDS", "timeout", float),
+    ):
+        key = prefix + "_" + suffix
+        value = resolve_env_reference(values, key) if values.get(key) else None
+        if value:
+            try:
+                args[name] = convert(value)
+            except ValueError:
+                raise ValueError(f"Invalid parameter {key}") from None
+    key = prefix + "_ENABLE_THINKING"
+    if key in values:
+        thinking = resolve_env_reference(values, key).lower()
+        if thinking not in {"true", "false"}:
+            raise ValueError(f"Invalid parameter {key}")
+        args["extra_body"] = {
+            **args.get("extra_body", {}),
+            "enable_thinking": thinking == "true",
+        }
+    if args.get("extra_body", {}).get("enable_thinking") is False:
+        args.pop("reasoning_effort", None)
+    return args
+
+
+def load_provider_environment():
+    """Load optional provider credentials from config/, without searching for .env."""
+    directory = Path(__file__).resolve().parents[3] / "config"
+    path = directory / "config.env"
+    if not path.is_file():
+        return
+    values = read_environment_files([path])
+    for key in values:
+        if values[key] and key not in os.environ:
+            os.environ[key] = resolve_env_reference(values, key)
 
 
 def read_config_environment(

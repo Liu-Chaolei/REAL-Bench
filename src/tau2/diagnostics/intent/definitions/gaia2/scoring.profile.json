@@ -14,7 +14,6 @@
     "relations",
     "constraints",
     "time_constraints",
-    "ambiguities",
     "outputs"
   ],
   "atomic_kinds": [
@@ -27,7 +26,6 @@
     "relative_date",
     "time_of_day",
     "message_content",
-    "undetermined",
     "goal_ref",
     "entity_field",
     "user_request",

@@ -293,6 +293,9 @@ def test_tool_queue_keeps_scenario_events_running_and_executes_once():
     call = ToolCall(id="once", name="wait", arguments={}, requestor="assistant")
     try:
         runtime.start()
+        with pytest.raises(RuntimeError, match="Duplicate tool call"):
+            executor.submit([call, call])
+        assert not executor.pending
         executor.submit([call])
         assert executor.drain("assistant") == []
         with pytest.raises(RuntimeError):

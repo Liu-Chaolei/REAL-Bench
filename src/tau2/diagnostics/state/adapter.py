@@ -90,7 +90,13 @@ class DomainAdapter:
         if condition.mode == "tool_result":
             actual, found = pointer(operation.value.get("result"), condition.path)
         else:
-            source = self.operations.get(operation.id.removeprefix("operation:"))
-            frame = self.evidence.frames.get(source.after_frame) if source else None
+            call_id = operation.id.removeprefix("operation:")
+            source = self.operations.get(call_id)
+            frame_id = (
+                source.after_frame
+                if source
+                else getattr(self.evidence, "frame_labels", {}).get("after:" + call_id)
+            )
+            frame = self.evidence.frames.get(frame_id) if frame_id else None
             actual, found = pointer(frame, condition.path)
         return compare(actual, condition) if found else None

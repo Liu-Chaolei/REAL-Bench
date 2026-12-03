@@ -8,6 +8,7 @@ import requests
 
 from tau2.knowledge.postprocessors.base import BasePostprocessor
 from tau2.knowledge.registry import register_postprocessor
+from tau2.utils.env_config import configured_default
 
 PROMPT_TEMPLATE = (
     "<|im_start|>system\n"
@@ -30,7 +31,7 @@ MODEL_ENDPOINTS = {
     "8b": "https://model-232n5713.api.sierra.baseten.io/environments/production/predict",
     "0.6b": "https://model-zq8vxggw.api.sierra.baseten.io/environments/production/predict",
 }
-DEFAULT_MODEL_SIZE = "8b"
+DEFAULT_MODEL_SIZE = configured_default("QWEN_RERANKER_MODEL_SIZE", "8b")
 
 
 @register_postprocessor("qwen_reranker")

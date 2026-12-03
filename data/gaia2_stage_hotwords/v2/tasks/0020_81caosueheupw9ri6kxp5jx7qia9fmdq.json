@@ -2,7 +2,7 @@
   "version": "gaia2-stage-hotwords-v2",
   "task_id": "0020_81caosueheupw9ri6kxp5jx7qia9fmdq",
   "model": "deepseek-flash",
-  "input_sha256": "e0af6606eb94cc8a7ddfa9e8ed333d6f0c0a49418198dafc0c8105108dee902a",
+  "input_sha256": "53834656ffdd4944d8e6e2abea7d7dcf3125bdcafea20bca3360b06a8d141635",
   "review_input_sha256": "c0773dc67b7155ff8b49dacaf718799d82f32c248406c92e3d6074203af6751e",
   "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
   "weight": 50,
@@ -16,20 +16,25 @@
     },
     "stage1.existing_catalog.0": {
       "stage": 1,
-      "text": "Ursula Kaufmann",
+      "text": "Aurélien von Allmen",
       "original_source": "stage1.reference_reply.series_s1_reply.arguments.content"
     },
     "stage1.existing_catalog.1": {
       "stage": 1,
-      "text": "Zurich",
+      "text": "Zürich",
       "original_source": "stage1.reference_reply.series_s1_reply.arguments.content"
     },
     "stage2.existing_catalog.0": {
       "stage": 2,
-      "text": "A Historical Perspective on the Swiss Economy",
+      "text": "Coffee Break with Aurélien von Allmen",
       "original_source": "stage2.reference_reply.series_s2_reply.arguments.content"
     },
     "stage2.existing_catalog.1": {
+      "stage": 2,
+      "text": "A fascinating parallel between oceanic and terrestrial battles",
+      "original_source": "stage2.reference_reply.series_s2_reply.arguments.content"
+    },
+    "stage2.existing_catalog.2": {
       "stage": 2,
       "text": "Basel",
       "original_source": "stage2.reference_reply.series_s2_reply.arguments.content"
@@ -59,61 +64,70 @@
       "stage": 1,
       "extracted": [
         {
-          "text": "Ursula Kaufmann",
+          "text": "Aurélien von Allmen",
           "kind": "person",
           "source": "stage1.existing_catalog.0",
-          "reason": "完整专有人名，拼写较难",
+          "reason": "Name or title in the current reference reply",
           "weight": 50
         },
         {
-          "text": "Zurich",
+          "text": "Zürich",
           "kind": "place",
           "source": "stage1.existing_catalog.1",
-          "reason": "地名，但拼写较常见，保留为地名候选",
+          "reason": "Name or title in the current reference reply",
           "weight": 50
         }
       ],
       "new_terms": [
-        "Ursula Kaufmann",
-        "Zurich"
+        "Aurélien von Allmen",
+        "Zürich"
       ],
       "active_vocabulary": {
         "Aurélien": 50,
-        "Ursula Kaufmann": 50,
-        "Zurich": 50
+        "Aurélien von Allmen": 50,
+        "Zürich": 50
       },
-      "vocabulary_sha256": "f29c53f62f8f4e57649a8cdc27b1af0b3ffb7fa7d331cc980ae3d7a92cac1609"
+      "vocabulary_sha256": "bd12315fb2eabe8207b4cbe288e7dfaac22647eb16a663f1fbc4c6a9b299f2ad"
     },
     {
       "stage": 2,
       "extracted": [
         {
-          "text": "A Historical Perspective on the Swiss Economy",
+          "text": "Coffee Break with Aurélien von Allmen",
           "kind": "custom_name",
           "source": "stage2.existing_catalog.0",
-          "reason": "完整标题类专有名称，较长且难识别",
+          "reason": "Name or title in the current reference reply",
+          "weight": 50
+        },
+        {
+          "text": "A fascinating parallel between oceanic and terrestrial battles",
+          "kind": "custom_name",
+          "source": "stage2.existing_catalog.1",
+          "reason": "Name or title in the current reference reply",
           "weight": 50
         },
         {
           "text": "Basel",
           "kind": "place",
-          "source": "stage2.existing_catalog.1",
-          "reason": "地名，拼写较常见，保留为地名候选",
+          "source": "stage2.existing_catalog.2",
+          "reason": "Name or title in the current reference reply",
           "weight": 50
         }
       ],
       "new_terms": [
-        "A Historical Perspective on the Swiss Economy",
+        "Coffee Break with Aurélien von Allmen",
+        "A fascinating parallel between oceanic and terrestrial battles",
         "Basel"
       ],
       "active_vocabulary": {
         "Aurélien": 50,
-        "Ursula Kaufmann": 50,
-        "Zurich": 50,
-        "A Historical Perspective on the Swiss Economy": 50,
+        "Aurélien von Allmen": 50,
+        "Zürich": 50,
+        "Coffee Break with Aurélien von Allmen": 50,
+        "A fascinating parallel between oceanic and terrestrial battles": 50,
         "Basel": 50
       },
-      "vocabulary_sha256": "c1a397dcc34251482e3ff0ec8044061878bbc14f46242f4a7993791c6a2aa3d7"
+      "vocabulary_sha256": "46443740328501d2e2f8a7348e9b24b79251b08ea06bc90d9ffba600358dd685"
     }
   ],
   "phrase_coverage_removed": [
@@ -136,5 +150,6 @@
   "request_parts": 1,
   "extracted_at": "2026-11-23T02:13:39.631533+00:00",
   "overflow_weight": 5,
-  "weight_policy": "first-50-cumulative-v1"
+  "weight_policy": "first-50-cumulative-v1",
+  "authoring_method": "single_task_refresh_from_current_references"
 }

@@ -94,7 +94,7 @@ export function composePolicy(originalPrompt, policy) {
   // Keep Qwen's original routing, task, permission and voice rules byte-for-byte.
   const combined = `${originalPrompt}\n\n# Evaluation business environment\n\n`
     + 'Your existing Qwen Code backend has an additional MCP server named tau exposing the business tools referenced by this policy. '
-    + 'Serve the caller in English. The following policy governs the simulated application environment. '
+    + 'Respond to the user in English. The following policy governs the simulated application environment. '
     + 'Its scenario dates and authoritative clock take precedence over the host computer date.\n\n'
     + policy
   if ([...combined].length > 16000) throw new Error('Full policy exceeds Qwen prompt limit')

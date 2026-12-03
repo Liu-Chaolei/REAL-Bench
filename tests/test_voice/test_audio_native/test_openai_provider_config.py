@@ -1,7 +1,11 @@
+import asyncio
+import json
+from types import SimpleNamespace
+
 import pytest
 
+from tau2.adapters.openai.provider import OpenAIRealtimeProvider
 from tau2.config import DEFAULT_OPENAI_REALTIME_BASE_URL
-from tau2.voice.audio_native.openai.provider import OpenAIRealtimeProvider
 
 
 def test_openai_model_uses_openai_environment(monkeypatch):
@@ -33,8 +37,8 @@ def test_pine_model_requires_pine_base_url(monkeypatch):
 
 
 def test_language_voice_reaches_provider_without_connecting(monkeypatch):
+    from tau2.adapters.registry import create_adapter
     from tau2.config import DEFAULT_OPENAI_VOICE
-    from tau2.voice.audio_native.adapter import create_adapter
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
     adapter, _ = create_adapter(
@@ -46,3 +50,66 @@ def test_language_voice_reaches_provider_without_connecting(monkeypatch):
     legacy = OpenAIRealtimeProvider(model="gpt-realtime")
     assert legacy.voice == DEFAULT_OPENAI_VOICE
     assert legacy.transcription_language == "en"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["openai", "xai", "qwen"])
+@pytest.mark.parametrize(
+    "call_id,name,arguments,rejection",
+    [
+        (None, "lookup", {}, "identifier"),
+        ("call-1", None, "{}", "must have a name"),
+        ("call-1", "lookup", "{bad", "must be a JSON object"),
+        ("call-1", "lookup", None, "must be a JSON object"),
+        ("call-1", "lookup", [], "must be a JSON object"),
+        ("call-1", "lookup", '{"key": "value"}', None),
+    ],
+)
+async def test_tool_calls_use_shared_wire_validation(
+    provider, call_id, name, arguments, rejection
+):
+    from tau2.adapters.openai.events import parse_realtime_event
+    from tau2.adapters.qwen.events import parse_qwen_event
+    from tau2.adapters.registry import create_adapter
+    from tau2.adapters.xai.events import parse_xai_event
+    from tau2.environment.environment import Environment
+    from tau2.environment.execution import admit_tool_calls
+    from tau2.voice.audio_native.tick_result import TickResult
+
+    parse = {
+        "openai": parse_realtime_event,
+        "qwen": parse_qwen_event,
+        "xai": parse_xai_event,
+    }[provider]
+    adapter, _ = create_adapter(provider, 50)
+    result = TickResult(tick_number=1, audio_sent_bytes=0, audio_sent_duration_ms=0)
+    event = parse(
+        {
+            "type": "response.function_call_arguments.done",
+            "call_id": call_id,
+            "name": name,
+            "arguments": arguments,
+        }
+    )
+    handled = adapter._process_event(result, event)
+    if asyncio.iscoroutine(handled):
+        await handled
+    [call] = result.tool_calls
+    if call_id is None:
+        with pytest.raises(RuntimeError, match=rejection):
+            admit_tool_calls([call], set())
+        return
+    admit_tool_calls([call], set())
+    if rejection is None:
+        assert call.arguments == {"key": "value"}
+        assert "invalid_arguments" not in call.model_dump()
+        return
+    response = Environment.get_response(SimpleNamespace(), call)
+    assert response.id == call_id
+    assert response.error and response.execution_status == "rejected"
+    assert rejection in response.content
+    if call.invalid_arguments is not None:
+        assert (
+            json.loads(call.model_dump_json())["invalid_arguments"]["original"]
+            == arguments
+        )

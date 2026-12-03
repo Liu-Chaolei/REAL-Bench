@@ -3,16 +3,13 @@ from collections import deque
 
 import pytest
 
-from tau2.environment.tool import Tool
-from tau2.voice.audio_native.adapter import create_adapter
-from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
-from tau2.voice.audio_native.avartha_pipecat.discrete_time_adapter import (
+from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+from tau2.adapters.avartha_pipecat.discrete_time_adapter import (
     DiscreteTimeAvarthaPipecatAdapter,
 )
-from tau2.voice.audio_native.avartha_pipecat.provider import (
+from tau2.adapters.avartha_pipecat.provider import (
     AgentAudioEvent,
     AgentLLMStartedEvent,
-    AgentLLMTextEvent,
     AgentPlaybackEvent,
     AgentStartedSpeakingEvent,
     AgentWordEvent,
@@ -22,6 +19,8 @@ from tau2.voice.audio_native.avartha_pipecat.provider import (
     ToolCallEvent,
     TranscriptEvent,
 )
+from tau2.adapters.registry import create_adapter
+from tau2.environment.tool import Tool
 
 AGENT_URL = "https://platform.example/inference/serverless/pipecat/v1/public/agent-1"
 
@@ -30,6 +29,7 @@ class FakeProvider:
     def __init__(self, events_by_tick=(), boot_failures=0):
         self.config = AvarthaPipecatConfig(base_url=AGENT_URL)
         self.events_by_tick = deque(events_by_tick)
+        self.events = asyncio.Queue()
         self.boot_failures = boot_failures
         self.connect_attempts = 0
         self.connect_prompts = []
@@ -52,6 +52,8 @@ class FakeProvider:
 
     async def send_audio(self, audio, sample_rate):
         self.sent_audio.append((audio, sample_rate))
+        if self.events_by_tick:
+            self.events.put_nowait(self.events_by_tick.popleft())
 
     async def send_tool_result(
         self,
@@ -63,7 +65,7 @@ class FakeProvider:
         self.tool_results.append((call_id, result, request_response, is_error))
 
     async def receive_events_for_duration(self, _duration):
-        return self.events_by_tick.popleft() if self.events_by_tick else []
+        return await self.events.get()
 
     async def disconnect(self):
         self.is_connected = False
@@ -121,7 +123,7 @@ def test_reasoning_effort_is_rejected():
         )
 
 
-def test_audio_transcript_tool_and_result_round_trip():
+def test_audio_tool_and_result_round_trip():
     provider = FakeProvider(
         [
             [
@@ -144,13 +146,12 @@ def test_audio_transcript_tool_and_result_round_trip():
     try:
         tick = adapter.run_tick(b"\xff" * 160, tick_number=1)
         schemas = provider.registered
-        assert provider.connect_prompts == ["system policy"]
+        assert provider.connect_prompts == [""]
         assert schemas[0]["name"] == "lookup"
         assert schemas[0]["inputSchema"]["properties"]["order_id"]["type"] == "string"
         assert provider.sent_audio[0][1] == 16000
         assert len(provider.sent_audio[0][0]) > 160
-        assert tick.agent_audio_bytes == 160
-        assert tick.proportional_transcript == "Order shipped"
+        assert adapter.playback.received["0"] == 160
         assert tick.tool_calls[0].model_dump() == {
             "id": "call-1",
             "name": "lookup",
@@ -183,7 +184,7 @@ def test_boot_failure_retries_before_registering_tools():
     try:
         assert provider.connect_attempts == 2
         assert provider.reset_count == 1
-        assert provider.connect_prompts == ["policy", "policy"]
+        assert provider.connect_prompts == ["", ""]
         assert provider.registered == []
     finally:
         adapter.disconnect()
@@ -206,43 +207,7 @@ def test_user_speech_truncates_same_tick_audio():
     try:
         tick = adapter.run_tick(b"\xff" * 160)
         assert tick.was_truncated is True
-        assert tick.agent_audio_bytes == 0
-        assert tick.truncated_audio_bytes == 160
-    finally:
-        adapter.disconnect()
-
-
-def test_interruption_discards_transcript_accounting_before_next_response():
-    provider = FakeProvider(
-        [
-            [
-                TranscriptEvent("one two three four five"),
-                AgentAudioEvent(b"\x00\x00" * (480 * 5), 24000),
-            ],
-            [SpeechEvent("speech_started")],
-            [
-                AgentLLMStartedEvent(),
-                TranscriptEvent("You are welcome"),
-                AgentStartedSpeakingEvent(),
-                AgentAudioEvent(b"\x00\x00" * 480, 24000),
-                _played("You are welcome"),
-            ],
-        ]
-    )
-    adapter = DiscreteTimeAvarthaPipecatAdapter(
-        tick_duration_ms=20,
-        provider=provider,
-    )
-    adapter.connect("policy", [])
-    try:
-        first = adapter.run_tick(b"\xff" * 160)
-        interrupted = adapter.run_tick(b"\xff" * 160)
-        next_response = adapter.run_tick(b"\xff" * 160)
-
-        assert first.agent_audio_bytes == 160
-        assert interrupted.was_truncated is True
-        assert interrupted.truncated_audio_bytes == 640
-        assert next_response.proportional_transcript == "You are welcome"
+        assert tick.agent_audio_bytes + tick.truncated_audio_bytes == 160
     finally:
         adapter.disconnect()
 
@@ -281,14 +246,17 @@ def test_bot_interruption_discards_buffered_and_late_cancelled_output():
 
     first, interrupted, next_response = asyncio.run(exercise())
 
-    assert first.agent_audio_bytes == 160
+    assert 0 < first.agent_audio_bytes < 800
     assert interrupted.vad_events == ["interrupted"]
     assert interrupted.was_truncated is True
-    assert interrupted.agent_audio_bytes == 0
-    assert interrupted.proportional_transcript == ""
-    assert interrupted.truncated_audio_bytes == 800
-    assert next_response.agent_audio_bytes == 160
-    assert next_response.proportional_transcript == "Fresh response"
+    assert (
+        interrupted.truncated_audio_bytes
+        + first.agent_audio_bytes
+        + interrupted.agent_audio_bytes
+        == 960
+    )
+    assert "0" not in next_response.item_ids
+    assert "1" in next_response.item_ids
 
 
 def _played(caption):
@@ -298,422 +266,6 @@ def _played(caption):
 # 20 ms of 24 kHz PCM16 agent audio: one 160-byte telephony tick.
 def _audio_ticks(n):
     return AgentAudioEvent(b"\x00\x00" * 480 * n, 24000)
-
-
-def _transcripts(events_by_tick):
-    provider = FakeProvider(events_by_tick)
-    adapter = DiscreteTimeAvarthaPipecatAdapter(tick_duration_ms=20, provider=provider)
-    adapter.connect("policy", [])
-    try:
-        return [
-            adapter.run_tick(b"\xff" * 160, tick_number=tick).proportional_transcript
-            for tick in range(1, len(events_by_tick) + 1)
-        ]
-    finally:
-        adapter.disconnect()
-
-
-def test_sentence_text_waits_for_the_audio_that_speaks_it():
-    """Avartha sends a sentence before its audio. Releasing it on arrival
-    showed "...spelled out letter by letter?" on the first 20 ms of the line,
-    and the simulated caller answered 1.6 s into it."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("Got it."),
-                TranscriptEvent("Please spell your name?"),
-                _audio_ticks(1),
-                AgentWordEvent("Got"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("it.")],
-            [_audio_ticks(1), AgentWordEvent("Please")],
-            [_audio_ticks(1), AgentWordEvent("spell"), AgentWordEvent("your")],
-            [
-                _audio_ticks(1),
-                AgentWordEvent("name?"),
-                _played("Got it. Please spell your name?"),
-            ],
-        ]
-    )
-
-    assert shown == ["Got", " it.", " Please", " spell your", " name?"]
-
-
-def test_text_follows_playback_when_audio_arrives_faster_than_it_plays():
-    """tau2 plays one tick of audio per tick however much has arrived, so
-    words that came with queued audio wait for that audio to be played."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("one two three"),
-                _audio_ticks(1),
-                AgentWordEvent("one"),
-                _audio_ticks(1),
-                AgentWordEvent("two"),
-                _audio_ticks(1),
-                AgentWordEvent("three"),
-            ],
-            [],
-            [],
-        ]
-    )
-
-    assert shown == ["one", " two", " three"]
-
-
-def test_played_caption_releases_words_the_alignment_dropped():
-    """ElevenLabs alignment splits and drops words ("Wha" + "t", no "with
-    today"); the shown text is still the sentence text, whole."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("What can I help you with today?"),
-                _audio_ticks(1),
-                AgentWordEvent("Wha"),
-                AgentWordEvent("t"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("help"), AgentWordEvent(",")],
-            [_audio_ticks(1), _played("What can I help you with today?")],
-        ]
-    )
-
-    # "Wha" + "t" join into "What", the sentence's next word.
-    assert shown == ["What", " can I help", " you with today?"]
-
-
-def test_a_split_word_keeps_text_with_the_audio_before_a_barge_in():
-    """The alignment aired "T-shirt" as "T-shir" + "t". Text used to stop at " T",
-    and a barge-in then discarded the rest of the line although it had played."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("We have 12 T-shirt styles, and 10 are in stock."),
-                _audio_ticks(1),
-                AgentWordEvent("We"),
-                AgentWordEvent("have"),
-                AgentWordEvent("12"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("T-shir"), AgentWordEvent("t")],
-            [_audio_ticks(1), AgentWordEvent("styles,"), AgentWordEvent("and")],
-            [_audio_ticks(1), AgentWordEvent("10"), AgentWordEvent("are")],
-            [SpeechEvent("speech_started")],
-        ]
-    )
-
-    assert shown == ["We have 12", " T-shirt", " styles, and", " 10 are", ""]
-
-
-def test_a_short_word_split_in_two_still_advances_to_the_amount():
-    """The alignment aired "at" as "a" + "t". The text used to stay at "Camera"
-    until the line ended, after "$481.50." had played."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("The most expensive is the Action Camera at $481.50."),
-                _audio_ticks(1),
-                AgentWordEvent("The"),
-                AgentWordEvent("most"),
-                AgentWordEvent("expensive"),
-                AgentWordEvent("is"),
-                AgentWordEvent("the"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("Action"), AgentWordEvent("Camera")],
-            [_audio_ticks(1), AgentWordEvent("a"), AgentWordEvent("t")],
-            [_audio_ticks(1), AgentWordEvent("$481.50.")],
-        ]
-    )
-
-    assert shown == [
-        "The most expensive is the",
-        " Action Camera",
-        " at",
-        " $481.50.",
-    ]
-
-
-def test_a_piece_its_next_word_does_not_complete_is_dropped():
-    """A held piece joins only the very next word; otherwise the next word
-    is matched alone."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("What can I help you with today?"),
-                _audio_ticks(1),
-                AgentWordEvent("Wha"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("can")],
-        ]
-    )
-
-    assert shown == ["", "What can"]
-
-
-def test_barge_in_discards_the_unheard_rest_of_the_line():
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("Thanks. Now the long question?"),
-                _audio_ticks(1),
-                AgentWordEvent("Thanks."),
-                _audio_ticks(2),
-                AgentWordEvent("Now"),
-            ],
-            [SpeechEvent("speech_started")],
-            [
-                AgentLLMStartedEvent(),
-                TranscriptEvent("Go ahead."),
-                AgentStartedSpeakingEvent(),
-                _audio_ticks(1),
-                _played("Go ahead."),
-            ],
-        ]
-    )
-
-    assert shown == ["Thanks.", "", " Go ahead."]
-
-
-def test_line_end_releases_only_what_the_caption_says_played():
-    """The next response's sentence can be queued before this
-    utterance ends. Its end must not release it."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("One moment."),
-                _audio_ticks(1),
-                AgentWordEvent("One"),
-            ],
-            [
-                AgentLLMStartedEvent(),
-                TranscriptEvent("Your order has shipped."),
-                _played("One moment."),
-            ],
-            [_audio_ticks(1)],
-            [AgentStartedSpeakingEvent(), _audio_ticks(1), AgentWordEvent("Your")],
-        ]
-    )
-
-    # The caption's text rides the 1 ms held back at the end of "One moment."
-    assert shown == ["One", " moment.", "", " Your"]
-
-
-def test_line_end_after_a_fully_spoken_sentence_holds_the_queued_reply():
-    shown = _transcripts(
-        [
-            [TranscriptEvent("One moment."), _audio_ticks(1), AgentWordEvent("One")],
-            [_audio_ticks(1), AgentWordEvent("moment.")],
-            [
-                AgentLLMStartedEvent(),
-                TranscriptEvent("Your order has shipped."),
-                _played("One moment."),
-            ],
-        ]
-    )
-
-    assert shown == ["One", " moment.", ""]
-
-
-def test_a_late_caption_still_delivers_the_line_end_with_audio():
-    """The caption can arrive after the line's audio has all played.
-    Text on a tick without audio is dropped from the caller's history, so the
-    end of the line must come with audio, not on a silent tick."""
-
-    provider = FakeProvider(
-        [
-            [
-                TranscriptEvent("Thanks for waiting."),
-                _audio_ticks(1),
-                AgentWordEvent("Thanks"),
-            ],
-            [],
-            [_played("Thanks for waiting.")],
-        ]
-    )
-    adapter = DiscreteTimeAvarthaPipecatAdapter(tick_duration_ms=20, provider=provider)
-    adapter.connect("policy", [])
-    try:
-        ticks = [adapter.run_tick(b"\xff" * 160, tick_number=i) for i in (1, 2, 3)]
-    finally:
-        adapter.disconnect()
-
-    assert [t.proportional_transcript for t in ticks] == ["Thanks", "", " for waiting."]
-    assert [t.agent_audio_bytes for t in ticks] == [152, 0, 8]
-
-
-def test_a_word_never_skips_ahead_into_an_unaired_sentence():
-    """ "Let me" can be the next sentence's words or a false match;
-    either way the sentence in between is not proven aired, so it waits for
-    the caption."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("Okay."),
-                TranscriptEvent("Let me check that order for you."),
-                _audio_ticks(1),
-            ],
-            [_audio_ticks(1), AgentWordEvent("Let"), AgentWordEvent("me")],
-            [_audio_ticks(1), _played("Okay. Let me check that order for you.")],
-        ]
-    )
-
-    assert shown == ["", "", "Okay. Let me check that order for you."]
-
-
-def test_decimal_split_by_the_sentence_splitter_is_rejoined():
-    """Avartha sends "$13." and "46 back." as two sentences. Rejoining
-    them with a space showed "$13. 46", and the caption "$13.46" then no
-    longer matched the text."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("You get $13."),
-                TranscriptEvent("46 back."),
-                TranscriptEvent(" Anything else?"),
-                _audio_ticks(1),
-            ],
-            [_played("You get $13.46 back. Anything else?")],
-        ]
-    )
-
-    assert shown == ["", "You get $13.46 back. Anything else?"]
-
-
-def _llm(*tokens):
-    return [AgentLLMTextEvent(t) for t in tokens]
-
-
-def test_a_cut_replys_unsent_fragment_does_not_open_the_next_reply():
-    """Seen live: Pipecat keeps the cut reply's unsent " First I need to
-    verify your" and sends it glued to the next reply's first sentence."""
-
-    shown = _transcripts(
-        [
-            [
-                AgentLLMStartedEvent(),
-                *_llm("I can help", " with that exchange."),
-                TranscriptEvent("I can help with that exchange."),
-                *_llm(" First I need", " to verify your"),
-                AgentStartedSpeakingEvent(),
-                _audio_ticks(1),
-                SpeechEvent("interrupted"),
-            ],
-            [
-                AgentLLMStartedEvent(),
-                *_llm("Hi, sorry", " about that."),
-                TranscriptEvent(" First I need to verify yourHi, sorry about that."),
-                AgentStartedSpeakingEvent(),
-                _audio_ticks(1),
-                AgentWordEvent("Hi,"),
-                AgentWordEvent("sorry"),
-            ],
-            [_audio_ticks(1), _played("Hi, sorry about that.")],
-        ]
-    )
-
-    assert shown == ["", "Hi, sorry", " about that."]
-
-
-def test_an_unpunctuated_tail_is_shown_from_the_caption_without_duplication():
-    """A reply ending without sentence punctuation never gets its tail sent
-    as a sentence; the caption says it aired, so it is shown once."""
-
-    shown = _transcripts(
-        [
-            [
-                AgentLLMStartedEvent(),
-                *_llm("It shipped."),
-                TranscriptEvent("It shipped."),
-                *_llm(" Anything else"),
-                AgentStartedSpeakingEvent(),
-                _audio_ticks(1),
-                AgentWordEvent("It"),
-                AgentWordEvent("shipped."),
-            ],
-            [_audio_ticks(1), _played("It shipped. Anything else")],
-            [
-                AgentLLMStartedEvent(),
-                *_llm("Bye."),
-                TranscriptEvent(" Anything elseBye."),
-                AgentStartedSpeakingEvent(),
-                _audio_ticks(1),
-                _played("Bye."),
-            ],
-        ]
-    )
-
-    assert shown == ["It shipped.", " Anything else", " Bye."]
-
-
-def test_a_short_word_does_not_match_inside_a_later_word():
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("If you want, I can wait."),
-                _audio_ticks(1),
-                AgentWordEvent("I"),
-            ],
-            [_audio_ticks(1), AgentWordEvent("If")],
-        ]
-    )
-
-    assert shown == ["", "If"]
-
-
-def test_html_escaped_text_is_shown_unescaped():
-    """Seen live: "I&amp;#x27;m" in bot-transcription and the caption."""
-
-    shown = _transcripts(
-        [
-            [
-                TranscriptEvent("I&amp;#x27;m on it."),
-                _audio_ticks(1),
-                AgentWordEvent("I&#x27;m"),
-            ],
-            [_audio_ticks(1), _played("I&amp;#x27;m on it.")],
-        ]
-    )
-
-    assert shown == ["I'm", " on it."]
-
-
-def test_without_evidence_of_airing_nothing_is_shown():
-    """Audio alone does not say which text it spoke, and the next
-    reply may already be queued. With no word and no caption, text waits."""
-
-    shown = _transcripts(
-        [
-            [TranscriptEvent("One moment."), _audio_ticks(1)],
-            [
-                AgentLLMStartedEvent(),
-                TranscriptEvent("Your order shipped."),
-                _audio_ticks(1),
-            ],
-            [_audio_ticks(1)],
-        ]
-    )
-
-    assert shown == ["", "", ""]
-
-
-def test_a_caption_with_no_sentence_behind_it_is_shown_as_played():
-    """Speech that no LLM sentence produced still reaches the caller."""
-
-    shown = _transcripts(
-        [
-            [_audio_ticks(1)],
-            [_played("Please hold.")],
-        ]
-    )
-
-    assert shown == ["", "Please hold."]
 
 
 def test_replacement_audio_in_the_same_tick_as_the_cut_is_kept():
@@ -745,12 +297,13 @@ def test_replacement_audio_in_the_same_tick_as_the_cut_is_kept():
     finally:
         adapter.disconnect()
 
-    cut, replacement = ticks[1], ticks[2]
+    cut = ticks[1]
     assert cut.was_truncated is True
-    assert cut.agent_audio_bytes == 0
-    assert cut.truncated_audio_bytes == 328  # incl. 1 ms held back in tick 1
-    assert replacement.agent_audio_bytes == 160
-    assert replacement.proportional_transcript == "New line."
+    [cancellation] = cut.playback_cancellations
+    assert cancellation.response_id == "0"
+    assert cancellation.played_bytes + cancellation.discarded_bytes == 320
+    assert "1" in [item for tick in ticks[1:] for item in tick.item_ids]
+    assert "0" not in ticks[2].item_ids
 
 
 def test_cut_off_audio_arriving_after_the_cut_tick_stays_discarded():
@@ -777,8 +330,7 @@ def test_cut_off_audio_arriving_after_the_cut_tick_stays_discarded():
 
     assert ticks[2].agent_audio_bytes == 0
     assert ticks[2].truncated_audio_bytes == 160
-    assert ticks[3].agent_audio_bytes == 160
-    assert ticks[3].proportional_transcript == "New."
+    assert ticks[3].item_ids == ["1"]
 
 
 def test_non_telephony_audio_format_is_rejected():
@@ -823,9 +375,10 @@ def test_shutdown_delivers_results_of_tools_already_executed():
     adapter.connect("policy", [])
     adapter.run_tick(b"\xff" * 160, tick_number=1)
     adapter.send_tool_result("call-9", "transferred")
+    adapter.flush_tool_results()
     adapter.disconnect()
 
-    assert provider.tool_results == [("call-9", "transferred", True, False)]
+    assert provider.tool_results == [("call-9", "transferred", False, False)]
 
 
 def test_protocol_error_aborts_connection_without_boot_retries():

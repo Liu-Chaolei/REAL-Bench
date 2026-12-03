@@ -57,19 +57,39 @@ def stage_hotword_input(task: Task) -> dict:
 def load_stage_hotword_profile(
     task: Task, settings: HotwordSettings
 ) -> StagedHotwordProfile:
-    """Reject stale, missing or ungrounded catalogs before billable startup."""
+    """Load the reviewed vocabulary bound to this task's stage inputs."""
     directory = (
         settings.catalog_dir or DATA_DIR / DEFAULT_GAIA2_STAGE_HOTWORDS_DIRECTORY
     )
     manifest = json.loads((directory / "manifest.json").read_text())
+    reviewed = manifest["version"] == "gaia2-stage-hotwords-v2"
+    inherited = (
+        manifest.get("inherited_profiles", {}).get(task.id, {}) if reviewed else {}
+    )
+    profile_task_id = inherited.get("source_task_id", task.id)
     # Task IDs are lookup keys, never arbitrary relative filenames.
-    if not task.id or "/" in task.id or "\\" in task.id or task.id in {".", ".."}:
-        raise ValueError("Invalid task ID for the ASR catalog")
-    path = directory / "tasks" / f"{task.id}.json"
+    for task_id in (task.id, profile_task_id):
+        if not task_id or "/" in task_id or "\\" in task_id or task_id in {".", ".."}:
+            raise ValueError("Invalid task ID for the ASR catalog")
+    path = directory / "tasks" / f"{profile_task_id}.json"
     profile = json.loads(path.read_text())
     material = stage_hotword_input(task)
-    if manifest["version"] == "gaia2-stage-hotwords-v2":
-        return _load_reviewed_profile(task, settings, manifest, profile, material)
+    if reviewed:
+        bound_input = inherited.get(
+            "input_sha256",
+            manifest.get("bound_inputs_sha256", {}).get(
+                task.id, profile["input_sha256"]
+            ),
+        )
+        return _load_reviewed_profile(
+            task,
+            settings,
+            manifest,
+            profile,
+            material,
+            profile_task_id=profile_task_id,
+            bound_input=bound_input,
+        )
     if (
         profile["task_id"] != task.id
         or profile["input_sha256"] != _digest(material)
@@ -144,12 +164,17 @@ def load_stage_hotword_profile(
     )
 
 
-def _load_reviewed_profile(task, settings, manifest, profile, material):
+def _load_reviewed_profile(
+    task, settings, manifest, profile, material, *, profile_task_id, bound_input
+):
     """Verify frozen tool-response evidence and cumulative mixed weights."""
+    extracted_input = profile["input_sha256"]
+    # An explicit binding can reuse the frozen evidence for one task revision.
+    uses_retained_sources = bound_input != extracted_input
     if (
         not manifest.get("complete")
-        or profile["task_id"] != task.id
-        or profile["input_sha256"] != _digest(material)
+        or profile["task_id"] != profile_task_id
+        or bound_input != _digest(material)
         or profile["prompt_sha256"] != manifest["prompt_sha256"]
         or profile["model"] != manifest["model"]
         or profile["version"] != manifest["version"]
@@ -159,7 +184,7 @@ def _load_reviewed_profile(task, settings, manifest, profile, material):
         or profile.get("overflow_weight") != 5
         or profile.get("weight_policy") != manifest.get("weight_policy")
         or profile.get("weight_policy") != "first-50-cumulative-v1"
-        or _digest(profile) != manifest.get("profiles_sha256", {}).get(task.id)
+        or _digest(profile) != manifest.get("profiles_sha256", {}).get(profile_task_id)
     ):
         raise ValueError(
             "Reviewed ASR catalog does not match the current task/source version"
@@ -192,10 +217,12 @@ def _load_reviewed_profile(task, settings, manifest, profile, material):
                 raise ValueError("Reviewed ASR term lacks literal same-stage evidence")
             if "original_source" in evidence:
                 original = supplied["sources"].get(evidence["original_source"])
-                if (
-                    not key.startswith(f"stage{number}.existing_catalog.")
-                    or original is None
-                    or normalized(evidence["text"]) not in normalized(original)
+                if not key.startswith(f"stage{number}.existing_catalog.") or (
+                    not uses_retained_sources
+                    and (
+                        original is None
+                        or normalized(evidence["text"]) not in normalized(original)
+                    )
                 ):
                     raise ValueError(
                         "Reviewed old ASR term is not grounded in task text/GT"
@@ -204,7 +231,7 @@ def _load_reviewed_profile(task, settings, manifest, profile, material):
                 ident = evidence.get("event_id")
                 prefix = f"stage{number}.tool_response.{ident}"
                 if (
-                    ident not in references
+                    (not uses_retained_sources and ident not in references)
                     or not (
                         key == prefix
                         or re.fullmatch(re.escape(prefix) + r"\.chunk\d+", key)
@@ -269,5 +296,7 @@ def _load_reviewed_profile(task, settings, manifest, profile, material):
         prompt_sha256=profile["prompt_sha256"],
         extractor_model=profile["model"],
         catalog_sha256=_digest(manifest),
+        bound_input_sha256=bound_input if uses_retained_sources else None,
+        source_task_id=profile_task_id if profile_task_id != task.id else None,
         stages=tuple(rows),
     )

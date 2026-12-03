@@ -3,7 +3,6 @@
 import argparse
 import copy
 from datetime import datetime
-from pathlib import Path
 from typing import Callable
 
 from loguru import logger
@@ -12,7 +11,7 @@ from tau2.config import (
     DEFAULT_BENCHMARK_WORKERS,
     DEFAULT_VOICE_BENCHMARK,
 )
-from tau2.data_model.simulation import RunConfig
+from tau2.data_model.simulation import RunConfig, VoiceRunConfig
 from tau2.runner.presets import (
     BenchmarkRequest,
     ExecutionSettings,
@@ -29,124 +28,15 @@ def add_pass3_args(
     add_run_args: Callable[[argparse.ArgumentParser], None],
     run_command: Callable[[argparse.Namespace], object],
 ) -> None:
-    """Register the generic default and opt-in R/C/S voice experiment."""
+    """Run three trials through the ordinary benchmark entry point."""
     add_run_args(parser)
-    parser.add_argument(
-        "--pass3-mode",
-        choices=("generic", "crossed"),
-        default="generic",
-        help="Generic repeated trials (default), or crossed R/C/S voice conditions.",
-    )
-    parser.add_argument(
-        "--regular-results",
-        type=Path,
-        help="Existing ordinary seed-42 regular results to reuse read-only in crossed mode.",
-    )
 
     def run_pass3(args: argparse.Namespace) -> object:
-        from tau2.data_model.simulation import Results, VoiceRunConfig
-        from tau2.runner.batch import _load_run_tasks, make_voice_run_settings
-        from tau2.runner.helpers import get_info
-        from tau2.runner.pass3 import (
-            CROSSED_CONDITIONS,
-            summarize_crossed_pass3,
-            validate_regular_source,
-        )
-
         if args.num_trials not in (1, 3):
             raise ValueError("run-pass3 uses exactly three trials")
-        if args.pass3_mode == "generic":
-            if args.regular_results is not None:
-                raise ValueError("--regular-results requires --pass3-mode crossed")
-            generic = copy.copy(args)
-            generic.num_trials = 3
-            return run_command(generic)
-
-        if not args.audio_native:
-            raise ValueError("Crossed Pass^3 requires --audio-native")
-        if not args.domain or len(args.domain) != 1:
-            raise ValueError("Crossed Pass^3 requires exactly one --domain")
-        if args.num_trials != 1:
-            raise ValueError("Crossed Pass^3 runs one trial per condition")
-        if not args.save_to:
-            raise ValueError("Crossed Pass^3 requires --save-to as a results prefix")
-        if args.speech_complexity != "regular":
-            raise ValueError("Crossed Pass^3 uses the regular complexity preset")
-        if (
-            args.channel_effects_mode != "regular"
-            or args.speech_effects_mode != "regular"
-        ):
-            raise ValueError("Crossed Pass^3 owns both effects modes")
-        results = {}
-        source_paths = {}
-        if args.regular_results is not None:
-            regular = CROSSED_CONDITIONS[0]
-            source = args.regular_results.resolve()
-            if source.is_dir():
-                source /= "results.json"
-            if not source.is_file():
-                raise FileNotFoundError(f"Regular results not found: {source}")
-            result = Results.load(source)
-            preflight = copy.copy(args)
-            preflight.benchmark = "none"
-            preflight.seed = regular.seed
-            preflight.voice_sampling_seed = None
-            preflight.pass3_condition = None
-            preflight.dry_run = True
-            preflight.save_to = f"{args.save_to}_{regular.label}"
-            config = run_command(preflight)
-            if not isinstance(config, VoiceRunConfig):
-                raise ValueError("Crossed Pass^3 regular preflight needs a voice run")
-            tasks = _load_run_tasks(config)
-            voice_settings, persona_config = make_voice_run_settings(config)
-            expected_info = get_info(
-                config,
-                tasks=tasks,
-                user_voice_settings=voice_settings,
-                user_persona_config=persona_config,
-            )
-            validate_regular_source(result, expected_info, tasks)
-            results[regular.label] = result
-            source_paths[regular.label] = str(source)
-        for condition in CROSSED_CONDITIONS:
-            if condition.label in results:
-                continue
-            selected = copy.copy(args)
-            selected.benchmark = "none"
-            selected.num_trials = 1
-            selected.seed = condition.seed
-            selected.voice_sampling_seed = None
-            selected.channel_effects_mode = condition.channel_effects_mode
-            selected.speech_effects_mode = condition.speech_effects_mode
-            selected.pass3_condition = condition.label
-            selected.save_to = f"{args.save_to}_{condition.label}"
-            selected.auto_resume = True
-            result = run_command(selected)
-            if not args.dry_run:
-                results[condition.label] = result
-            from tau2.utils import RESULTS_DIR
-
-            source_paths[condition.label] = str(
-                RESULTS_DIR / f"{args.save_to}_{condition.label}" / "results.json"
-            )
-        if args.dry_run:
-            return None
-
-        from tau2.utils import RESULTS_DIR
-
-        report = summarize_crossed_pass3(
-            results,
-            source_paths,
-        )
-        report_file = RESULTS_DIR / f"{args.save_to}_pass3.json"
-        report_file.parent.mkdir(parents=True, exist_ok=True)
-        report_file.write_text(report.model_dump_json(indent=2) + "\n")
-        print(
-            f"Crossed Pass^3: {report.passed_all}/{report.scored_tasks} scored "
-            f"({len(report.infrastructure_error_task_ids)} infrastructure errors) "
-            f"({report.pass3:.1%}); {report_file}"
-        )
-        return report
+        args = copy.copy(args)
+        args.num_trials = 3
+        return run_command(args)
 
     parser.set_defaults(func=run_pass3)
 
@@ -192,21 +82,19 @@ def run_benchmarks_list(args: argparse.Namespace) -> None:
     """Print each installed manifest's identity and matrix size."""
     import json
 
-    rows = []
-    for name in preset_names():
-        from tau2.domains.gaia2.manifest import load_manifest as load_gaia2_manifest
-        from tau2.runner.presets import manifest_path
+    from tau2.domains.gaia2.manifest import load_manifest, preset_task_ids
 
-        manifest = load_gaia2_manifest(manifest_path(name))
-        rows.append(
-            {
-                "name": name,
-                "benchmark_version": manifest.benchmark_version,
-                "revision": manifest.revision,
-                "mode": ",".join(manifest.modes),
-                "task_groups": len(manifest.task_groups),
-            }
-        )
+    manifest = load_manifest()
+    rows = [
+        {
+            "name": name,
+            "benchmark_version": preset.benchmark_version,
+            "revision": manifest.revision,
+            "mode": ",".join(manifest.modes),
+            "tasks": len(preset_task_ids(preset)),
+        }
+        for name, preset in sorted(manifest.presets.items())
+    ]
     print(json.dumps(rows, indent=2))
 
 
@@ -259,7 +147,7 @@ def benchmark_workers(requested: int | None) -> int:
 
 
 def run_benchmark(args: argparse.Namespace, template: RunConfig) -> None:
-    """Resolve one typed request and execute all cells through the shared controller."""
+    """Resolve and execute a released text or voice benchmark."""
     from tau2.metrics.benchmark import export_submission
     from tau2.runner.report import render_plan, render_summary
     from tau2.utils import RESULTS_DIR
@@ -276,17 +164,19 @@ def run_benchmark(args: argparse.Namespace, template: RunConfig) -> None:
             domains=args.domain,
         )
     )
+    voice = isinstance(template, VoiceRunConfig)
     settings = ExecutionSettings(
-        workers=benchmark_workers(args.workers),
+        workers=(args.workers or 0) if voice else benchmark_workers(args.workers),
         provider_limits=template.provider_limits,
         global_limit=args.global_limit,
     )
     calls = sum(len(config.task_ids) * config.num_trials for config in plan.configs)
     languages = list(dict.fromkeys(config.language for config in plan.configs))
     domains = list(dict.fromkeys(config.domain for config in plan.configs))
+    execution = f"{settings.workers} worker(s)" if settings.workers else "local SAASR"
     print(
         f"{plan.frame.benchmark_version}: {', '.join(languages)} × {', '.join(domains)}; "
-        f"{calls} calls, {len(plan.frame.trials)} trial(s), {settings.workers} worker(s)."
+        f"{calls} calls, {len(plan.frame.trials)} trial(s), {execution}."
     )
     print(
         f"Scope: {'sample/slice' if plan.partial else 'complete released benchmark'}. Output: {output}"

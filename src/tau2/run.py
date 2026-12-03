@@ -41,7 +41,7 @@ from tau2.data_model.simulation import (
     VoiceRunConfig,
 )
 from tau2.data_model.tasks import Task
-from tau2.data_model.voice import SpeechComplexity, VoiceSettings
+from tau2.data_model.voice import VoiceSettings
 from tau2.evaluator.evaluator import EvaluationType
 from tau2.runner import (
     build_agent,
@@ -86,7 +86,6 @@ def run_task(
     seed: Optional[int] = None,
     save_dir: Optional[Path] = None,
     enforce_communication_protocol: bool = False,
-    speech_complexity: SpeechComplexity = "regular",
     audio_native_config: Optional[AudioNativeConfig] = None,
     user_voice_settings: Optional[VoiceSettings] = None,
     user_persona_config: Optional[PersonaConfig] = None,
@@ -97,7 +96,6 @@ def run_task(
     review_mode: str = "full",
     review_model: str = DEFAULT_LLM_EVAL_USER_SIMULATOR,
     solo_mode: bool = False,
-    hallucination_feedback: Optional[str] = None,
 ) -> SimulationRun:
     """Deprecated: use run_single_task(config, task, ...) instead."""
     warnings.warn(
@@ -114,7 +112,6 @@ def run_task(
             llm_args_user=llm_args_user or {},
             max_errors=max_errors,
             seed=seed,
-            speech_complexity=speech_complexity,
             audio_debug=audio_debug,
             audio_taps=audio_taps,
             auto_review=auto_review,
@@ -154,7 +151,6 @@ def run_task(
         auto_review=auto_review,
         review_mode=review_mode,
         review_model=review_model,
-        hallucination_feedback=hallucination_feedback,
     )
 
 
@@ -178,7 +174,6 @@ def run_tasks(
     seed: Optional[int] = 300,
     log_level: Optional[str] = "INFO",
     enforce_communication_protocol: bool = False,
-    speech_complexity: SpeechComplexity = "regular",
     audio_native_config: Optional[AudioNativeConfig] = None,
     verbose_logs: bool = False,
     audio_debug: bool = False,
@@ -190,7 +185,6 @@ def run_tasks(
     review_mode: str = "full",
     review_model: str = DEFAULT_LLM_EVAL_USER_SIMULATOR,
     solo_mode: bool = False,
-    hallucination_retries: int = 0,
 ) -> Results:
     """Deprecated: use runner.run_tasks(config, tasks, ...) instead."""
     warnings.warn(
@@ -211,7 +205,6 @@ def run_tasks(
             max_concurrency=max_concurrency,
             seed=seed,
             log_level=log_level,
-            speech_complexity=speech_complexity,
             audio_debug=audio_debug,
             audio_taps=audio_taps,
             max_retries=max_retries,
@@ -220,7 +213,6 @@ def run_tasks(
             auto_review=auto_review,
             review_mode=review_mode,
             review_model=review_model,
-            hallucination_retries=hallucination_retries,
             verbose_logs=verbose_logs,
         )
     else:
@@ -245,7 +237,6 @@ def run_tasks(
             auto_review=auto_review,
             review_mode=review_mode,
             review_model=review_model,
-            hallucination_retries=hallucination_retries,
             verbose_logs=verbose_logs,
         )
 

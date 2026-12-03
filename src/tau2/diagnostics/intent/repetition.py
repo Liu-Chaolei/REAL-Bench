@@ -6,8 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from tau2.diagnostics.intent.evaluation import materialize, raw_input
-from tau2.diagnostics.intent.generation import generate_json, provenance
+from tau2.diagnostics.intent.evaluation import materialize
 from tau2.diagnostics.intent.io import canonical, digest, pointer_get
 
 LEGACY_PIPELINE_VERSION = "tau-real-intent/2"
@@ -227,91 +226,6 @@ def validate_judgment(value: dict, payload: dict) -> None:
             raise ValueError("Must retain earliest equivalent delegations")
 
 
-async def check_repetition(gt, prediction, model, model_config, previous=None):
-    """Run one whole-call check, reusing only validated successful judgments."""
-    payload = {
-        "user_input": raw_input(gt),
-        "backend_input": raw_input(prediction),
-        "prediction_intent": (prediction or {}).get("intent"),
-        "goal_evidence": (prediction or {}).get("evidence", []),
-        "goal_paths": goal_paths((prediction or {}).get("intent") or {}),
-    }
-    schema = RepetitionJudgment.model_json_schema()
-    prompt = REPETITION_POLICY + "\nEvidence:\n" + canonical(payload)
-    result = {
-        "version": REPETITION_VERSION,
-        "input": payload,
-        "input_sha256": digest(payload),
-        "fingerprint": digest(
-            {
-                "prompt": prompt,
-                "schema": schema,
-                "model": model_config.model_dump(),
-                "version": REPETITION_VERSION,
-            }
-        ),
-        "provenance": provenance(prompt, schema, model_config),
-        "raw_responses": [],
-    }
-    if (
-        not prediction
-        or prediction.get("status") != "complete"
-        or payload["user_input"] is None
-        or payload["backend_input"] is None
-    ):
-        return result | {
-            "status": "unavailable",
-            "reason": "incomplete_repetition_input",
-        }
-    try:
-        validate_goal_evidence(
-            payload["prediction_intent"],
-            payload["goal_evidence"],
-            payload["backend_input"]["text"],
-        )
-    except (ValueError, KeyError, TypeError) as exc:
-        return result | {
-            "status": "unavailable",
-            "reason": "invalid_goal_provenance:" + str(exc),
-        }
-    try:
-        if (
-            previous
-            and previous.get("fingerprint") == result["fingerprint"]
-            and previous.get("status") == "complete"
-        ):
-            try:
-                validate_record(previous)
-            except (ValueError, KeyError, TypeError):
-                pass
-            else:
-                return previous
-        if not payload["goal_paths"]:
-            value, raw = (
-                {"checked_goal_paths": [], "groups": [], "uncertain_goal_paths": []},
-                [],
-            )
-        else:
-            value, raw = await generate_json(
-                model, prompt, schema, lambda value: validate_judgment(value, payload)
-            )
-        return result | {
-            "status": "uncertain" if value["uncertain_goal_paths"] else "complete",
-            "judgment": value,
-            "raw_responses": raw,
-        }
-    except Exception as exc:
-        return result | {
-            "status": "error",
-            "reason": str(exc) if isinstance(exc, ValueError) else type(exc).__name__,
-            "raw_responses": getattr(exc, "responses", []),
-            "configuration_error": getattr(exc, "configuration_error", None),
-            "attempts": getattr(exc, "attempts", 0),
-            "validation_errors": getattr(exc, "validation_errors", []),
-            "last_error": getattr(exc, "last_error", None),
-        }
-
-
 def validate_record(record: dict) -> None:
     """Validate a frozen check independently of model calls and filesystem state."""
     if record.get("version") != REPETITION_VERSION:
@@ -387,7 +301,7 @@ def apply_repetition(content: dict, repetition: dict) -> dict:
                 }
             )
         backward["rows"] = materialize(
-            backward["judgments"], backward["items"], "backward"
+            backward["judgments"], backward["items"], "backward", legacy=True
         )
     # A failed/unknown duplicate check cannot silently certify precision.
     backward["repetition_status"] = repetition["status"]

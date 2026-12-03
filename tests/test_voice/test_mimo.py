@@ -10,13 +10,13 @@ import httpx
 import pytest
 from tenacity import stop_after_attempt, wait_none
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.qwen_audio_agent.transcription.mimo import (
-    MiMoPlayedAudioTranscriber,
-)
+from tau2.data_model.played_audio_asr import PlaybackASRConfig
 from tau2.data_model.voice import MiMoTTSConfig, SynthesisConfig
 from tau2.voice.mimo import pcm_wav, synthesize_mimo
 from tau2.voice.synthesis.synthesize import synthesize_voice
+from tau2.voice.transcription.played_audio.mimo import (
+    MiMoPlayedAudioTranscriber,
+)
 
 
 def test_mimo_tts_normalizes_wav_and_preserves_provider_on_reload(
@@ -24,6 +24,7 @@ def test_mimo_tts_normalizes_wav_and_preserves_provider_on_reload(
 ):
     secret = tmp_path / "voice.env"
     secret.write_text("MIMO_API_KEY=synthetic-secret\n")
+    monkeypatch.setenv("MIMO_API_KEY", "synthetic-secret")
     captured = []
 
     def reply(request):
@@ -87,7 +88,7 @@ def test_mimo_observer_does_not_block_playback_or_disclose_unfinished_recognitio
             )
 
         monkeypatch.setenv("MIMO_API_KEY", "synthetic-secret")
-        config = QwenAgentConfig(
+        config = PlaybackASRConfig(
             asr_provider="mimo",
             asr_model="mimo-v2.5-asr",
             asr_api_key_env="MIMO_API_KEY",

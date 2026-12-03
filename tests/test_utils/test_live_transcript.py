@@ -369,20 +369,6 @@ def test_explicit_noop_clear_overrides_legacy_boolean():
     assert not agent_messages(ticks)[0].raw_data.get("was_truncated")
 
 
-@pytest.mark.parametrize("kind", ["communication", "nl_assertions"])
-def test_outcome_text_judges_skip_untranscribed_playback(kind):
-    from tau2.evaluator.evaluator_communicate import FullDuplexCommunicateEvaluator
-    from tau2.evaluator.evaluator_nl_assertions import FullDuplexNLAssertionsEvaluator
-
-    ticks = timeline({}, [5, 6])
-    evaluator = (
-        FullDuplexCommunicateEvaluator
-        if kind == "communication"
-        else FullDuplexNLAssertionsEvaluator
-    )
-    assert evaluator.ticks_to_message_history(ticks) == []
-
-
 def test_invalid_activity_interval_rejected():
     ticks = timeline({}, [])
     ticks[0].agent_chunk.raw_data["live_transcript"]["speech_intervals_ms"] = [(0, 201)]

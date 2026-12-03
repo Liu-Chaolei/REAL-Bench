@@ -10,6 +10,7 @@ from tau2.data_model.message import ToolCall
 from tau2.domains.gaia2.environment import get_environment, get_tasks
 from tau2.domains.gaia2.replies import ActualMailReplies, reply_audit
 from tau2.domains.gaia2.tools import json_value
+from tau2.domains.gaia2.utils import GAIA2_DATA_DIR, resolve_assets
 from tau2.domains.gaia2.verify import _check_reference
 from tau2.environment.replay import replay_environment
 from tau2.environment.scenario import resolve_references
@@ -18,8 +19,8 @@ from tau2.environment.scenario import resolve_references
 def verify_task(task):
     """Verify all migrated replies belonging to one task in an isolated worker."""
     results = []
-    root = Path("data/tau2/domains/gaia2")
-    assets = json.loads((root / "manifest.json").read_text())["assets"]
+    root = GAIA2_DATA_DIR
+    assets = resolve_assets(root, json.loads((root / "manifest.json").read_text()))
     captured = []
 
     def capture(env):

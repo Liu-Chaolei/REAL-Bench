@@ -40,18 +40,6 @@ def test_gaia2_never_calls_retired_evaluators(monkeypatch, mode, selection):
         ticks=[],
     )
 
-    def forbidden(**kwargs):
-        pytest.fail("retired evaluator was called")
-
-    for cls in (
-        module.ActionEvaluator,
-        module.FullDuplexActionEvaluator,
-        module.NLAssertionsEvaluator,
-        module.FullDuplexNLAssertionsEvaluator,
-        module.CommunicateEvaluator,
-        module.FullDuplexCommunicateEvaluator,
-    ):
-        monkeypatch.setattr(cls, "calculate_reward", forbidden)
     calls = []
 
     def environment(**kwargs):
@@ -79,14 +67,7 @@ def test_gaia2_never_calls_retired_evaluators(monkeypatch, mode, selection):
         "ENV_ASSERTION"
     ]
     assert task.model_dump() == original
-    if selection in {
-        EvaluationType.ACTION,
-        EvaluationType.NL_ASSERTIONS,
-        EvaluationType.COMMUNICATE,
-    }:
-        assert calls == []
-    else:
-        assert calls == ["env"]
+    assert calls == ["env"]
 
 
 def test_task_means_ignore_trial_count_and_keep_datasets_separate():

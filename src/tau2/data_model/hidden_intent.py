@@ -74,35 +74,6 @@ class HiddenGoalGraph(BaseModel):
         return self
 
 
-class HiddenRequirement(BaseModel):
-    """A withheld caller-provided requirement and its release contract."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    node_id: str
-    field: str
-    gold_value: Any
-    question_hint: str
-    release_policy: Literal["after_valid_question"] = "after_valid_question"
-
-
-class HiddenIntentPlan(BaseModel):
-    """Public metadata for one hidden task, with private values kept separate."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    version: str = "gaia2-hidden-intent-v1"
-    task_id: str
-    source_task_id: str
-    source_task_sha256: str
-    source_category: str
-    target_stage: int = Field(ge=0, le=2)
-    hidden_requirements: list[HiddenRequirement] = Field(min_length=1, max_length=3)
-    visible_request: str = Field(min_length=1)
-    private_request: str = Field(min_length=1)
-    leakage_checks: dict[str, bool] = Field(default_factory=dict)
-
-
 class HiddenGoalState(BaseModel):
     """Replayable state for one runtime graph revision."""
 

@@ -1,7 +1,10 @@
 """DashScope file ASR with private credentials and optional weighted vocabulary."""
 
+import asyncio
 import audioop
 import base64
+import logging
+import time
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
@@ -11,6 +14,9 @@ from pydantic import BaseModel, Field
 from tau2.config import DEFAULT_QWEN_ASR_SAMPLE_RATE
 from tau2.voice.mimo import pcm_wav
 
+logger = logging.getLogger(__name__)
+_sleep = asyncio.sleep
+
 
 class QwenASRResult(BaseModel):
     """Transcript, usage and explicit metadata for an empty recognition result."""
@@ -19,6 +25,9 @@ class QwenASRResult(BaseModel):
     usage: dict[str, int | float] = Field(default_factory=dict)
     empty_reason: Literal["ASR_RESPONSE_HAVE_NO_WORDS"] | None = None
     request_id: str | None = None
+
+
+RETRYABLE_ASR_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
 
 def qwen_asr_url(base_url: str) -> str:
@@ -67,6 +76,8 @@ async def transcribe_qwen(
     sample_rate: int,
     language: str,
     vocabulary: dict[str, int] | None = None,
+    *,
+    retry_transport: bool = False,
 ) -> QwenASRResult:
     """Recognize actual PCM playback without exposing provider error bodies."""
     if sample_rate != DEFAULT_QWEN_ASR_SAMPLE_RATE:
@@ -102,14 +113,38 @@ async def transcribe_qwen(
         },
         "parameters": parameters,
     }
-    try:
-        response = await client.post(
-            qwen_asr_url(base_url),
-            json=payload,
-            headers={"Authorization": "Bearer " + key, "X-DashScope-SSE": "disable"},
-        )
-    except httpx.HTTPError:
-        raise RuntimeError("Qwen ASR connection failed") from None
+    url = qwen_asr_url(base_url)
+    headers = {"Authorization": "Bearer " + key, "X-DashScope-SSE": "disable"}
+    attempts = 3 if retry_transport else 1
+    for attempt in range(1, attempts + 1):
+        started = time.monotonic()
+        try:
+            response = await client.post(url, json=payload, headers=headers)
+        except httpx.HTTPError as exc:
+            detail = f"{type(exc).__name__} after {time.monotonic() - started:.2f}s"
+            if attempt == attempts or not isinstance(
+                exc,
+                (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError),
+            ):
+                raise RuntimeError(f"Qwen ASR connection failed ({detail})") from None
+            logger.warning(
+                "Qwen ASR connection failed (%s); retrying (attempt %s/%s)",
+                detail,
+                attempt + 1,
+                attempts,
+            )
+            await _sleep(min(2 ** (attempt - 1), 10))
+            continue
+        if response.status_code in RETRYABLE_ASR_STATUS and attempt < attempts:
+            logger.warning(
+                "Qwen ASR returned HTTP %s; retrying (attempt %s/%s)",
+                response.status_code,
+                attempt + 1,
+                attempts,
+            )
+            await _sleep(min(2 ** attempt, 10))
+            continue
+        break
     if not response.is_success:
         # Keep the public service error code for diagnosis, never its raw body.
         try:

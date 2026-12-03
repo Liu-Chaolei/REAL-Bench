@@ -7,11 +7,12 @@ from datetime import datetime
 from pathlib import Path
 
 from deepdiff import DeepDiff
-from dotenv import load_dotenv
 from loguru import logger
 
+from tau2.utils.env_config import load_provider_environment
+
 # Optional: API keys may also come from the environment.
-load_dotenv()
+load_provider_environment()
 
 # Try to get data directory from environment variable first
 DATA_DIR_ENV = os.getenv("TAU2_DATA_DIR")

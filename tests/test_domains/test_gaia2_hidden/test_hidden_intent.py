@@ -1,5 +1,5 @@
 import json
-from pathlib import Path
+from collections import Counter
 
 from tau2.data_model.hidden_intent import HiddenGoalGraph
 from tau2.data_model.message import AssistantMessage
@@ -11,9 +11,6 @@ from tau2.domains.gaia2_hidden.loader import (
 from tau2.user.hidden_intent import HiddenIntentRuntime
 from tau2.user.user_simulator import UserSimulator
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "data/tau2/domains/gaia2_hidden"
-
 
 def test_hidden_package_has_balanced_selection_and_valid_tasks():
     tasks = get_tasks("base")
@@ -23,28 +20,29 @@ def test_hidden_package_has_balanced_selection_and_valid_tasks():
     assert len(get_tasks_split()["hidden_intent"]) == 100
 
 
-def test_hidden_package_manifest_matches_provenance():
-    manifest = json.loads((DATA / "manifest.json").read_text())
-    provenance = json.loads((DATA / "provenance.json").read_text())
-    plans = json.loads((DATA / "hidden_requirements.json").read_text())
-    assert manifest["tasks"] == 100
-    assert manifest["categories"] == {
+def test_hidden_goal_graphs_match_the_published_tasks():
+    tasks = get_tasks()
+    graphs = {
+        task.id: HiddenGoalGraph.model_validate(get_goal_graph(task.id))
+        for task in tasks
+    }
+    assert Counter(graph.source_category for graph in graphs.values()) == {
         "search": 20,
         "execution": 20,
         "ambiguity": 20,
         "adaptability": 20,
         "time": 20,
     }
-    assert set(provenance) == set(item["task_id"] for item in plans)
+    assert all(
+        graphs[task.id].source_task_id == task.scenario.source_id for task in tasks
+    )
 
 
 def test_llm_detector_rejects_summary_labels_and_accepts_direct_question(monkeypatch):
     task = next(
         item for item in get_tasks("hidden_intent") if item.id.startswith("hidden_0601")
     )
-    graph = HiddenGoalGraph.model_validate(
-        get_goal_graph(task.id)
-    )
+    graph = HiddenGoalGraph.model_validate(get_goal_graph(task.id))
     runtime = HiddenIntentRuntime(graph)
 
     monkeypatch.setattr(
@@ -274,13 +272,14 @@ def test_tool_binding_marks_satisfied_and_records_premature_action():
 
 
 def test_hidden_value_is_not_in_user_instructions():
-    tasks = json.loads((DATA / "tasks.json").read_text())
-    hidden_task = next(item for item in tasks if item["id"].startswith("hidden_"))
-    instructions = json.dumps(hidden_task["user_scenario"], ensure_ascii=False)
-    plans = json.loads((DATA / "hidden_requirements.json").read_text())
-    plan = next(item for item in plans if item["task_id"] == hidden_task["id"])
-    for requirement in plan["hidden_requirements"]:
-        assert str(requirement["gold_value"]) not in instructions
+    task = get_tasks("hidden_intent")[0]
+    instructions = json.dumps(
+        task.user_scenario.model_dump(mode="json"), ensure_ascii=False
+    )
+    graph = HiddenGoalGraph.model_validate(get_goal_graph(task.id))
+    for node in graph.nodes:
+        if node.visibility == "withheld":
+            assert str(node.gold_value) not in instructions
 
 
 def test_agent_constructor_does_not_receive_hidden_graph(monkeypatch):

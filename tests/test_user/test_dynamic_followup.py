@@ -13,10 +13,10 @@ from tau2.user.dynamic_followup import (
 )
 
 
-def test_qwen_dynamic_followup_config_defaults_off_and_validates_stages():
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+def test_user_dynamic_followup_config_defaults_off_and_validates_stages():
+    from tau2.data_model.user_simulation import UserSimulationConfig
 
-    assert QwenAgentConfig().dynamic_followup.enabled is False
+    assert UserSimulationConfig().dynamic_followup.enabled is False
     with pytest.raises(ValueError, match="stages"):
         DynamicFollowupConfig(stages=[1, 3])
 

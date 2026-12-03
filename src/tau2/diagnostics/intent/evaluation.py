@@ -33,8 +33,10 @@ A request requiring at least two emails is not equivalent to one requiring at le
 one. Interpret compound names by their full meaning, not just matching words.
 Use matched for the same business requirement, even when current-value baselines,
 units or result transformations are expressed implicitly by an unambiguous operation.
-A wrong value, role, condition or scope is changed. Use uncertain when the meaning
-cannot be determined reliably. Respect the backend message's declared precedence
+A wrong value, role, condition or scope is changed. Mark an unsupported item
+missing or extra as directed below. Preserve stated conditions and order. A
+sequence alone does not make the later operation conditional on the earlier result.
+Respect the backend message's declared precedence
 between final_asr, objective and context; do not cherry-pick a matching passage while
 ignoring an unresolved contradiction, another request, a negation or its authority.
 Only the current business request counts. Protocol/routing fields and generic
@@ -46,7 +48,7 @@ Use ignored ONLY for an item which merely organizes the representation (such as 
 result placeholder or bookkeeping output binding), without independent business
 meaning. Never ignore real object types, requested operations, parameter values,
 conditions, quantities, relations or times. Eligible item types are marked by the
-program; eligibility alone is not a reason to ignore an item. If unsure, use uncertain.
+program; eligibility alone is not a reason to ignore an item.
 Return one judgment for EVERY supplied item_id exactly once, with status and reason.
 Optional evidence contains verbatim passages from target_input, not source values
 copied as supposed evidence. Return only JSON conforming to the supplied schema."""
@@ -61,10 +63,13 @@ Use the expressed target relationships and times, with no invented time limit.
 """
 
 
-def judgment_schema(direction: str) -> dict[str, Any]:
+def judgment_schema(direction: str, *, legacy: bool = False) -> dict[str, Any]:
     if direction not in DIRECTIONS:
         raise ValueError("Unknown evaluation direction")
     absent = "missing" if direction == "forward" else "extra"
+    statuses = ["matched", absent, "changed", "ignored"]
+    if legacy:
+        statuses.append("uncertain")
     return {
         "type": "object",
         "additionalProperties": False,
@@ -76,15 +81,7 @@ def judgment_schema(direction: str) -> dict[str, Any]:
                     "additionalProperties": False,
                     "properties": {
                         "item_id": {"type": "string"},
-                        "status": {
-                            "enum": [
-                                "matched",
-                                absent,
-                                "changed",
-                                "uncertain",
-                                "ignored",
-                            ]
-                        },
+                        "status": {"enum": statuses},
                         "reason": {"type": "string", "minLength": 1},
                         "evidence": {"type": "array", "items": {"type": "string"}},
                     },
@@ -104,11 +101,15 @@ def can_ignore(item: dict[str, Any]) -> bool:
 
 
 def validate_judgments(
-    value: dict[str, Any], items: list[dict[str, Any]], direction: str
+    value: dict[str, Any],
+    items: list[dict[str, Any]],
+    direction: str,
+    *,
+    legacy: bool = False,
 ) -> None:
     from jsonschema.validators import validator_for
 
-    schema = judgment_schema(direction)
+    schema = judgment_schema(direction, legacy=legacy)
     validator_for(schema)(schema).validate(value)
     inventory = {item["item_id"]: item for item in items}
     if len(inventory) != len(items):
@@ -126,9 +127,13 @@ def validate_judgments(
 
 
 def materialize(
-    value: dict[str, Any], items: list[dict[str, Any]], direction: str
+    value: dict[str, Any],
+    items: list[dict[str, Any]],
+    direction: str,
+    *,
+    legacy: bool = False,
 ) -> list[dict[str, Any]]:
-    validate_judgments(value, items, direction)
+    validate_judgments(value, items, direction, legacy=legacy)
     decisions = {row["item_id"]: row for row in value["judgments"]}
     return [item | decisions[item["item_id"]] for item in items]
 
@@ -273,9 +278,7 @@ async def check_direction(
             )
         rows = materialize(value, items, direction)
         return result | {
-            "status": "uncertain"
-            if any(row["status"] == "uncertain" for row in rows)
-            else "complete",
+            "status": "complete",
             "judgments": value,
             "rows": rows,
             "raw_responses": raw,
@@ -307,6 +310,7 @@ async def evaluate(
         raise ValueError("Cannot evaluate different request IDs")
     result: dict[str, Any] = {
         "method": METHOD,
+        "version": PIPELINE_VERSION,
         "id": (gt or prediction or {}).get("id"),
         "stage": "evaluation",
         "profile_sha256": digest(profile.model_dump()),
@@ -315,6 +319,7 @@ async def evaluate(
         "gt_sha256": digest(gt.get("intent")) if gt else None,
         "prediction_sha256": digest(prediction.get("intent")) if prediction else None,
     }
+
     async def run_direction(direction, source, target):
         return direction, await check_direction(
             direction,
@@ -336,9 +341,7 @@ async def evaluate(
     result.update(dict(directions))
     statuses = {result[name]["status"] for name in DIRECTIONS}
     result["status"] = next(
-        state
-        for state in ("error", "unavailable", "uncertain", "complete")
-        if state in statuses
+        state for state in ("error", "unavailable", "complete") if state in statuses
     )
     result["raw_responses"] = [
         raw for name in DIRECTIONS for raw in result[name]["raw_responses"]

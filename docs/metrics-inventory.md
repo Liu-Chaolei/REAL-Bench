@@ -14,7 +14,7 @@
 | `intent` | 批量 `macro_f1` | 用户需求与实际后台任务之间的准确性、完整性；precision、recall 留在明细 |
 | `execution` | `total` | 工具选择、参数、依赖顺序和执行效果的加权总分；四个分项留在明细，权重为 25/35/10/30 |
 | `voice` | `latency`、`responsiveness`、`interrupt`、`selectivity` | τ-Voice 风格的四个语音交互聚合维度 |
-| `state_interaction` | `progressivity.forward_rate`、`grounding.consistent_rate` | 是否推进相关工作，以及是否正确使用当时可见的状态与证据 |
+| `state_interaction` | `progressivity.forward_rate`、`grounding.consistent_rate` | 是否推进相关工作，以及 Agent 发言是否与当时可见的状态和证据一致 |
 | `conciseness` | `feedback_score` | 必要反馈覆盖与长度效率的 F3 综合分；两项留在明细 |
 
 语音主报告显示四个聚合指标。`latency` 是 `response_latency_mean` 与 `yield_latency_mean` 的平均值；`responsiveness` 是 `response_rate` 与 `yield_rate` 的平均值；`interrupt` 使用事件级 `agent_interruption_event_rate`；`selectivity` 是三项 selectivity 的平均值。语音的完整 12 项计算如下，底层字段进入 `evaluation_log.metric_details.voice`：
@@ -48,8 +48,8 @@
 | 执行质量 | tools、parameters、order、effects | 单次定义及 25/35/10/30 权重保持现状；批量分项按题等权；总分按相同适用范围分组 | REAL-Bench/ARE 相关实现及本地适配 |
 | 后台请求完成 | completion_score | 沿用原后台结果与回复的总判断；后台结果 passed、回复 passed/未评价及理由进入 evaluation_log，不单独作为性能分 | 本地扩展 |
 | 统一语音交互 | response_latency_mean、response_latency_p90、response_rate、yield_latency_mean、yield_rate、agent_interruption_event_rate、agent_interrupted_turn_rate、speech_overlap_duration、on_time_rate、三项 selectivity | 正式发言分母；只有用户结束后的新 Agent 发言分组才是响应；持续旧发言不算 0 秒响应；1 秒静音确认让话，无及时期限；原始声音计算重叠；普通指标题目等权，P90 题目／试验等权加权分位数 | τ-voice、REAL-Bench/EVA 来源及本地统一定义 |
-| 状态交互 | progressivity.forward_rate、grounding.consistent_rate | v2 逐事件可见状态；Agent 相关推进窗口率、实际状态使用机会一致率；同题试验平均后题目等权 | 通用状态管理与语义解释，本地实现 |
-| 精简反馈 | required_coverage、length_efficiency、feedback_score | v2 只评价正确覆盖和长度，综合分为 F3；无独立真实性判断或重大错误清零，陈述真实性由 Grounding 评价；批量按题等权；中文初始预算 10+20N，英文初始预算 15+30N，按语言选择 calibration | 本地诊断实现 |
+| 状态交互 | progressivity.forward_rate、grounding.consistent_rate | 按事件判断可见状态。推进率按窗口统计，Grounding 为一致的 Agent 发言事件数除以全部 Agent 发言事件数，无法判定的事件也计入分母。同题试验平均后题目等权 | 通用状态管理与语义解释，本地实现 |
+| 精简反馈 | required_coverage、length_efficiency、feedback_score | 从用户发言提取必答点，按回复是否提供所需信息计覆盖，结合回复长度计算 F3。批量按题等权。中文初始长度预算为 10+20N，英文为 15+30N | 本地诊断实现 |
 | 隐藏信息 | hidden_ask_rate | asked hidden nodes / hidden nodes；批量按题等权 | 本地隐藏信息扩展 |
 
 “本地实现”描述代码来源层次，不证明指标思想为个人原创。外部来源清单见 `src/tau2/diagnostics/SOURCE.json`。
@@ -63,7 +63,7 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 ## 2. 取消项
 
 - 当前 Gaia2 的 ACTION 独立评分、旧读写动作匹配率输出。
-- 当前 Gaia2 的 NL_ASSERTION 评分与其附带约束检查；不迁移到别处，也不调用 NL 裁判。任务中的历史字段保留。
+- 当前 Gaia2 的 NL_ASSERTION 评分与其附带约束检查；不迁移到别处，也不调用 NL 裁判。
 - 当前 Gaia2 的 COMMUNICATE 整题评分与对应专用裁判调用；后台回复判断保留为完成分明细，其他共用语义判断保留。
 - 后台 native_result_reward、state_result_reward、reply_reward 与 reward 独立输出；新结果只保留 completion_score，旧字段读取时转为明细。
 - tool_misuse 及正常 judge suite 的 tool_use 调度。
@@ -76,6 +76,8 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 - complete_match、complete_match_rate、micro.f1。
 
 旧 ACTION/NL/COMMUNICATE 的其他领域共用评分器仍然存在。独立 judge suite、naturalness/fidelity/tool_use、语言专项 judge、候选目录和 authoring 已删除；历史结果文件保留。通话质量计算只读语音 ticks，不依赖裁判结果。
+
+现行 Gaia2 题目与阶段的 `reward_basis` 已清理停用项。环境断言仍按原有声明参与评分，参考回复和约束文本留在题目中供相应的诊断与兼容路径读取。
 
 通话级 `selectivity`（三类错误合计超过 3 次）已删除，相关质量 sidecar 只保留调用身份和运行日志，没有空的性能块。语音新口径版本为 `tau-voice-interaction/4`；旧版本单独汇总，不重评分。
 

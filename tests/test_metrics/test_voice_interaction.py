@@ -7,6 +7,7 @@ import pytest
 from tau2.metrics.voice_interaction import (
     EVENT_VERSION,
     METRIC_FIELDS,
+    VERSION,
     aggregate,
     evaluate,
     group_speech,
@@ -182,14 +183,6 @@ def test_classified_media_flows_through_all_output_entries(tmp_path):
     from tau2.diagnostics.collect import collect_audio
     from tau2.diagnostics.suite import summarize
     from tau2.diagnostics.voice import evaluate_voice
-    from tau2.metrics.interaction_quality import measure_interaction
-    from tau2.metrics.voice_interaction_metrics import (
-        compute_interaction_metrics_for_experiment,
-    )
-    from tau2.scripts.leaderboard.compute_interaction_metrics import (
-        build_interaction_metrics_block,
-    )
-    from tau2.scripts.leaderboard.submission import InteractionMetrics
 
     fmt = TELEPHONY_AUDIO_FORMAT.model_dump(mode="json")
 
@@ -239,31 +232,23 @@ def test_classified_media_flows_through_all_output_entries(tmp_path):
     evidence = DiagnosticEvidence(
         simulation_id="s", task_id="a", domain="mock", audio=audio
     )
+    legacy_audio = {
+        **audio,
+        "activity": {**audio["activity"], "user_event_version": None},
+    }
+    unavailable = evaluate_voice(
+        evidence.model_copy(update={"audio": legacy_audio}), tmp_path
+    )
+    assert unavailable["status"] == "unavailable"
+    assert unavailable["reason"] == "missing_classified_audio_evidence"
+    assert unavailable["version"] == VERSION
+
     report = evaluate_voice(evidence, tmp_path)
     assert value(report, "response_rate") == 1
     assert report["evaluation_log"]["counts"]["formal_turns"] == 1
     assert value(report, "response_latency_mean") == 0.5
-    assert measure_interaction(sim).response_total == 1
     summary = summarize(
         [dict(task_id="a", domain="mock", summary=dict(measures={"voice": report}))]
     )
     assert "voice_interaction" in summary["metrics"]
     assert "real_voice" not in summary["metrics"]
-    info = SimpleNamespace(
-        model_dump=lambda **_: dict(
-            environment_info={"domain_name": "mock"}, language="en"
-        )
-    )
-    panel = compute_interaction_metrics_for_experiment(
-        SimpleNamespace(info=info, simulations=[sim])
-    )
-    assert panel["response_rate"] == 1 and "agent_interruption_rate" not in panel
-    block = build_interaction_metrics_block({"mock": panel})
-    assert block["overall"]["response_latency_p90"] == 0.5
-    InteractionMetrics.model_validate(block)
-    mixed = build_interaction_metrics_block(
-        {"mock": panel, "retail": {"response_rate": 0}}
-    )
-    assert mixed["overall"]["response_rate"] == 1
-    assert mixed["domains"]["retail"]["version"] == "2.0"
-    assert mixed["overall"]["evaluation_log"]["historical_domains"] == ["retail"]

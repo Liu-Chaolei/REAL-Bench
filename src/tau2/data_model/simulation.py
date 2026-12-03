@@ -83,6 +83,7 @@ class BaseRunConfig(RunSettings):
             raise ValueError(
                 "Gaia2 does not use language extensions or regional databases"
             )
+        self.communicate_scoring = self.communicate_scoring.with_current_prompt()
         return self
 
     @model_validator(mode="after")
@@ -173,6 +174,10 @@ class BaseRunConfig(RunSettings):
         audio = getattr(self, "audio_native_config", None)
         if audio is None:
             return self
+        if audio.send_audio_instant:
+            from tau2.adapters.registry import get_adapter_class
+
+            get_adapter_class(audio.provider).validate_caller_pacing(True)
         if audio.provider == "qwen_agent":
             from tau2.registry import registry
 
@@ -183,18 +188,6 @@ class BaseRunConfig(RunSettings):
                 raise ValueError(
                     "qwen_agent requires a domain declaring support for the selected language"
                 )
-            if self.benchmark is not None:
-                raise ValueError("qwen_agent currently supports custom runs only")
-            if "max_concurrency" not in self.model_fields_set:
-                self.max_concurrency = 1
-            for field, default in (
-                ("max_retries", 0),
-                ("hallucination_retries", 0),
-            ):
-                if field not in self.model_fields_set:
-                    setattr(self, field, default)
-                elif getattr(self, field) != default:
-                    raise ValueError(f"qwen_agent requires {field}={default}")
         recorded_language = audio.language
         if audio.language is not None and audio.language != self.language:
             raise ValueError("provider language must match the run language")
@@ -1086,7 +1079,7 @@ class Info(BaseModel):
         default=deepcopy(DEFAULT_TEXT_STREAMING_CONFIG),
     )
     speech_complexity: Optional[SpeechComplexity] = Field(
-        description="Speech complexity level for audio-native mode",
+        description="Speech complexity level recorded by historical voice runs.",
         default=None,
     )
     channel_effects_mode: Optional[Literal["light", "regular", "heavy"]] = None

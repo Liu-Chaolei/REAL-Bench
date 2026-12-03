@@ -19,6 +19,7 @@ from tau2.data_model.tasks import (
     Task,
     UserScenario,
 )
+from tau2.domains.gaia2.manifest import Gaia2Manifest, Gaia2Preset, refresh_manifest
 from tau2.domains.gaia2.utils import GAIA2_DATA_DIR, GAIA2_VERSION, canonical_json
 
 CATEGORIES = ("search", "execution", "ambiguity", "adaptability", "time")
@@ -157,10 +158,6 @@ def convert_record(record: dict, category: str, snapshot: str) -> Task:
         category=category,
         events=events,
     )
-    basis = [RewardType.ENV_ASSERTION]
-    basis.append(RewardType.NL_ASSERTION)
-    if answers:
-        basis.append(RewardType.COMMUNICATE)
     return Task(
         id=record["id"],
         scenario=spec,
@@ -193,7 +190,7 @@ def convert_record(record: dict, category: str, snapshot: str) -> Task:
                 "Check the caller's explicit timing, conditional, prohibition, clarification, budget, ordering, explicit label and selection requirements against the actual conversation and execution evidence. In particular, do not credit an early completion claim, a missed explicit deadline, or a prohibited notification. For cabs, judge explicit fare or delay constraints against actual returned offers and bookings; extra quote reads alone are not a failure. Do not impose an unstated deadline or require the reference number of tool calls. Requirements that are absent are satisfied. Original request: "
                 + request
             ],
-            reward_basis=basis,
+            reward_basis=[RewardType.ENV_ASSERTION],
         ),
     )
 
@@ -213,21 +210,22 @@ def import_dataset(
     output = Path(output)
     if (output / "manifest.json").exists():
         previous = json.loads((output / "manifest.json").read_text())
-        if previous.get("verified") or not replace_incomplete:
+        if (
+            "resources.json" in previous.get("files", {})
+            or previous.get("verified")
+            or not replace_incomplete
+        ):
             raise FileExistsError(
                 "Preserve the existing import; choose a new output directory"
             )
     (output / "snapshots").mkdir(parents=True, exist_ok=True)
-    tasks, splits, hashes, failures = [], {}, {}, []
+    tasks, splits, failures = [], {}, []
     for category in CATEGORIES:
         splits[category] = []
         paths = sorted((Path(source) / category).glob("*.parquet"))
         if not paths:
             raise FileNotFoundError(f"Missing Gaia2 configuration {category}")
         for path in paths:
-            hashes[str(path.relative_to(source))] = hashlib.file_digest(
-                path.open("rb"), "sha256"
-            ).hexdigest()
             for group in fastparquet.ParquetFile(path).iter_row_groups():
                 for row in group.to_dict(orient="records"):
                     try:
@@ -257,23 +255,22 @@ def import_dataset(
         canonical_json([t.model_dump(mode="json") for t in tasks])
     )
     (output / "split_tasks.json").write_bytes(canonical_json(splits))
-    manifest = {
-        "version": GAIA2_VERSION,
-        "source_files": hashes,
+    manifest = Gaia2Manifest(
+        revision=GAIA2_VERSION,
+        modes=["text", "voice"],
+        assets=str(Path(assets).resolve()) if assets else "assets",
+        files={"tasks.json": "", "split_tasks.json": ""},
+        runtime_sha256="",
+        presets={
+            "gaia2": Gaia2Preset(benchmark_version=GAIA2_VERSION, selection="base")
+        },
+    )
+    refresh_manifest(manifest, root=output)
+    if failures:
+        raise ValueError(f"{len(failures)} tasks failed conversion: {failures[:3]}")
+    return {
         "tasks": len(tasks),
         "categories": dict(Counter(t.scenario.category for t in tasks)),
-        "snapshots": len(list((output / "snapshots").glob("*.json.gz"))),
-        "assets": str(Path(assets).resolve()) if assets else str(output / "assets"),
-        "tasks_sha256": hashlib.sha256(
-            (output / "tasks.json").read_bytes()
-        ).hexdigest(),
-        "failures": failures,
-        "converted_complete": len(tasks) == 800 and not failures,
-        "complete": False,
-        "verified": False,
-        "score_basis": "tau_environment_assertions_and_semantic_communication",
+        "snapshots": len({task.scenario.snapshot for task in tasks}),
+        "manifest": str(output / "manifest.json"),
     }
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    if failures:
-        raise ValueError(f"{len(failures)} tasks failed conversion; see manifest.json")
-    return manifest

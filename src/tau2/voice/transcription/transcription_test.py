@@ -22,15 +22,15 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
 from typer import Option, Typer
 
 from tau2.data_model.voice import TranscriptionConfig, TranscriptionModel
+from tau2.utils.env_config import load_provider_environment
 from tau2.voice.transcription.transcribe import transcribe_audio
 
-load_dotenv()
+load_provider_environment()
 
 app = Typer()
 console = Console()

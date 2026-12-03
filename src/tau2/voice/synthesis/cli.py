@@ -27,7 +27,6 @@ import random
 from pathlib import Path
 from typing import Optional
 
-from dotenv import load_dotenv
 from elevenlabs import VoiceSettings
 from rich.console import Console
 from rich.table import Table
@@ -37,6 +36,7 @@ from tau2.config import DEFAULT_PCM_SAMPLE_RATE
 from tau2.data_model.audio_effects import SourceEffectsConfig
 from tau2.data_model.voice import ElevenLabsTTSConfig
 from tau2.data_model.voice_personas import ALL_PERSONAS
+from tau2.utils.env_config import load_provider_environment
 from tau2.voice.synthesis.audio_effects.noise_generator import (
     apply_background_noise,
     create_background_noise_generator,
@@ -45,7 +45,7 @@ from tau2.voice.synthesis.synthesize import synthesize_voice
 from tau2.voice.utils.audio_io import play_audio, save_wav_file
 from tau2.voice_config import BACKGROUND_NOISE_CONTINUOUS_DIR
 
-load_dotenv()
+load_provider_environment()
 
 app = Typer()
 console = Console()

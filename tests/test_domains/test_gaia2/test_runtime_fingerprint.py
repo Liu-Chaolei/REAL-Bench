@@ -11,7 +11,7 @@ from tau2.domains.gaia2.utils import runtime_digest
     "suffix",
     [
         "adapters/qwen_audio_agent/adapter.py",
-        "voice/audio_native/adapter.py",
+        "adapters/base.py",
         "voice/audio_native/tick_result.py",
         "utils/transcript/live.py",
         "utils/transcript/views.py",

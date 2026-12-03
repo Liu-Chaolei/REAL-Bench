@@ -23,7 +23,8 @@ class InteractionVariant(BaseModel):
     id: str = Field(min_length=1)
     version: Literal["gaia2-interaction-variant-v1"] = "gaia2-interaction-variant-v1"
     source_task_id: str = Field(min_length=1)
-    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    # Historical trajectories may still carry the original per-task pin.
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     variant_type: VariantType
     stage: int = Field(ge=0)
     initial_request: str = Field(min_length=1)
@@ -36,7 +37,7 @@ class InteractionVariant(BaseModel):
     scoring_mode: Literal["management_and_existing_evidence", "addtask_result"] = (
         "management_and_existing_evidence"
     )
-    metadata: dict = Field(default_factory=dict)
+    metadata: dict | None = None
     reference_events: list[ScenarioAction] = Field(default_factory=list)
     reference_answer: str | None = None
 
@@ -75,14 +76,10 @@ def metric_enabled(task, measure):
 
 
 def apply_variant(source, variant):
-    """Build a runtime view of a pinned source; references remain private."""
-    from tau2.diagnostics.intent.io import digest
+    """Build a derived task from its source and the interaction record."""
     from tau2.orchestrator.scenario_stages import stage_requests
 
-    if (
-        source.id != variant.source_task_id
-        or digest(source.model_dump(mode="json")) != variant.source_sha256
-    ):
+    if source.id != variant.source_task_id:
         raise ValueError(f"Interaction variant source changed: {variant.id}")
     task = source.model_copy(deep=True)
     task.id = variant.id
@@ -95,6 +92,9 @@ def apply_variant(source, variant):
     if variant.stage == 0:
         task.user_scenario.instructions.reason_for_call = variant.initial_request
     spec.async_interaction = variant.model_dump(mode="json")
+    for field in ("source_sha256", "metadata"):
+        if spec.async_interaction[field] is None:
+            del spec.async_interaction[field]
     spec.category = variant.variant_type
     task.description.purpose = (
         f"Gaia2 {variant.variant_type} interaction variant; source={source.id}"

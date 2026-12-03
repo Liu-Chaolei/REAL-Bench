@@ -17,7 +17,7 @@ SYSTEM_PROMPT = """
 Assess this conversation to determine if the user simulator or the agent made any errors during the interaction.
 
 ## Overview
-We are supervising a Customer Service Agent.
+We are reviewing an AI agent.
 Given a **Scenario**, we simulate interactions between a **User Simulator** and the **Agent**.
 During an interaction, the User Simulator sends messages to the Agent.
 The Agent responds to the User Simulator's messages, and may also perform actions using **Tools**.
@@ -170,7 +170,7 @@ Assess this full-duplex conversation to determine if the user simulator or the a
 This includes both content errors AND turn-taking/interruption behavior errors.
 
 ## Overview
-We are supervising a Customer Service Agent in a full-duplex (real-time) conversation.
+We are reviewing an AI agent in a full-duplex (real-time) conversation.
 Given a **Scenario**, we simulate interactions between a **User Simulator** and the **Agent**.
 Both parties can speak simultaneously, and interruptions may occur.
 
@@ -510,6 +510,7 @@ class ConversationReviewer:
         ]
 
         assistant_message = generate(
+            api_role="REVIEW",
             model=review_model,
             messages=messages,
             call_name="llm_judge_review",
@@ -623,6 +624,7 @@ class FullDuplexConversationReviewer:
         ]
 
         assistant_message = generate(
+            api_role="REVIEW",
             model=review_model,
             messages=llm_messages,
             call_name="llm_judge_streaming_review",

@@ -10,9 +10,11 @@ from tau2.config import (
     DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS,
 )
 
+CURRENT_COMMUNICATE_PROMPT = "communicate-semantic-v2"
+
 
 class SemanticCommunicateSettings(BaseModel):
-    """Task communication judge settings, resolved eagerly and independently of the customer."""
+    """Task communication judge settings, independent of the user simulator."""
 
     model_config = ConfigDict(extra="forbid")
     model: Annotated[
@@ -20,7 +22,7 @@ class SemanticCommunicateSettings(BaseModel):
         Field(
             default=DEFAULT_SEMANTIC_COMMUNICATE_MODEL,
             min_length=1,
-            description="Resolved communicate-info judge model, independent of customer model.",
+            description="Resolved communicate-info judge model, independent of the user simulator model.",
         ),
     ]
     model_args: Annotated[
@@ -37,6 +39,10 @@ class SemanticCommunicateSettings(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def shared_judge(cls, value):
+        if isinstance(value, dict) and not any(
+            value.get(k) for k in ("model", "model_args", "api_role", "api_identity")
+        ):
+            value = dict(value, api_role="REPLY_JUDGE")
         if (
             isinstance(value, dict)
             and value.get("api_role")
@@ -70,10 +76,10 @@ class SemanticCommunicateSettings(BaseModel):
         return dict(self.model_args)
 
     prompt_version: Annotated[
-        Literal["communicate-semantic-v1"],
+        Literal["communicate-semantic-v1", "communicate-semantic-v2"],
         Field(
-            default="communicate-semantic-v1",
-            description="Version of the preserved semantic communication prompt.",
+            default=CURRENT_COMMUNICATE_PROMPT,
+            description="Recorded version of the semantic communication prompt.",
         ),
     ]
 
@@ -123,6 +129,18 @@ class CommunicateScoring(BaseModel):
         if (self.scorer == CommunicateScorer.SEMANTIC) != (self.judge is not None):
             raise ValueError("judge settings apply exactly to the semantic scorer")
         return self
+
+    def with_current_prompt(self) -> "CommunicateScoring":
+        """Use the current prompt for scoring while retaining the judge configuration."""
+        if (
+            self.judge is None
+            or self.judge.prompt_version == CURRENT_COMMUNICATE_PROMPT
+        ):
+            return self
+        judge = self.judge.model_copy(
+            update={"prompt_version": CURRENT_COMMUNICATE_PROMPT}
+        )
+        return self.model_copy(update={"judge": judge})
 
 
 class SemanticCommunicateReply(BaseModel):

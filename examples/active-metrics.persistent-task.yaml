@@ -32,7 +32,7 @@ active_metrics:
     generator:
       model:
         api_role: ACTIVE_REQUEST
-        api_config_dir: ~/.config/qwaudio
+        api_config_dir: config
       timeout_seconds: 8
       max_attempts: 1
       max_characters: 300

@@ -172,6 +172,7 @@ USER/AGENT DIALOGUE:
     # a higher temperature to vary the caller's wording.
     args["temperature"] = 0
     reply = generate(
+        api_role="FOLLOWUP",
         model=model,
         messages=[
             SystemMessage(role="system", content=system),
@@ -243,9 +244,7 @@ def generate_dynamic_followup(
     """Render one fixed stage goal using the preceding live conversation."""
     context = _compact_context(conversation, config.max_context_characters)
     facts = "\n".join(released_facts[-8:])
-    inferred_status, inferred_affect = infer_status_affect(
-        conversation, released_facts
-    )
+    inferred_status, inferred_affect = infer_status_affect(conversation, released_facts)
     stage_status = stage_status or inferred_status
     affect = affect or inferred_affect
     tool_gt = json.dumps(
@@ -375,6 +374,7 @@ Rules:
     for attempt in range(config.max_retries + 1):
         try:
             reply = generate(
+                api_role="FOLLOWUP",
                 model=model,
                 messages=messages,
                 call_name="dynamic_followup_request",
@@ -420,6 +420,7 @@ EXPECTED TOOL CALL GT (reference operations; may contain internal IDs):
 {tool_gt}
 """.strip()
             verification_reply = generate(
+                api_role="FOLLOWUP",
                 model=model,
                 messages=[
                     SystemMessage(role="system", content=verification_system),

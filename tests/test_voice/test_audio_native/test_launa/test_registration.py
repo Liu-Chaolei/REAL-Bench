@@ -2,6 +2,8 @@
 
 import argparse
 
+from tau2.adapters.launa import DiscreteTimeLaunaAdapter
+from tau2.adapters.registry import create_adapter
 from tau2.cli import add_run_args
 from tau2.config import (
     AUDIO_NATIVE_PROVIDER_TYPES,
@@ -9,8 +11,6 @@ from tau2.config import (
     DEFAULT_LAUNA_MODEL,
 )
 from tau2.data_model.simulation import AudioNativeConfig
-from tau2.voice.audio_native.adapter import create_adapter
-from tau2.voice.audio_native.launa import DiscreteTimeLaunaAdapter
 
 
 def test_configuration_accepts_launa():
@@ -31,6 +31,6 @@ def test_cli_accepts_launa():
     parser = argparse.ArgumentParser()
     add_run_args(parser)
     args = parser.parse_args(
-        ["--domain", "retail", "--audio-native", "--audio-native-provider", "launa"]
+        ["--domain", "gaia2", "--audio-native", "--audio-native-provider", "launa"]
     )
     assert args.audio_native_provider == "launa"

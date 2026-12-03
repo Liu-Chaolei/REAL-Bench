@@ -41,6 +41,7 @@ class SaasrConfig(BaseModel):
     model_dir: Path
     scene_yaml: Path | None = None
     scene_index: Path | None = None
+    prepared_scene_dir: Path | None = None
     request_timeout_seconds: float = Field(
         default=DEFAULT_SAASR_REQUEST_TIMEOUT_SECONDS, gt=0, allow_inf_nan=False
     )
@@ -67,7 +68,7 @@ class SaasrConfig(BaseModel):
         """Resolve data paths relative to the runtime configuration file."""
         path = Path(path).resolve()
         data = json.loads(path.read_text())
-        for field in ("model_dir", "scene_yaml", "scene_index"):
+        for field in ("model_dir", "scene_yaml", "scene_index", "prepared_scene_dir"):
             if data.get(field):
                 data[field] = str((path.parent / data[field]).resolve())
         return cls.model_validate(data)

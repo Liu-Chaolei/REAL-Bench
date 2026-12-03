@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
 
-DEFAULT_API_CONFIG_DIR = str(Path.home() / ".config" / "qwaudio")
+from tau2.utils.env_config import configured_arguments, configured_default
+
+DEFAULT_API_CONFIG_DIR = str(Path(__file__).resolve().parents[2] / "config")
 
 # Shared evaluator-owned speech detection (PCM16 amplitude; no provider overrides).
 AUDIO_ACTIVITY_FRAME_MS = 20
@@ -59,12 +61,16 @@ DEFAULT_LANGUAGE = "en"
 # =============================================================================
 DEFAULT_AGENT_IMPLEMENTATION = "llm_agent"
 DEFAULT_USER_IMPLEMENTATION = "user_simulator"
-DEFAULT_LLM_AGENT = "gpt-4.1-2025-04-14"
-DEFAULT_LLM_USER = "gpt-4.1-2025-04-14"
+DEFAULT_LLM_AGENT = configured_default("GAIA2_BACKEND_MODEL", "gpt-4.1-2025-04-14")
+DEFAULT_LLM_USER = configured_default("REALBENCH_USER_MODEL", "gpt-4.1-2025-04-14")
 DEFAULT_LLM_TEMPERATURE_AGENT = 0.0
 DEFAULT_LLM_TEMPERATURE_USER = 0.0
-DEFAULT_LLM_ARGS_AGENT = {"temperature": DEFAULT_LLM_TEMPERATURE_AGENT}
-DEFAULT_LLM_ARGS_USER = {"temperature": DEFAULT_LLM_TEMPERATURE_USER}
+DEFAULT_LLM_ARGS_AGENT = configured_arguments(
+    "GAIA2_BACKEND", {"temperature": DEFAULT_LLM_TEMPERATURE_AGENT}
+)
+DEFAULT_LLM_ARGS_USER = configured_arguments(
+    "REALBENCH_USER", {"temperature": DEFAULT_LLM_TEMPERATURE_USER}
+)
 
 # English elicitation defaults. Other domains retain the defaults above.
 ELICITATION_DOMAINS = frozenset({"intake"})
@@ -75,22 +81,25 @@ DEFAULT_ELICITATION_LLM_USER = "gpt-5.5"
 DEFAULT_ELICITATION_LLM_ARGS_USER = {"temperature": 0.0, "reasoning_effort": "low"}
 DEFAULT_INTAKE_TASK_SEED = 20260824
 
-DEFAULT_LLM_NL_ASSERTIONS = os.getenv(
-    "TAU2_NL_ASSERTIONS_MODEL", "gpt-5.4-mini-2026-03-17"
+DEFAULT_LLM_ENV_INTERFACE = configured_default(
+    "REALBENCH_USER_MODEL", "gpt-4.1-2025-04-14"
 )
-DEFAULT_LLM_NL_ASSERTIONS_ARGS = {
-    "reasoning_effort": os.getenv("TAU2_NL_ASSERTIONS_REASONING_EFFORT", "low")
-}
-
-DEFAULT_LLM_ENV_INTERFACE = "gpt-4.1-2025-04-14"
 DEFAULT_LLM_ENV_INTERFACE_TEMPERATURE = 0.0
-DEFAULT_LLM_ENV_INTERFACE_ARGS = {"temperature": DEFAULT_LLM_ENV_INTERFACE_TEMPERATURE}
+DEFAULT_LLM_ENV_INTERFACE_ARGS = configured_arguments(
+    "REALBENCH_USER", {"temperature": DEFAULT_LLM_ENV_INTERFACE_TEMPERATURE}
+)
 
-# Semantic communication scoring for every run; independent of the customer model.
-DEFAULT_SEMANTIC_COMMUNICATE_MODEL = "gpt-5.5"
-DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS = {"reasoning_effort": "low"}
+# Semantic communication scoring for every run; independent of the user simulator model.
+DEFAULT_SEMANTIC_COMMUNICATE_MODEL = configured_default(
+    "REALBENCH_JUDGE_MODEL", "gpt-5.5"
+)
+DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS = configured_arguments(
+    "REALBENCH_JUDGE", {"reasoning_effort": "low"}
+)
 
-DEFAULT_LLM_EVAL_USER_SIMULATOR = "claude-opus-4-5"
+DEFAULT_LLM_EVAL_USER_SIMULATOR = configured_default(
+    "REALBENCH_JUDGE_MODEL", "claude-opus-4-5"
+)
 
 # LLM debug logging
 DEFAULT_LLM_LOG_MODE = "latest"  # Options: "all", "latest"
@@ -136,8 +145,10 @@ TELEPHONY_ULAW_SILENCE = b"\x7f"  # μ-law silence byte
 # =============================================================================
 DEFAULT_VOICE_ENABLED = False
 DEFAULT_VOICE_SYNTHESIS_PROVIDER = "elevenlabs"
-DEFAULT_VOICE_TRANSCRIPTION_MODEL = "nova-3"
-DEFAULT_VOICE_MODEL = "eleven_v3"
+DEFAULT_VOICE_TRANSCRIPTION_MODEL = configured_default(
+    "VOICE_TRANSCRIPTION_MODEL", "nova-3"
+)
+DEFAULT_VOICE_MODEL = configured_default("ELEVENLABS_VOICE_MODEL", "eleven_v3")
 
 # Text streaming (legacy)
 DEFAULT_TEXT_STREAMING_CHUNK_BY = "words"
@@ -150,7 +161,7 @@ DEFAULT_TEXT_STREAMING_CONFIG = {
 # =============================================================================
 # VOICE USER SIMULATOR (fixed versioning + overridable model)
 # =============================================================================
-VOICE_USER_SIMULATOR_VERSION = "v1.8"  # fixed, bump on changes
+VOICE_USER_SIMULATOR_VERSION = "v1.10"  # fixed, bump on changes
 DEFAULT_USER_CANDIDATE_RETRIES = 2
 DEFAULT_ASR_RECHECK_BUFFER_SECONDS = 60.0
 DEFAULT_ASR_RECHECK_MAX_SECONDS = 20.0
@@ -169,12 +180,20 @@ DEFAULT_QWEN_ASR_STREAMING_MAX_RETRIES = 1
 DEFAULT_QWEN_ASR_STREAMING_RETRY_DELAY_SECONDS = 1.0
 DEFAULT_QWEN_ASR_STREAMING_RETRY_BUFFER_SECONDS = 120.0
 DEFAULT_GAIA2_STAGE_HOTWORDS_DIRECTORY = "gaia2_stage_hotwords/v2"
-DEFAULT_QWEN_TTS_MODEL = "qwen-audio-3.1-tts-flash"
-DEFAULT_QWEN_TTS_API_BASE = "https://dashscope.aliyuncs.com"
+DEFAULT_QWEN_TTS_MODEL = configured_default(
+    "REALBENCH_TTS_MODEL", "qwen-audio-3.1-tts-flash"
+)
+DEFAULT_QWEN_TTS_API_BASE = configured_default(
+    "REALBENCH_TTS_BASE_URL", "https://dashscope.aliyuncs.com"
+)
 DEFAULT_QWEN_TTS_API_KEY_ENV = "DASHSCOPE_API_KEY"
-DEFAULT_QWEN_TTS_VOICE = "loongbella_v3.1"
-VOICE_USER_SIMULATOR_DECISION_MODEL = "gpt-5.4-mini-2026-03-17"  # overridable
-VOICE_USER_SIMULATOR_DECISION_MODEL_ARGS = {"reasoning_effort": "low"}
+DEFAULT_QWEN_TTS_VOICE = configured_default("REALBENCH_TTS_VOICE", "loongbella_v3.1")
+VOICE_USER_SIMULATOR_DECISION_MODEL = configured_default(
+    "REALBENCH_USER_MODEL", "gpt-5.4-mini-2026-03-17"
+)  # overridable
+VOICE_USER_SIMULATOR_DECISION_MODEL_ARGS = configured_arguments(
+    "REALBENCH_USER", {"reasoning_effort": "low"}
+)
 DEFAULT_SPEECH_COMPLEXITY = "regular"  # overridable: "control", "regular"
 DEFAULT_CHANNEL_EFFECTS_MODE = "regular"
 DEFAULT_SPEECH_EFFECTS_MODE = "regular"
@@ -227,7 +246,9 @@ DEFAULT_AUDIO_NATIVE_MAX_INACTIVE_SECONDS = 40.0  # fixed, stall detection
 # =============================================================================
 # OPENAI PROVIDER (overridable model/voice, fixed API constants)
 # =============================================================================
-DEFAULT_OPENAI_REALTIME_MODEL = "gpt-realtime-1.5"  # overridable
+DEFAULT_OPENAI_REALTIME_MODEL = configured_default(
+    "OPENAI_REALTIME_MODEL", "gpt-realtime-1.5"
+)  # overridable
 _LEGACY_OPENAI_REALTIME_MODEL = "gpt-realtime-2025-08-28"
 DEFAULT_OPENAI_REALTIME_BASE_URL = "wss://api.openai.com/v1/realtime"  # fixed
 DEFAULT_OPENAI_VOICE = "alloy"  # overridable
@@ -236,8 +257,10 @@ DEFAULT_OPENAI_VAD_THRESHOLD_LOW = 0.2  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT = 0.5  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD = DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT
 DEFAULT_OPENAI_OUTPUT_SAMPLE_RATE = 24000  # fixed, API-defined
-DEFAULT_OPENAI_TRANSCRIPTION_MODEL = "gpt-4o-transcribe"  # overridable
-DEFAULT_WHISPER_MODEL = "whisper-1"  # fixed
+DEFAULT_OPENAI_TRANSCRIPTION_MODEL = configured_default(
+    "OPENAI_TRANSCRIPTION_MODEL", "gpt-4o-transcribe"
+)  # overridable
+DEFAULT_WHISPER_MODEL = configured_default("WHISPER_MODEL", "whisper-1")  # fixed
 
 # =============================================================================
 # XAI PROVIDER (overridable model/voice, fixed API constants)
@@ -248,12 +271,16 @@ DEFAULT_XAI_VOICE = "ara"  # overridable; lowercase voice IDs (ara, rex, sal, ev
 # Aliases: grok-voice-latest -> grok-voice-think-fast-2.0 (since 2026-08-05).
 # Reasoning: session.update reasoning.effort accepts "high" | "none"
 # (API default "high").
-DEFAULT_XAI_MODEL = "grok-voice-think-fast-2.0"  # overridable
+DEFAULT_XAI_MODEL = configured_default(
+    "XAI_REALTIME_MODEL", "grok-voice-think-fast-2.0"
+)  # overridable
 
 # =============================================================================
 # NOVA PROVIDER (overridable model/voice, fixed API constants)
 # =============================================================================
-DEFAULT_NOVA_MODEL = "amazon.nova-2-sonic-v1:0"  # overridable
+DEFAULT_NOVA_MODEL = configured_default(
+    "NOVA_REALTIME_MODEL", "amazon.nova-2-sonic-v1:0"
+)  # overridable
 DEFAULT_NOVA_VOICE = "tiffany"  # overridable: matthew, tiffany, amy
 DEFAULT_NOVA_REGION = "us-east-1"  # fixed
 DEFAULT_NOVA_INPUT_SAMPLE_RATE = 16000  # fixed, API-defined
@@ -271,7 +298,9 @@ DEFAULT_QWEN_REALTIME_URL = (
 # Rate limits:
 # qwen3.5-omni-plus-realtime; 60 (requests per minute); 100,000 (tokens per minute)
 # qwen3.5-omni-plus-realtime-2026-03-15; 60 (requests per minute); 100,000 (tokens per minute)
-DEFAULT_QWEN_MODEL = "qwen3.5-omni-plus-realtime"  # overridable
+DEFAULT_QWEN_MODEL = configured_default(
+    "QWEN_NATIVE_REALTIME_MODEL", "qwen3.5-omni-plus-realtime"
+)  # overridable
 DEFAULT_QWEN_VOICE = "Tina"  # overridable; Qwen3.5-Omni-Realtime default voice
 DEFAULT_QWEN_INPUT_SAMPLE_RATE = 16000  # fixed, API-defined
 DEFAULT_QWEN_OUTPUT_SAMPLE_RATE = 24000  # fixed, API-defined
@@ -282,20 +311,28 @@ DEFAULT_QWEN_OUTPUT_SAMPLE_RATE = 24000  # fixed, API-defined
 DEFAULT_PHONIC_API_BASE = "https://api.phonic.co/v1"
 DEFAULT_PHONIC_WS_BASE = "wss://api.phonic.co"
 DEFAULT_PHONIC_PROJECT = "main"  # overridable via PHONIC_PROJECT
-DEFAULT_PHONIC_MODEL = "phonic-1"  # overridable; sent as phonic_model
+DEFAULT_PHONIC_MODEL = configured_default(
+    "PHONIC_MODEL", "phonic-1"
+)  # overridable; sent as phonic_model
 DEFAULT_PHONIC_VOICE = "grant"
 
 # Explicit-language cascaded runs use the same speech models and voice in every
 # language. Flash supports language hints; Multilingual V2 does not.
-DEFAULT_CASCADED_MULTILINGUAL_STT_MODEL = "nova-3"
-DEFAULT_CASCADED_MULTILINGUAL_TTS_MODEL = "eleven_flash_v2_5"
+DEFAULT_CASCADED_MULTILINGUAL_STT_MODEL = configured_default(
+    "CASCADED_STT_MODEL", "nova-3"
+)
+DEFAULT_CASCADED_MULTILINGUAL_TTS_MODEL = configured_default(
+    "CASCADED_LANGUAGE_TTS_MODEL", "eleven_flash_v2_5"
+)
 DEFAULT_CASCADED_MULTILINGUAL_VOICE_ID = "9BWtsMINqrJLrRacOk9x"  # Aria
 DEFAULT_CASCADED_TTS_SAMPLE_RATE = 24000
 
 # =============================================================================
 # AVARTHA (hosted agent over Pipecat SmallWebRTC)
 # =============================================================================
-DEFAULT_AVARTHA_MODEL = "avartha"  # recorded label; the URL selects the agent
+DEFAULT_AVARTHA_MODEL = configured_default(
+    "AVARTHA_MODEL", "avartha"
+)  # recorded label; the URL selects the agent
 DEFAULT_AVARTHA_INPUT_SAMPLE_RATE = 16000  # caller audio track rate
 DEFAULT_AVARTHA_OUTPUT_SAMPLE_RATE = 24000  # agent audio is resampled to this
 DEFAULT_AVARTHA_BOOT_TIMEOUT_SECONDS = 45.0
@@ -316,7 +353,7 @@ DEFAULT_USER_SILENCE_CHECKIN_SECONDS = 0.0
 # =============================================================================
 # PROVIDER REGISTRY (derived from above)
 # =============================================================================
-DEFAULT_LAUNA_MODEL = "launa-v1"
+DEFAULT_LAUNA_MODEL = configured_default("LAUNA_MODEL", "launa-v1")
 LAUNA_SAMPLE_RATE = 24000  # fixed, both directions of the Launa voice API
 
 DEFAULT_AUDIO_NATIVE_MODELS = {
@@ -360,7 +397,7 @@ AUDIO_NATIVE_PROVIDER_TYPES = {
 # =============================================================================
 TERM_DARK_MODE = True
 
-VOICE_INSTRUCTION_PROMPT_VERSION = "voice-instructions-v2"  # fixed prompt revision
+VOICE_INSTRUCTION_PROMPT_VERSION = "voice-instructions-v3"  # fixed prompt revision
 SPELLING_NORMALIZATION_VERSION = "explicit-spelling-v1"
 
 # Released benchmark conditions, supplied explicitly by benchmark entrypoints.
@@ -369,8 +406,12 @@ SPELLING_NORMALIZATION_VERSION = "explicit-spelling-v1"
 DEFAULT_VOICE_BENCHMARK = "gaia2"
 TEXT_BENCHMARK = "text"
 DEFAULT_BENCHMARK_WORKERS = 1
-DEFAULT_BENCHMARK_USER_MODEL = "openai/gpt-5.5"
-DEFAULT_BENCHMARK_USER_ARGS = {"reasoning_effort": "low"}
+DEFAULT_BENCHMARK_USER_MODEL = configured_default(
+    "REALBENCH_USER_MODEL", "openai/gpt-5.5"
+)
+DEFAULT_BENCHMARK_USER_ARGS = configured_arguments(
+    "REALBENCH_USER", {"reasoning_effort": "low"}
+)
 DEFAULT_VOICE_BENCHMARK_MAX_STEPS_SECONDS = 2400
 DEFAULT_VOICE_BENCHMARK_OPENAI_VOICE = "marin"
 
@@ -386,8 +427,8 @@ DOMAIN_TOOLS_VERSION = "speech-identity-v1"
 
 # Evaluation-side Xiaomi MiMo audio services (custom voice runs).
 DEFAULT_MIMO_API_BASE = "https://api.xiaomimimo.com/v1"
-DEFAULT_MIMO_TTS_MODEL = "mimo-v2.5-tts"
-DEFAULT_MIMO_ASR_MODEL = "mimo-v2.5-asr"
+DEFAULT_MIMO_TTS_MODEL = configured_default("MIMO_TTS_MODEL", "mimo-v2.5-tts")
+DEFAULT_MIMO_ASR_MODEL = configured_default("MIMO_ASR_MODEL", "mimo-v2.5-asr")
 DEFAULT_MIMO_API_KEY_ENV = "MIMO_API_KEY"
 DEFAULT_MIMO_TTS_VOICE = "Dean"
 DEFAULT_MIMO_ASR_SAMPLE_RATE = 24000
@@ -397,9 +438,7 @@ DEFAULT_DIAGNOSTIC_CONCURRENCY = 1
 DEFAULT_DIAGNOSTIC_MAX_REQUESTS = 64
 DEFAULT_DIAGNOSTIC_TIMEOUT_SECONDS = 120.0
 DEFAULT_DIAGNOSTIC_MAX_CHARACTERS = 200000
-DEFAULT_FEEDBACK_EVIDENCE_CHARACTERS = 12000
 DEFAULT_FEEDBACK_OPTIONAL_CAP = 0.25
-DEFAULT_INTERACTION_EVENT_CHARACTERS = 1200
 
 # Unified voice-interaction definitions, in seconds unless explicitly named.
 VOICE_INTERACTION_CONFIG = {

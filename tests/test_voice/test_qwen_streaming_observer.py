@@ -5,18 +5,18 @@ import json
 
 import pytest
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.qwen_audio_agent.transcription.qwen_streaming import (
-    QwenStreamingPlayedAudioTranscriber,
-)
 from tau2.agent.base.streaming import StreamingState
 from tau2.config import DEFAULT_QWEN_ASR_STREAMING_MODEL
 from tau2.data_model.message import AssistantMessage
+from tau2.data_model.played_audio_asr import PlaybackASRConfig
 from tau2.data_model.transcript import (
     LiveTranscriptTick,
     ParticipantTick,
 )
 from tau2.voice.qwen_asr import qwen_streaming_asr_url
+from tau2.voice.transcription.played_audio.qwen_streaming import (
+    QwenStreamingPlayedAudioTranscriber,
+)
 
 
 class Socket:
@@ -133,7 +133,7 @@ async def until(predicate):
 
 
 def config(**updates):
-    return QwenAgentConfig(
+    return PlaybackASRConfig(
         asr_provider="qwen",
         asr_model=DEFAULT_QWEN_ASR_STREAMING_MODEL,
         asr_api_key_env="QWEN_API_KEY",
@@ -147,7 +147,7 @@ def peer(monkeypatch):
     value = Peer()
     monkeypatch.setenv("QWEN_API_KEY", "observer-private-key")
     monkeypatch.setattr(
-        "tau2.adapters.qwen_audio_agent.transcription.qwen_streaming.websockets.connect",
+        "tau2.voice.transcription.played_audio.qwen_streaming.websockets.connect",
         value.connect,
     )
     return value
@@ -270,7 +270,7 @@ def test_queued_sessions_freeze_stage_words_and_recheck_uses_original_stage(
         return QwenASRResult(text="confirmed")
 
     monkeypatch.setattr(
-        "tau2.adapters.qwen_audio_agent.transcription.qwen_streaming.transcribe_qwen",
+        "tau2.voice.transcription.played_audio.qwen_streaming.transcribe_qwen",
         file_asr,
     )
 

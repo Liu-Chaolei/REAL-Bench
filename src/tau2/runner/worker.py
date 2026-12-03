@@ -205,7 +205,7 @@ def _maybe_preregister_livekit(run_payload: dict, registered: set) -> None:
         return
     audio_config = (run_payload.get("config") or {}).get("audio_native_config") or {}
     if audio_config.get("provider") == "livekit":
-        from tau2.voice.audio_native.livekit import preregister_livekit_plugins
+        from tau2.adapters.livekit import preregister_livekit_plugins
 
         preregister_livekit_plugins()
         registered.add("livekit")

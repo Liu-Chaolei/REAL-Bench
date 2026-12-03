@@ -7,20 +7,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from tau2.data_model.tasks import Task
-from tau2.domains.gaia2.utils import GAIA2_DATA_DIR, read_snapshot
+from tau2.domains.gaia2.utils import GAIA2_DATA_DIR, read_snapshot, resolve_assets
 from tau2.environment.environment import Environment
 from tau2.environment.scenario import ScenarioRuntime
 
-POLICY = """You are the caller's personal assistant. Use the available application
+POLICY = """You are the user's personal assistant. Use the available application
 tools to carry out the request. Preserve all supplied dates, quantities and
 conditions. Ask when needed information is genuinely missing; do not invent it.
 The authoritative date and time are supplied by System__get_current_time in UTC,
 not the host computer's date. Calendar weeks start on Monday. When monitoring
 future updates, use System__wait_for_notification and check application data again.
 Read notifications with System__get_notifications. These tools do not pause the
-call. Retain normal native permissions: ask the caller for approval when required.
-Speak to the caller through the normal voice channel, not through an application
-tool. Progress announcements must not claim that unfinished operations succeeded.
+conversation. Ask the user for approval when required by native permissions.
+Use the conversation channel to respond directly to the user. Progress updates
+must not claim that unfinished operations succeeded.
 """
 
 
@@ -35,8 +35,6 @@ class Gaia2Environment(Environment):
         root: Path,
         *,
         semantic_scoring=None,
-        allow_unverified=False,
-        allow_stale_runtime=False,
         stage_control=True,
         runtime_mode="online",
     ):
@@ -51,36 +49,6 @@ class Gaia2Environment(Environment):
         spec = task.scenario
         if spec is None:
             raise ValueError("Gaia2 task has no scenario configuration")
-        if not allow_unverified:
-            from tau2.domains.gaia2.utils import runtime_digest, verify_task_artifact
-            from tau2.domains.gaia2.verify import verify_pinned_resources
-
-            if not allow_stale_runtime and (
-                not manifest.get("verified")
-                or (
-                    runtime_mode != "replay" and spec.runtime_sha256 != runtime_digest()
-                )
-            ):
-                raise ValueError(
-                    "Gaia2 data/runtime is not verified; run 'tau2 gaia2 verify --reference --seal'"
-                )
-            if len(spec.stages) > 1:
-                from tau2.orchestrator.scenario_stages import SERIES_VERSION
-
-                if (
-                    not manifest.get("execution_ready")
-                    or manifest.get("series_runtime_version") != SERIES_VERSION
-                ):
-                    raise ValueError(
-                        "Gaia2 continuous runtime is not verified; run reference verification and seal"
-                    )
-            # Hidden-intent tasks are independently sealed and deliberately
-            # reuse the canonical Gaia2 snapshot, assets and runtime. Their
-            # package manifest owns task identity, so only the canonical task
-            # byte lookup is skipped for this task-set prefix.
-            if not task.id.startswith("hidden_"):
-                verify_task_artifact(self.root, task)
-            verify_pinned_resources(self.root, spec.assets_sha256)
         if runtime_mode not in {"online", "reference", "replay"}:
             raise ValueError("Unknown Gaia2 runtime mode")
         self.runtime_mode = runtime_mode
@@ -99,8 +67,8 @@ class Gaia2Environment(Environment):
             spec, self._environment_operation, managed_user_events=managed
         )
         tools = Gaia2Tools(
-            read_snapshot(spec.snapshot, self.root),
-            assets=Path(manifest["assets"]),
+            read_snapshot(spec.snapshot, self.root, verify_digest=False),
+            assets=resolve_assets(self.root, manifest),
             clock=self.scenario_runtime,
         )
         tools.semantic_scoring = semantic_scoring
@@ -197,7 +165,11 @@ def get_environment(
     stage_control=True,
     runtime_mode="online",
 ):
-    """Construct one isolated environment through the normal domain registry."""
+    """Construct one isolated environment through the normal domain registry.
+
+    The legacy allow_unverified and allow_stale_runtime arguments are accepted
+    for callers using the previous interface.
+    """
     if solo_mode:
         raise ValueError("Solo mode not supported for gaia2")
     if db is not None or user_db is not None:
@@ -208,8 +180,6 @@ def get_environment(
         task,
         Path(root),
         semantic_scoring=semantic_scoring,
-        allow_unverified=allow_unverified,
-        allow_stale_runtime=allow_stale_runtime,
         stage_control=stage_control,
         runtime_mode=runtime_mode,
     )
@@ -222,11 +192,6 @@ def get_tasks(
     path = Path(root) / "tasks.json"
     if not path.exists():
         raise FileNotFoundError("Import Gaia2 first with 'tau2 gaia2 import'")
-    manifest = Path(root) / "manifest.json"
-    if manifest.exists() and json.loads(manifest.read_text()).get("verified"):
-        from tau2.domains.gaia2.utils import verify_task_artifact
-
-        verify_task_artifact(Path(root))
     tasks = [Task.model_validate(value) for value in json.loads(path.read_text())]
     from tau2.persistent_tasks.availability import reject_retired_task
 

@@ -25,13 +25,13 @@ UV_FROZEN=1 uv run tau2 check-data
 Run text and voice smoke tests with the Gaia2 configs:
 
 ```bash
-UV_FROZEN=1 uv run tau2 run --domain gaia2 \
-  --agent-llm gpt-4.1 --user-llm gpt-4.1 --num-tasks 1
+UV_FROZEN=1 uv run tau2 run --domain gaia2 --num-tasks 1
 
 integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
   --config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
+  --saasr-config /path/to/runtime.local.json \
   --num-tasks 1 --max-concurrency 1
 ```
 

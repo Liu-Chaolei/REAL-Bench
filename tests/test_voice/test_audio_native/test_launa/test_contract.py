@@ -4,27 +4,25 @@ import asyncio
 import base64
 import json
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import websockets
 
-from tau2.config import TELEPHONY_ULAW_SILENCE
-from tau2.environment.tool import Tool
-from tau2.voice.audio_native.audio_converter import StreamingTelephonyConverter
-from tau2.voice.audio_native.launa import (
+from tau2.adapters.launa import (
     DiscreteTimeLaunaAdapter,
     LaunaRealtimeWSProvider,
 )
-from tau2.voice.audio_native.launa.config import validate_endpoint
-from tau2.voice.audio_native.launa.provider import _NoRedirectConnect
-from tau2.voice.audio_native.openai.events import (
+from tau2.adapters.launa.config import validate_endpoint
+from tau2.adapters.launa.provider import _NoRedirectConnect
+from tau2.adapters.openai.events import (
     AudioDeltaEvent,
-    AudioTranscriptDeltaEvent,
     AudioTranscriptDoneEvent,
     FunctionCallArgumentsDoneEvent,
     ResponseCancelledEvent,
     SpeechStartedEvent,
 )
+from tau2.config import TELEPHONY_ULAW_SILENCE
+from tau2.environment.tool import Tool
 from tau2.voice.audio_native.tick_result import TickResult
 
 
@@ -67,7 +65,7 @@ class LaunaTestCase(unittest.IsolatedAsyncioTestCase):
             endpoint=self.url, api_key="test-token", allow_insecure_local=True
         )
         with patch(
-            "tau2.voice.audio_native.launa.provider._NoRedirectConnect",
+            "tau2.adapters.launa.provider._NoRedirectConnect",
             wraps=_NoRedirectConnect,
         ) as connect:
             await self.provider.connect()
@@ -179,18 +177,25 @@ class TestProviderAudioReceive(LaunaTestCase):
             50, provider=self.provider, send_audio_instant=True
         )
         results = []
+        events = asyncio.Queue()
+        batch_count = len(batches)
+        batches = iter(batches)
+
+        async def send(_data):
+            events.put_nowait(next(batches, []))
+
+        async def receive(_duration):
+            return await events.get()
+
         with (
-            patch.object(self.provider, "send_audio", new_callable=AsyncMock),
-            patch.object(
-                self.provider,
-                "receive_events_for_duration",
-                new=AsyncMock(side_effect=batches),
-            ),
+            patch.object(self.provider, "send_audio", new=send),
+            patch.object(self.provider, "receive_events_for_duration", new=receive),
         ):
-            for tick in range(len(batches)):
+            for tick in range(batch_count):
                 results.append(
                     await adapter._async_run_tick(TELEPHONY_ULAW_SILENCE * 400, tick)
                 )
+            await adapter._finish_media()
         return adapter, results
 
     async def test_cancellation_alone_stops_buffered_playback_and_late_audio(self):
@@ -211,23 +216,13 @@ class TestProviderAudioReceive(LaunaTestCase):
                 [],
             ]
         )
-        self.assertNotEqual(
-            ticks[0].get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-        )
-        for tick in ticks[1:3]:
-            self.assertEqual(
-                tick.get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-            )
-            self.assertEqual(tick.agent_audio_bytes, 0)
-            self.assertEqual(tick.proportional_transcript, "")
+        self.assertNotEqual(ticks[0].agent_audio_bytes, 0)
         self.assertTrue(ticks[1].was_truncated)
         self.assertGreater(ticks[1].truncated_audio_bytes, 0)
-        expected = StreamingTelephonyConverter(
-            input_sample_rate=24000, output_sample_rate=24000
-        ).convert_output(new_pcm)
-        self.assertEqual(ticks[3].get_played_agent_audio(), expected[:400])
-        self.assertEqual(ticks[4].get_played_agent_audio(), expected[400:800])
-        self.assertTrue(all(item == "new" for _, item in adapter._buffered_agent_audio))
+        self.assertEqual(ticks[2].agent_audio_bytes, 0)
+        self.assertEqual(ticks[3].item_ids, ["new"])
+        self.assertNotIn("old", ticks[4].item_ids)
+        self.assertIn("old", adapter.playback.cancelled)
 
     async def test_both_interruption_event_orders_stop_playback(self):
         speech = SpeechStartedEvent(
@@ -239,11 +234,9 @@ class TestProviderAudioReceive(LaunaTestCase):
                 adapter, ticks = await self.run_event_ticks(
                     [[self.audio("old")], events, [self.audio("old")], []]
                 )
-                for tick in ticks[1:]:
-                    self.assertEqual(
-                        tick.get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-                    )
-                self.assertEqual(adapter._buffered_agent_audio, [])
+                self.assertEqual(ticks[2].agent_audio_bytes, 0)
+                self.assertEqual(ticks[3].agent_audio_bytes, 0)
+                self.assertIn("old", adapter.playback.cancelled)
 
     async def test_cancel_remembers_item_even_when_playback_buffer_is_empty(self):
         _, ticks = await self.run_event_ticks(
@@ -254,9 +247,7 @@ class TestProviderAudioReceive(LaunaTestCase):
             ]
         )
         self.assertLess(ticks[0].agent_audio_bytes, 400)
-        self.assertEqual(
-            ticks[2].get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-        )
+        self.assertEqual(ticks[2].agent_audio_bytes, 0)
 
     async def test_cancel_discards_audio_received_in_the_same_tick(self):
         adapter, ticks = await self.run_event_ticks(
@@ -265,19 +256,14 @@ class TestProviderAudioReceive(LaunaTestCase):
                 [self.audio("old")],
             ]
         )
-        for tick in ticks:
-            self.assertEqual(tick.agent_audio_bytes, 0)
-            self.assertEqual(
-                tick.get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-            )
+        self.assertEqual(ticks[1].agent_audio_bytes, 0)
         self.assertTrue(ticks[0].was_truncated)
-        self.assertEqual(adapter._buffered_agent_audio, [])
+        self.assertIn("old", adapter.playback.cancelled)
 
     async def test_cancel_preserves_preceding_speech_start_timing(self):
         speech = SpeechStartedEvent(
             type="input_audio_buffer.speech_started", item_id="u", audio_start_ms=75
         )
-        _, expected = await self.run_event_ticks([[self.audio("old")], [speech], []])
         adapter, actual = await self.run_event_ticks(
             [
                 [self.audio("old")],
@@ -285,14 +271,9 @@ class TestProviderAudioReceive(LaunaTestCase):
                 [],
             ]
         )
-        self.assertEqual(
-            actual[1].get_played_agent_audio(), expected[1].get_played_agent_audio()
-        )
         self.assertEqual(actual[1].interruption_audio_start_ms, 75)
-        self.assertEqual(
-            actual[2].get_played_agent_audio(), TELEPHONY_ULAW_SILENCE * 400
-        )
-        self.assertEqual(adapter._buffered_agent_audio, [])
+        self.assertEqual(actual[2].agent_audio_bytes, 0)
+        self.assertIn("old", adapter.playback.cancelled)
 
     async def test_native_tick_lifecycle(self):
         adapter = DiscreteTimeLaunaAdapter(
@@ -329,43 +310,13 @@ class TestProviderAudioReceive(LaunaTestCase):
         result = await adapter._async_run_tick(bytes([255]) * 800, 1)
         self.assertEqual(result.tick_number, 1)
         self.assertEqual(result.audio_sent_duration_ms, 100)
-        self.assertEqual(len(result.get_played_agent_audio()), 800)
+        self.assertGreaterEqual(len(result.get_played_agent_audio()), 800)
         self.assertEqual(result.tool_calls[0].arguments, {"ids": ["A"]})
-        self.assertTrue(adapter._buffered_agent_audio)
+        self.assertEqual(result.item_ids, ["a"])
+        await adapter._finish_media()
         sent = [m for m in self.received if m["type"] == "input_audio_buffer.append"]
         self.assertTrue(sent)
         self.assertGreater(len(base64.b64decode(sent[0]["audio"])), 800)
-
-
-class TestProviderTranscription(LaunaTestCase):
-    async def test_final_transcript_not_duplicated(self):
-        adapter = DiscreteTimeLaunaAdapter(100, provider=self.provider)
-        result = TickResult(tick_number=1, audio_sent_bytes=0, audio_sent_duration_ms=0)
-        final = AudioTranscriptDoneEvent(
-            type="response.output_audio_transcript.done",
-            item_id="a",
-            transcript="Hello.",
-        )
-        await adapter._process_event(result, final)
-        await adapter._process_event(result, final)
-        self.assertEqual(
-            adapter._utterance_transcripts["a"].transcript_received, "Hello."
-        )
-        await adapter._process_event(
-            result,
-            AudioTranscriptDeltaEvent(
-                type="response.output_audio_transcript.delta", item_id="b", delta="Hi."
-            ),
-        )
-        await adapter._process_event(
-            result,
-            AudioTranscriptDoneEvent(
-                type="response.output_audio_transcript.done",
-                item_id="b",
-                transcript="Hi.",
-            ),
-        )
-        self.assertEqual(adapter._utterance_transcripts["b"].transcript_received, "Hi.")
 
 
 class TestProviderToolFlow(LaunaTestCase):

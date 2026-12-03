@@ -1,8 +1,65 @@
 """Optional asynchronous tool completion for continuously running scenarios."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor, wait
 
 from tau2.config import DEFAULT_SCENARIO_DRAIN_SECONDS
+from tau2.data_model.message import ToolCall, ToolMessage
+
+
+def decode_tool_call(
+    call_id: str | None, name: str | None, arguments: object
+) -> ToolCall:
+    """Convert wire fields into a call while retaining malformed arguments."""
+    decoded = arguments
+    if isinstance(arguments, str):
+        try:
+            decoded = json.loads(arguments)
+        except json.JSONDecodeError:
+            decoded = None
+    invalid_arguments = None
+    if not isinstance(decoded, dict):
+        invalid_arguments = {
+            "original": arguments,
+            "reason": "Tool arguments must be a JSON object.",
+        }
+        decoded = {}
+    return ToolCall(
+        id=call_id if isinstance(call_id, str) else "",
+        name=name if isinstance(name, str) else "",
+        arguments=decoded,
+        invalid_arguments=invalid_arguments,
+    )
+
+
+def reject_malformed_tool_call(call: ToolCall) -> ToolMessage | None:
+    """Return a correlated rejection for a malformed request."""
+    if not call.name.strip():
+        reason = "Tool call must have a name."
+    elif call.invalid_arguments is not None:
+        reason = call.invalid_arguments["reason"]
+    else:
+        return None
+    return ToolMessage(
+        id=call.id,
+        role="tool",
+        requestor=call.requestor,
+        content=f"Call rejected: {reason}",
+        error=True,
+        execution_status="rejected",
+    )
+
+
+def admit_tool_calls(calls, seen: set[str]) -> None:
+    """Validate an entire batch before it can have environment side effects."""
+    ids = set()
+    for call in calls:
+        if not call.id.strip():
+            raise RuntimeError("Tool call must have an identifier")
+        if call.id in seen or call.id in ids:
+            raise RuntimeError("Duplicate tool call; refusing to execute it twice")
+        ids.add(call.id)
+    seen.update(ids)
 
 
 class ToolExecutionQueue:
@@ -21,10 +78,8 @@ class ToolExecutionQueue:
         """Admit unique calls in their recorded order."""
         if self.closed:
             raise RuntimeError("Tool execution queue is closed")
+        admit_tool_calls(calls, self.seen)
         for call in calls:
-            if call.id in self.seen:
-                raise RuntimeError("Duplicate tool call; refusing to execute it twice")
-            self.seen.add(call.id)
             future = self.executor.submit(self.environment.get_response, call)
             self.pending[call.id] = (call.requestor, future)
 

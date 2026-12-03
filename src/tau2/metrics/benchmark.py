@@ -125,6 +125,14 @@ def _recorded_config(info: Info) -> RunConfig:
     values.update(language=record.language, domain=record.domain)
     config_type = VoiceRunConfig if voice else TextRunConfig
     if voice:
+        for field in (
+            "speech_complexity",
+            "channel_effects_mode",
+            "speech_effects_mode",
+            "pass3_condition",
+            "voice_sampling_seed",
+        ):
+            values.pop(field, None)
         values["audio_native_config"] = cell_audio_config(
             conditions.audio_native_config,
             record.language,
@@ -136,7 +144,14 @@ def _recorded_config(info: Info) -> RunConfig:
             f"Recorded benchmark conditions are not a valid {config_type.__name__}"
         ) from exc
     common = encode_conditions(config)
-    if common != conditions:
+    recorded = conditions.model_copy(
+        update={
+            "communicate_scoring": conditions.communicate_scoring.with_current_prompt()
+        }
+    )
+    if voice:
+        recorded.speech_complexity = None
+    if common != recorded:
         raise ValueError("Recorded benchmark conditions are incomplete or unresolved")
     return config
 

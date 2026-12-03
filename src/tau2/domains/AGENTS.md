@@ -16,8 +16,8 @@ resources, and manifests as sealed inputs. After changes run `tau2 check-data`
 and the relevant `tau2 gaia2 verify --reference --seal` command.
 
 Gaia2 tasks use content-addressed application snapshots and scenario events.
-Environment construction must preserve the task's runtime mode and verification
-options; do not silently skip a seal check in production paths.
+Environment construction must preserve the task's runtime mode. Use the
+explicit verification command for release and authoring checks.
 
 ## Tests
 

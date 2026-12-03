@@ -11,7 +11,6 @@ the original Parquet import contains 800.
 An additional delta dataset exposes 100 AddTask, 50 Modify and 50 Cancel variants
 through independent splits, bringing the loaded `all` split to 1,200 when present.
 The canonical `tasks.json` retains 1,000 records. See the
-[interaction variant plan and implementation](modify-cancel-addtask-plan.md) and
 [data layout and commands](../data/tau2/domains/gaia2/README.md).
 It supports the existing Qwen Audio Agent integration in English, including
 parallel calls with independent containers, tool state and scene clocks.
@@ -23,9 +22,9 @@ They are not original Gaia2 leaderboard scores.
 
 ## User role
 
-Gaia2 text and voice users use `gaia2-neutral-user-v1`, a neutral human who
-delegates the current task to an AI agent, following ARE's default user-proxy
-role. The builders select domain-owned guidelines and a neutral voice reminder;
+Gaia2 text and voice users use `gaia2-neutral-user-v5-semantic-wait`. The
+simulated user delegates the current task to an AI agent, following ARE's default
+user-proxy role. The builders select domain-owned guidelines and a neutral voice reminder;
 the service-customer persona and its escalation language are not injected.
 Language, grammatical gender, verbosity, spelling guidance and the existing
 task-information boundaries are retained. Voice identity and timing parameters
@@ -40,16 +39,15 @@ The active caller configuration is recorded with each run's binding metadata.
 
 ## Task structure
 
-The local canonical data now combines each original question and its two authored
+The local canonical data now combines each original question and its two request
 continuations in `data/tau2/domains/gaia2/tasks.json`, retaining the 800 original
 task IDs. The additional `mind_change` and `repetition` categories each contain
 100 tasks. They rewrite one request while preserving the original final objective,
-reference execution and scoring. `base` selects 800 core tasks and `all` selects
-all 1,000 tasks. There is no fixed `async` split or ten-task persistent sidecar. See [request variant authoring](gaia2-variants.md).
+reference execution and scoring. `base` selects 800 core tasks. The `all` split
+combines the 1,000 main tasks and 200 interaction variants.
 Each private `scenario.stages` entry holds the request, event index,
 evidence, outcome checks and criteria; operations remain in `scenario.events`.
-Generation attempts, review logs and acceptance fingerprints are archived outside
-the domain. Runtime-required resource and task integrity pins remain.
+Publish task and resource digests with verification reports.
 
 **Continuous runtime:** multi-stage tasks use the ordinary τ caller STOP signal
 and the caller out-of-scope signal as the same stage-advance control. The first
@@ -62,38 +60,10 @@ The whole conversation is scored after it ends. ENV checks the cumulative final
 business state. Required feedback coverage belongs to the conciseness diagnostic;
 Gaia2 no longer runs whole-task COMMUNICATE or NL_ASSERTION scoring. See the
 [current metrics inventory](metrics-inventory.md). There are no separate stage
-scores or runtime correctness decisions. Authoring `checks` remain part of
-offline reference verification.
+scores or runtime correctness decisions.
 
-The release manifest now indexes the existing reference repair as a candidate.
-Its 67 unresolved tasks and final reference seal remain pending; active task
-bytes have not changed. Six offline reference/replay samples passed, which does
-not establish a full seal. See the [revision record](gaia2-reference-finalization-report.md).
-
-Run `tau2 gaia2 verify --reference --workers 16 --seal` after runtime changes.
-The manifest's `verified`, `execution_ready` and series runtime version are
-written by verification, not by manual edits. This authorizes a live pilot;
-it does not assert model accuracy. Historical original data and authoring
-material remain under `data/archives/gaia2-authoring-20261106-integrated/`.
-
-The frozen ten-task pilot can be launched through the existing evaluator with:
-
-```bash
-.venv/bin/python scripts/run_gaia2_series_smoke.py \
-  --config integrations/qwen_audio_agent/config.gaia2.deepseek.json \
-  --save-to gaia2-series-pilot-deepseek-NEW
-```
-
-The DeepSeek profile maps the Agent backend, Speech-to-Speech frontend and caller
-simulator to `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` from the
-configured environment file. ASR and TTS remain on the configured MIMO services.
-The judge profile remains independent.
-
-The launcher runs task 0353 first and then the other nine, with one trial per task,
-seed 300, concurrency one and no automatic retries. Each task has its own output
-directory. A business failure continues to the next task; an infrastructure,
-user-simulator or grading error stops admission and is preserved in `report.json`.
-The default 1,200-second conversation budget is shared across all three requests.
+Use `tau2 gaia2 verify --reference --workers 16 --seal` for explicit release
+verification. The command updates the published file digests and prints its report.
 
 ## Prepare data
 
@@ -117,35 +87,32 @@ Four attachments referenced by source snapshots are absent from that published
 filesystem revision. This import supplements them from the public
 `bytebiss/gaia-attachments` mirror, verifying every byte against the original
 `gaia-benchmark/GAIA` Git/LFS identity. The exact revisions, download paths,
-original identities and destination paths are recorded in
-[`resources.supplemental.json`](../data/tau2/domains/gaia2/resources.supplemental.json).
+original identities and destination paths are in the `supplemental` section of the resource source file.
 The filename containing ` (1)` is restored from the matching original JPEG.
 When recreating resources, preserve those destination paths and verify the
 recorded hashes before sealing. Assets are local inputs and are not committed.
 
 ```bash
-tau2 gaia2 import --source /path/to/gaia2 --assets /path/to/gaia2_filesystem
-tau2 gaia2 verify --reference --workers 8 --seal
+tau2 gaia2 import --source /path/to/gaia2 --assets /path/to/gaia2_filesystem --output /path/to/converted-gaia2
+tau2 gaia2 verify --data /path/to/converted-gaia2 --reference --workers 8 --seal
 tau2 check-data
 ```
 
 Import converts the five configurations deterministically, preserves source IDs,
 deduplicates application snapshots, validates typed arguments and dependencies,
-and publishes a separate English registry extension through the language factory.
+and writes a standalone import to the specified output directory.
 An original import's `base` contains all 800 tasks; `search`, `execution`,
-`ambiguity`, `adaptability` and `time` contain 160 each. After variant authoring
-and merge, `base` contains 1,000 tasks and `mind_change` and `repetition` contain
+`ambiguity`, `adaptability` and `time` contain 160 each. The published task set
+contains 1,000 tasks and `mind_change` and `repetition` contain
 100 each; the original category membership is preserved. `mini` and `demo` are
-not added to the core population. The original
-Parquet files and released τ language packs and benchmark manifests remain intact.
+not added to the core population. The installed release contains the current English pack and benchmark selections.
 
 Reference verification invokes the same application operations as live tools,
 checks their resulting business state, and strictly replays every complete
 journal. It makes no model calls. Sealing records the runtime, resource and task
-hashes. Changed runtime code or resource bytes require verification again before
-model startup. Loading also verifies the sealed task bytes and rejects substituted
-task objects before model startup. Import changed task definitions into a new
-output directory to preserve a sealed import; the
+hashes for that verification. Ordinary runs load the selected task and snapshot
+directly and open resources as tools need them. Import changed task definitions
+into a new output directory to preserve a sealed import; the
 `--replace-incomplete` option only replaces an unsealed conversion.
 
 ## Run the complete Qwen Audio Agent
@@ -158,11 +125,9 @@ python integrations/qwen_audio_agent/build_image.py /path/to/qwen-audio-agent \
   --tag docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2
 ```
 
-Use `integrations/qwen_audio_agent/config.gaia2.example.json` as the configuration
-template. It uses the Qwen ASR/TTS models, the configured Qwen Audio frontend and
-the native Qwen Code backend as the retail integration. The image must
-declare the `gaia2` domain capability; historical retail images remain usable for
-retail. Credentials stay environment-variable references.
+Use `integrations/qwen_audio_agent/config.gaia2.unified.json` as the configuration
+template. The image declares the Gaia2 domain capability. Agent connections
+come from `config/qw.env` and evaluator connections come from `config/realbench.env`.
 
 The simulated caller independently hears the Agent through Qwen ASR with
 automatically prepared per-task hotwords. Its source material is the initial
@@ -173,19 +138,21 @@ actions are excluded. See the
 ```bash
 tau2 run --benchmark none --domain gaia2 --language en \
   --audio-native --audio-native-provider qwen_agent \
-  --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.example.json \
-  --max-concurrency 5 --task-split-name search --num-tasks 5 \
+  --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
+  --saasr-config /path/to/saasr.json \
+  --max-concurrency 5 --task-split-name base --num-tasks 5 \
   --max-steps-seconds 1200 \
   --save-to gaia2-search-example --verbose-logs --audio-taps
 ```
 
 On this HPC host, the existing launcher supplies the native audio library path.
 Its smoke helper additionally resolves the existing private user/judge profiles;
-it still launches the same `tau2 run` command for either domain:
+it launches the same `tau2 run` command for Gaia2:
 
 ```bash
 integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
-  --config integrations/qwen_audio_agent/config.gaia2.example.json \
+  --config integrations/qwen_audio_agent/config.gaia2.unified.json \
+  --saasr-config /path/to/saasr.json \
   --task-ids <source-id> --max-seconds 1200 --max-concurrency 5 \
   --seed 300 --save-to gaia2-smoke-example
 ```
@@ -257,8 +224,8 @@ and are recorded under the τ adaptation's score version.
 
 ## Validation
 
-Reference verification and seal status are recorded in the Gaia2 manifest and
-run metadata.
+The Gaia2 manifest records the published file digests. The offline verification
+command prints the reference replay report.
 
 ```bash
 make test-gaia2

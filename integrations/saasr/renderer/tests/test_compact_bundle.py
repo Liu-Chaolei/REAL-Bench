@@ -18,25 +18,15 @@ MANIFEST = json.loads((SCENES / "manifest.json").read_text())
 
 
 def test_compact_selection_and_distributed_bytes():
-    benchmark = ROOT / "data/tau2/benchmarks/compact.json"
-    compact = json.loads(benchmark.read_text())
-    expected = {
-        "gaia2/" + task_id
-        for group in compact["task_groups"].values()
-        for task_id in group["task_ids"]
-    }
+    benchmark = ROOT / "data/tau2/domains/gaia2/manifest.json"
+    task_ids = json.loads(benchmark.read_text())["presets"]["compact"]["selection"]
+    expected = {"gaia2/" + task_id for task_id in task_ids}
     assert len(INDEX) == MANIFEST["task_count"] == 100
     assert set(INDEX) == expected
     assert (
-        hashlib.sha256(benchmark.read_bytes()).hexdigest()
-        == MANIFEST["benchmark_sha256"]
+        hashlib.sha256(json.dumps(task_ids, separators=(",", ":")).encode()).hexdigest()
+        == MANIFEST["task_ids_sha256"]
     )
-    records = {r["task_id"]: r for r in compact["conditions"]["task_records"]}
-    for key, relative in INDEX.items():
-        assert (
-            Path(relative).parent.name
-            == records[key.split("/", 1)[1]]["source_task_id"]
-        )
     for relative, identity in MANIFEST["files"].items():
         path = SCENES / relative
         assert path.resolve().is_relative_to(SCENES)

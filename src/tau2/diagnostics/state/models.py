@@ -1,12 +1,10 @@
-"""State versions, semantic meanings and evidence-local opportunities."""
+"""State events, progression and Agent turn Grounding."""
 
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Status = Literal[
-    "consistent", "inconsistent", "unsupported", "uncertain", "not_applicable"
-]
+GroundingStatus = Literal["consistent", "inconsistent", "unsupported", "uncertain"]
 
 
 class StateModel(BaseModel):
@@ -47,13 +45,11 @@ class StateItem(StateModel):
 
 
 class DialogueState(StateModel):
-    version: int = 0
     goals: dict[str, StateItem] = Field(default_factory=dict)
     agenda: dict[str, StateItem] = Field(default_factory=dict)
     facts: dict[str, StateItem] = Field(default_factory=dict)
     constraints: dict[str, StateItem] = Field(default_factory=dict)
     operations: dict[str, StateItem] = Field(default_factory=dict)
-    uncertainty: list[dict] = Field(default_factory=list)
     dialogue: list[dict] = Field(default_factory=list)
 
     def visible(self, viewer):
@@ -95,9 +91,6 @@ class DialogueState(StateModel):
             for r in value["dialogue"]
             if viewer in r["visible_to"] or "all" in r["visible_to"]
         ]
-        value["uncertainty"] = [
-            r for r in value["uncertainty"] if viewer in r.get("visible_to", [])
-        ]
         return value
 
 
@@ -134,38 +127,75 @@ class ItemUpdate(StateModel):
 
 
 class StateUse(StateModel):
-    """One behavior's use of one relevant item; repeated mentions count once."""
+    """One tool action's use of a state item for progress attribution."""
 
     item_id: str
     mode: Literal["reply", "question", "tool_action", "commitment"]
     actual: Any = None
     path: str = ""
     path_scope: Literal["state", "operation"] = "state"
-    status: Status
+    status: Literal[
+        "consistent", "inconsistent", "unsupported", "uncertain", "not_applicable"
+    ]
     reason: str
     evidence_ids: list[str] = Field(default_factory=list)
 
 
 class Fulfillment(StateModel):
+    """Delivery of a requested answer or interaction."""
+
     item_id: str
-    actual: Any = None
-    met: bool | None = None
-    reason: str = ""
-    evidence_id: str | None = None
-    evidence_path: str = ""
 
 
-class Interpretation(StateModel):
-    """Per-event semantics; the projector alone changes state and computes scores."""
+class UserTurnInterpretation(StateModel):
+    """Changes to state extracted from a user turn."""
 
-    updates: list[ItemUpdate] = Field(default_factory=list)
+    updates: list[ItemUpdate]
+
+
+class ToolRequestInterpretation(StateModel):
+    """State use and progress inferred from a tool request."""
+
     uses: list[StateUse] = Field(default_factory=list)
-    fulfills: list[Fulfillment] = Field(default_factory=list)
     advances: list[str] = Field(default_factory=list)
     regresses: list[str] = Field(default_factory=list)
     related_items: list[str] = Field(default_factory=list)
+
+
+class GroundingVerdict(StateModel):
+    """The judge's single verdict for an Agent turn."""
+
+    status: GroundingStatus
+    reason: str
+
+
+class GroundingRecord(GroundingVerdict):
+    """Record the turn before asking the judge for its verdict."""
+
+    event_id: str
+    text: str | None
+    window_id: str | None = None
+
+
+class AgentTurnInterpretation(StateModel):
+    """Turn-level Grounding and independent State updates from Agent speech."""
+
+    grounding: GroundingVerdict
+    grounded_facts: list[str] = Field(default_factory=list)
+    fulfills: list[Fulfillment] = Field(default_factory=list)
+    advances: list[str] = Field(default_factory=list)
+    regresses: list[str] = Field(default_factory=list)
     greeting: bool = False
-    uncertain: bool = False
+
+
+class Interpretation(ToolRequestInterpretation):
+    """Internal result for the projector, regardless of event kind."""
+
+    updates: list[ItemUpdate] = Field(default_factory=list)
+    grounding: GroundingVerdict | None = None
+    grounded_facts: list[str] = Field(default_factory=list)
+    fulfills: list[Fulfillment] = Field(default_factory=list)
+    greeting: bool = False
 
 
 class StateDelta(StateModel):
@@ -180,15 +210,11 @@ class StateDelta(StateModel):
 class StateTransition(StateModel):
     window_id: str
     events: list[str] = Field(default_factory=list)
-    state_before_agent: int | None = None
-    state_before_tool_action: dict[str, int] = Field(default_factory=dict)
-    state_before_agent_reply: dict[str, int] = Field(default_factory=dict)
-    state_after_window: int = 0
+    has_tool_request: bool = Field(default=False, exclude=True)
     delta: StateDelta = Field(default_factory=StateDelta)
     progressivity: Literal[
         "forward", "stagnated", "regressed", "externally_blocked"
     ] = "stagnated"
     scoreable: bool = True
     closed_by_reply: bool = False
-    opportunities: list[dict] = Field(default_factory=list)
     issues: list[dict] = Field(default_factory=list)

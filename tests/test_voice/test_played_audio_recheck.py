@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.adapters.qwen_audio_agent.transcription.played_audio import (
+from tau2.voice.transcription.played_audio.played_audio import (
     SegmentedPlayedAudioTranscriber,
 )
-from tau2.adapters.qwen_audio_agent.transcription.qwen_streaming import (
+from tau2.voice.transcription.played_audio.qwen_streaming import (
     QwenStreamingPlayedAudioTranscriber,
 )
 
@@ -21,6 +21,7 @@ def test_recheck_selects_requested_pcm_at_actual_rate(sample_rate, buffer_start_
     config = SimpleNamespace(
         asr_model="unused",
         asr_api_key_env="UNUSED_KEY",
+        playback_sample_rate=16000,
         asr_hotwords=SimpleNamespace(enabled=False),
         asr_recheck_enabled=True,
         asr_recheck_context_seconds=0,

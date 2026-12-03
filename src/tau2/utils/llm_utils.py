@@ -521,6 +521,8 @@ def generate(
     call_name: Optional[str] = None,
     response_model: type[BaseModel] | None = None,
     response_validation_retries: int = 0,
+    api_role: str | None = None,
+    api_config_dir: str | None = None,
     **kwargs: Any,
 ) -> UserMessage | AssistantMessage:
     """Generate a reply, retrying invalid structured responses in this boundary.
@@ -528,7 +530,15 @@ def generate(
     The response model validates an extracted JSON object. On a validation
     failure, the model sees its prior reply and one short correction request.
     All invalid replies are retained on the raised exception for diagnosis.
+    Live callers select ``api_role`` from the three shared env files; an already
+    resolved connection keeps its private credentials and recorded identity.
     """
+    if api_role is not None and not kwargs.get("api_key"):
+        from tau2.utils.api_config import get_api_configuration
+
+        profile = get_api_configuration(api_config_dir).text(api_role)
+        model = profile.litellm_model
+        kwargs = dict(kwargs, **profile.arguments())
     if response_validation_retries < 0:
         raise ValueError("response_validation_retries must be nonnegative")
     if response_validation_retries and response_model is None:

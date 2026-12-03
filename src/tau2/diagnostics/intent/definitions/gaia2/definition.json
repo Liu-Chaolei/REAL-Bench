@@ -3,9 +3,9 @@
   "status": "draft",
   "full_800_task_semantic_coverage_verified": false,
   "sha256": {
-    "intent.schema.json": "4b259f462d3b4d9b7a9f7eb66a345d3bac2426a781ff8d62161ddaa9d0508d5d",
-    "extraction_instructions.md": "0711586a459fdf202c00894c07f4d90bc1b9c93020ded235c3cf82024b23ecd3",
-    "validation.profile.json": "416c34a3089746d5e451df149ad0b5563d2c41737813c6a74b0011d66b8f0f38",
-    "scoring.profile.json": "e9c93ba9077e11c3c18afdf0efc8b0621828eac3d1c698cdbb1ee85181488e8f"
+    "intent.schema.json": "0b1f42952a1ed6d8343bbc669feedb22af4e0655d91dd9082802a77cf7149cef",
+    "extraction_instructions.md": "8563b8d8c253e70694a1bb3cd2eaa36655838910d27925ec0447283842340709",
+    "validation.profile.json": "c3ba33e9430461158d25f04faa64a75bf5278f5b647e428952083c657d1cb681",
+    "scoring.profile.json": "410d90f4cd3e54bf472422fc8936eedd74f94367f3cf728537dfdf67885c74ea"
   }
 }

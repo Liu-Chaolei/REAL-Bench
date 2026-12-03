@@ -5,6 +5,7 @@ import json
 import logging
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from tau2.diagnostics.intent.io import canonical, digest, write_json
 
@@ -42,6 +43,22 @@ def _is_structured_output_unsupported(error: BaseException) -> bool:
         )
     )
     return mentions_format and mentions_support
+
+
+def _dashscope_intent_schema(node):
+    """Adapt constraints for DashScope's decoder while retaining the local schema."""
+    if isinstance(node, list):
+        return [_dashscope_intent_schema(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    result = {key: _dashscope_intent_schema(value) for key, value in node.items()}
+    if result.get("type") == "array":
+        result.pop("uniqueItems", None)
+    elif result.get("type") == "string" and result.get("pattern") == r"\S":
+        # DashScope's decoder applies this as a full match, emitting one character.
+        # The original nonblank check still applies during local validation.
+        result.pop("pattern")
+    return result
 
 
 class RequestBudget:
@@ -100,7 +117,19 @@ class TauJsonModel:
         mode = profile.structured_output
         if not schema or mode == "json_object":
             return {"type": "json_object"}
-        if mode == "json_schema" or self.role == "state_interaction":
+        host = urlsplit(profile.api_base or "").hostname or ""
+        dashscope = host in {
+            "dashscope.aliyuncs.com",
+            "dashscope-intl.aliyuncs.com",
+        } or (host.endswith(".maas.aliyuncs.com"))
+        dashscope_intent = dashscope and self.role in {"gt", "prediction"}
+        if (
+            mode == "json_schema"
+            or self.role == "state_interaction"
+            or dashscope_intent
+        ):
+            if dashscope_intent:
+                schema = _dashscope_intent_schema(schema)
             return {
                 "type": "json_schema",
                 "json_schema": {
@@ -141,7 +170,6 @@ class TauJsonModel:
         # profile must not accidentally pass a second response_format argument.
         args.pop("response_format", None)
         if self.role in {
-            "interaction",
             "state_interaction",
             "feedback_nuggets",
             "feedback_alignment",
@@ -172,6 +200,7 @@ class TauJsonModel:
             write_json(attempt_path, attempt)
         try:
             response = generate(
+                api_role="JUDGE",
                 model=profile.model,
                 messages=[UserMessage(role="user", content=content)],
                 call_name="diagnostic_" + self.role,
@@ -197,6 +226,7 @@ class TauJsonModel:
             )
             self.budget.take()
             response = generate(
+                api_role="JUDGE",
                 model=profile.model,
                 messages=[UserMessage(role="user", content=content)],
                 call_name="diagnostic_" + self.role,
@@ -224,9 +254,15 @@ class TauJsonModel:
             {
                 "identity": identity,
                 "role": self.role,
-                "prompt": prompt,
-                "schema": schema,
-                "profile": profile.model_dump(),
+                **(
+                    {
+                        "prompt": prompt,
+                        "schema": schema,
+                        "profile": profile.model_dump(),
+                    }
+                    if self.role != "state_interaction"
+                    else {}
+                ),
                 "output": raw,
                 "output_sha256": digest(raw),
                 "usage": response.usage,
@@ -325,6 +361,7 @@ class TauJsonModel:
         args = profile.arguments()
         args.setdefault("timeout", self.config.timeout_seconds)
         response = generate(
+            api_role="JUDGE",
             model=profile.model,
             messages=[types[m["role"]](**m) for m in messages],
             call_name="diagnostic_native_execution",

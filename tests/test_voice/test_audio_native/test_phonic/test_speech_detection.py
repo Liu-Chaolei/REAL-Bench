@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.voice.audio_native.phonic.discrete_time_adapter import mark_played_speech
+from tau2.adapters.phonic.discrete_time_adapter import mark_played_speech
 
 
 @pytest.mark.parametrize("amplitude, expected", [(0, False), (24, True), (1000, True)])

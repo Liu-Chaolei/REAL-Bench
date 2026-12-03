@@ -55,9 +55,10 @@ from typing import List, Optional
 
 import pytest
 
+from tau2.adapters.base import DiscreteTimeAdapter
+from tau2.adapters.registry import create_adapter
 from tau2.config import TELEPHONY_ULAW_SILENCE
 from tau2.environment.tool import Tool
-from tau2.voice.audio_native.adapter import DiscreteTimeAdapter, create_adapter
 from tau2.voice.audio_native.tick_result import TickResult
 
 pytestmark = pytest.mark.full_duplex_integration
@@ -149,7 +150,7 @@ PROVIDERS = [
 
 SYSTEM_PROMPT = "You are a helpful assistant. Keep responses brief."
 TOOL_SYSTEM_PROMPT = (
-    "You are a customer service agent. When the user asks about an order, "
+    "You are an assistant. When the user asks about an order, "
     "you MUST use the get_order_status tool. Never make up order information."
 )
 MAX_RESPONSE_TICKS = 75  # 15 seconds at 200ms ticks
@@ -390,17 +391,8 @@ def adapter(provider_name: str):
         qwen_agent_config = QwenAgentConfig.model_validate_json(
             Path(os.environ["TAU2_QWEN_AGENT_CONFIG"]).read_text()
         )
-        # Provider contracts have no benchmark task from which to prepare words.
-        # The task-aware vocabulary path is covered by the listener ASR tests.
-        qwen_agent_config = qwen_agent_config.model_copy(
-            update={
-                "asr_hotwords": qwen_agent_config.asr_hotwords.model_copy(
-                    update={"enabled": False}
-                )
-            }
-        )
     elif provider_name == "avartha_pipecat":
-        from tau2.voice.audio_native.avartha_pipecat.config import (
+        from tau2.adapters.avartha_pipecat.config import (
             AvarthaPipecatConfig,
         )
 
@@ -552,19 +544,6 @@ class TestSingleTurn:
         assert got_audio, (
             f"Agent did not produce audio within {len(results)} ticks "
             f"({len(results) * TICK_DURATION_MS}ms) for {audio_file}"
-        )
-
-        # Drain a few more ticks to let transcript arrive (may lag behind audio)
-        silence = make_silence()
-        for tick in range(10):
-            result = timer.run_tick(connected_adapter, silence, len(results) + tick + 1)
-            results.append(result)
-            assert_audio_capping(result, connected_adapter)
-
-        got_transcript = any(r.proportional_transcript for r in results)
-        assert got_transcript, (
-            f"Agent produced audio but no transcript within {len(results)} ticks "
-            f"for {audio_file}"
         )
 
 

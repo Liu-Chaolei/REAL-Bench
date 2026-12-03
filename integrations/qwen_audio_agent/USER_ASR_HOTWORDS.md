@@ -84,10 +84,3 @@ audio, adding the full background vocabulary did not reliably recover the correc
 accented surname. The comparison also records the additional input-token usage
 and latency; vocabulary acceptance alone does not establish recognition gains.
 See [USER_ASR_HOTWORDS_RESULTS.md](USER_ASR_HOTWORDS_RESULTS.md) for final checks.
-
-The Gaia2 source has been reference/replay-verified and resealed. Old series
-directories are preserved; their successor inventories are `v2-asr-hotwords`,
-`v2-asr-hotwords-examples` and `v2-asr-hotwords-initial-attempt`. Active authored
-drafts retain their content and have been rebound and reference/replay-verified.
-Old model reviews are retained as history; the new binding needs fresh model
-review before any release. The pilot launcher defaults to `v2-asr-hotwords`.

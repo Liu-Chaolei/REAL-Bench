@@ -251,13 +251,6 @@ class ConsoleDisplay:
                 "Telephony Rate:",
                 f"{anc.telephony_rate} Hz",
             )
-            # Row 3: Speech
-            audio_table.add_row(
-                "Speech Complexity:",
-                f"{config.speech_complexity}",
-                "",
-                "",
-            )
 
             # Separator
             audio_table.add_row("", "", "", "")
@@ -2560,7 +2553,7 @@ class MarkdownDisplay:
             user_results_str = ""
             if user_results:
                 # This Markdown is also judge input: hiding fields can turn
-                # grounded customer claims into apparent hallucinations.
+                # grounded user claims into apparent hallucinations.
                 user_results_str = escape_table("; ".join(user_results))
 
             # Build row

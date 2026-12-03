@@ -1,7 +1,6 @@
 {
   "name": "gaia2-reference-validation",
   "global_unique_ids": true,
-  "ambiguity_paths": true,
   "nodes": [
     {
       "namespace": "entity",

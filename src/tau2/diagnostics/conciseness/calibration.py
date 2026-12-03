@@ -9,7 +9,7 @@ from pydantic import Field
 
 from tau2.config import DEFAULT_FEEDBACK_OPTIONAL_CAP
 from tau2.diagnostics.conciseness.evidence import build_windows, generation_input
-from tau2.diagnostics.conciseness.models import Calibration, FeedbackConfig, StrictModel
+from tau2.diagnostics.conciseness.models import Calibration, StrictModel
 from tau2.diagnostics.conciseness.scoring import response_length
 from tau2.diagnostics.intent.io import digest, write_json
 
@@ -45,7 +45,7 @@ def export_review(results_path, output):
             )
             try:
                 evidence = load_evidence(root / "evidence")
-                for window in build_windows(evidence, FeedbackConfig()):
+                for window in build_windows(evidence):
                     identity = digest(
                         {
                             "domain": evidence.domain,

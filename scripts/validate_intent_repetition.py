@@ -7,7 +7,6 @@ Credentials are loaded from a private dotenv file and are never serialized.
 import argparse
 import asyncio
 import json
-import os
 from pathlib import Path
 
 from tau2.data_model.diagnostics import BackendInput, DiagnosticEvidence, UserInput
@@ -16,7 +15,6 @@ from tau2.diagnostics.intent.call import evaluate_call
 from tau2.diagnostics.intent.io import digest, write_json
 from tau2.diagnostics.model import RequestBudget
 from tau2.diagnostics.suite import load_evidence
-from tau2.utils.env_config import read_config_environment, resolve_env_reference
 
 REQUEST = "Email Wang at wang@example.com that the meeting is at 15:00."
 
@@ -136,12 +134,7 @@ def scenarios():
 
 async def run(args):
     """Persist reproducible inputs, raw judgments and independent acceptance results."""
-    config = MetricsConfig.load(args.config)
-    values = read_config_environment(args.env_file) if not config.api_config_dir else {}
-    for role in ("gt", "prediction", "evaluation"):
-        name = config.profile(role).api_key_env
-        if name:
-            os.environ[name] = resolve_env_reference(values, name)
+    config = MetricsConfig.load(args.config, args.api_config_dir)
     cases = list(scenarios())
     if args.saved_evidence:
         saved = load_evidence(args.saved_evidence)
@@ -223,11 +216,9 @@ async def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--config", type=Path, default=Path("examples/real-metrics.deepseek.yaml")
+        "--config", type=Path, default=Path("examples/real-metrics.unified.yaml")
     )
-    parser.add_argument(
-        "--env-file", default=str(Path.home() / ".config/qwaudio/config.env")
-    )
+    parser.add_argument("--api-config-dir", type=Path)
     parser.add_argument("--saved-evidence", type=Path)
     parser.add_argument(
         "--duplicate-saved",

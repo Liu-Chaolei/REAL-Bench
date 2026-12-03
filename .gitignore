@@ -12,6 +12,8 @@ logs/
 data/simulations/*
 data/results/*
 !data/results/.gitkeep
+data/saasr/prepared/
+integrations/saasr/runtime.local.json
 data/archives/
 data/exp/
 data/datasets/
@@ -162,6 +164,7 @@ celerybeat.pid
 
 # Environments
 .env
+/config/config.env
 .venv
 env/
 venv/
@@ -211,6 +214,7 @@ src/experiments/model_training/data/full-v1/*/cache-*.arrow
 src/experiments/model_training/data/full-v1/*/data-*.arrow
 data/.embeddings_cache/
 data/tau2/domains/gaia2/assets/
+data/tau2/domains/gaia2/.execution_metadata_cache/
 
 # Large JSONL training files
 src/experiments/model_training/data/train_full-v1.jsonl

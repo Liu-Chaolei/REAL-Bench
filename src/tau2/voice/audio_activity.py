@@ -3,9 +3,10 @@
 import audioop
 import base64
 import time
-from collections import deque
+from collections import Counter, deque
 
 from tau2.config import AUDIO_ACTIVITY_FRAME_MS, AUDIO_ACTIVITY_RMS_THRESHOLD
+from tau2.voice.audio_native.tick_result import PlaybackCancellation
 
 VERSION = "tau-audio-activity/1"
 USER_EVENT_VERSION = "tau-user-audio-events/1"
@@ -62,11 +63,15 @@ class MediaPlayback:
         self.format, self.clock = audio_format, clock
         self.queue = deque()
         self.played = {}
+        self.received = Counter()
+        self.completed = set()
+        self.cancelled = set()
 
     def append(self, data, response_id=None, received=None):
         """Queue audio at the current playback cursor, never before receipt."""
         if not data:
             return
+        self.received[response_id] += len(data)
         received = self.clock() if received is None else received
         start = max(
             self.clock(), received, self.queue[-1]["end"] if self.queue else received
@@ -119,6 +124,49 @@ class MediaPlayback:
             if n < len(row["data"]):
                 chunks.append((row["data"][n:], row["response_id"]))
         return chunks
+
+    def played_duration_ms(self, response_id: str) -> float:
+        """Return the presented duration using the playback format."""
+        return self.played.get(response_id, 0) / self.format.bytes_per_second * 1000
+
+    def pending_response_ids(self) -> list[str | None]:
+        """Return the identifiers of responses with queued samples."""
+        return list(
+            dict.fromkeys(response_id for _, response_id in self.pending_chunks())
+        )
+
+    def cancel_responses(self, ids, at) -> list[PlaybackCancellation]:
+        """Record the effect of a protocol cancellation on presented audio."""
+        pending = Counter()
+        for data, response_id in self.pending_chunks(at):
+            pending[response_id] += len(data)
+        cancellations = []
+        cancelled = set()
+        for response_id in dict.fromkeys(ids):
+            received = self.received[response_id]
+            played = self.played.get(response_id, 0)
+            discarded = pending[response_id]
+            if response_id in self.cancelled:
+                continue
+            finished = response_id in self.completed and not discarded
+            if not finished:
+                cancelled.add(response_id)
+            cancellations.append(
+                PlaybackCancellation(
+                    response_id=response_id,
+                    status="already_completed" if finished else "cancelled",
+                    interrupted=not finished and bool(received),
+                    received_bytes=received,
+                    played_bytes=played,
+                    discarded_bytes=discarded,
+                )
+            )
+        if cancelled:
+            self.cancelled.update(cancelled)
+            self.cancel(cancelled, at)
+        return cancellations or [
+            PlaybackCancellation(response_id=None, status="no_pending_output")
+        ]
 
     def drain(self, until=None):
         """Take played samples with exact presentation times, without future audio."""

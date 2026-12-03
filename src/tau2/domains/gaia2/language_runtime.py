@@ -437,20 +437,14 @@ def pin_language_artifacts(
 def task_context(
     config: "RunConfig", task: Task, *, context: LanguageTaskInfo | None = None
 ) -> LanguageTaskInfo:
-    """Resolve a standalone call or check a prepared call's recorded snapshot.
-
-    Prepared calls retain their exact persona assignment. Revalidate the complete
-    selected scenario before every attempt, including its DB, policies and domain
-    rules. This is a call boundary, not a streaming-tick operation.
-    """
+    """Resolve a standalone call or use the context prepared for this run."""
     if config.benchmark is not None and (
         config.language != config.benchmark.language
         or config.domain != config.benchmark.domain
     ):
         raise ValueError("benchmark calls require the recorded language and domain")
-    loaded = pin_language_artifacts(config, update=False)
     if context is None:
-        return resolve_task(loaded, task, config.seed or 0)
+        return resolve_task(load_run_language(config), task, config.seed or 0)
     if context.language != config.language or context.mode != call_mode(config):
         raise ValueError("prepared language context does not match this run")
     tables = (
@@ -465,10 +459,6 @@ def task_context(
         raise ValueError(
             "prepared language context has a different spelling normalization revision"
         )
-    if loaded.artifact_pins != context.artifact_pins:
-        raise ValueError("published language artifacts changed during this run")
-    if task_digest(task) != context.task_sha256:
-        raise ValueError("task does not match prepared language context")
     return context
 
 

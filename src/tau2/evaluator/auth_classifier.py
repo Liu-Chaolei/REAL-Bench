@@ -27,11 +27,10 @@ from tau2.utils.llm_utils import generate
 
 SYSTEM_PROMPT = """
 # Goal
-Classify the user authentication outcome in this customer service conversation.
+Classify the user authentication outcome in this conversation.
 
 ## Background
-In customer service interactions, agents often need to authenticate users before taking actions on their accounts.
-Authentication typically involves verifying the user's identity through:
+Some tasks explicitly require identity verification. When the task does, authentication may involve:
 - Email address lookup
 - Name + zip code verification
 - Other identity verification methods
@@ -43,7 +42,7 @@ You must classify the authentication outcome as one of:
 1. **succeeded**: The agent successfully authenticated/identified the user
    - The agent verified the user's identity through email, name+zip, or other means
    - The agent was able to look up and confirm the user's account
-   - The conversation proceeded with the agent having access to user information
+   - The conversation contains evidence that an identity check succeeded
 
 2. **failed**: The agent attempted but failed to authenticate the user
    - The agent tried to verify identity but couldn't find a matching account
@@ -52,8 +51,8 @@ You must classify the authentication outcome as one of:
 
 3. **not_needed**: The task did not require user authentication
    - The conversation was about general information
-   - No account-specific actions were needed
-   - The task could be completed without knowing who the user is
+   - The task could be completed without a separate identity check
+   - Permission to take an action or access to the user's existing data alone does not establish a need to authenticate
 
 ## Instructions
 1. Review the conversation carefully
@@ -136,6 +135,7 @@ class AuthenticationClassifier:
 
         # Call LLM
         assistant_message = generate(
+            api_role="REVIEW",
             model=model,
             messages=[
                 SystemMessage(role="system", content=SYSTEM_PROMPT),
@@ -180,6 +180,7 @@ class FullDuplexAuthenticationClassifier:
 
         # Call LLM
         assistant_message = generate(
+            api_role="REVIEW",
             model=model,
             messages=[
                 SystemMessage(role="system", content=SYSTEM_PROMPT),

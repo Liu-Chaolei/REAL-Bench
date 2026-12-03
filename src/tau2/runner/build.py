@@ -18,10 +18,6 @@ from loguru import logger
 
 from tau2.agent.base_agent import FullDuplexAgent, HalfDuplexAgent
 from tau2.backchannel import BackchannelSettings, default_backchannel_settings
-from tau2.config import (
-    DEFAULT_CHANNEL_EFFECTS_MODE,
-    DEFAULT_SPEECH_EFFECTS_MODE,
-)
 from tau2.data_model.dynamic_followup import DynamicFollowupConfig
 from tau2.data_model.language import CallContext, LanguageTaskInfo
 from tau2.data_model.persona import PersonaConfig
@@ -29,7 +25,6 @@ from tau2.data_model.run_config import AudioNativeConfig
 from tau2.data_model.simulation import RunConfig, TextRunConfig, VoiceRunConfig
 from tau2.data_model.tasks import Task
 from tau2.data_model.voice import (
-    SpeechComplexity,
     SpeechEnvironment,
     SynthesisConfig,
     VoiceSettings,
@@ -249,14 +244,9 @@ def build_voice_user(
     llm_args: Optional[dict] = None,
     voice_settings: Optional[VoiceSettings] = None,
     persona_config: Optional[PersonaConfig] = None,
-    speech_complexity: SpeechComplexity = "regular",
     seed: int = 42,
     domain: Optional[str] = None,
-    hallucination_feedback: Optional[str] = None,
     audio_taps_dir: Optional[Path] = None,
-    channel_effects_mode: str = DEFAULT_CHANNEL_EFFECTS_MODE,
-    speech_effects_mode: str = DEFAULT_SPEECH_EFFECTS_MODE,
-    force_sample_voice_config: bool = False,
     saasr_session=None,
     dynamic_followup_config: DynamicFollowupConfig | None = None,
     hidden_intent_graph=None,
@@ -279,13 +269,10 @@ def build_voice_user(
             voices the caller unless the domain owns the caller.
         persona_config: Persona for domain-owned callers. If None, derived from
             the sampled voice config.
-        speech_complexity: Speech environment complexity level.
         seed: Base seed for voice config sampling, offset by a stable digest of
             the canonical task ID so draws align across processes and languages.
         domain: Domain name (used for loading pre-sampled voice configs).
             If None, extracted from environment.
-        hallucination_feedback: Optional feedback from a previous hallucination
-            check. If provided, appended to user instructions to help avoid
             repeating the same errors on retry.
 
     Returns:
@@ -338,12 +325,9 @@ def build_voice_user(
         domain=domain,
         task_id=source_id,
         task_seed=task_seed,
-        complexity=speech_complexity,
+        complexity="regular",
         synthesis_config=task_voice_settings.synthesis_config,
         selection=selection,
-        channel_effects_mode=channel_effects_mode,
-        speech_effects_mode=speech_effects_mode,
-        force_sample=force_sample_voice_config,
     )
 
     if persona is not None:
@@ -416,13 +400,7 @@ def build_voice_user(
         speech_environment.telephony_enabled = False
         speech_environment.environment = "saasr-continuous-v2"
 
-    # Crossed speech effects change caller behavior while retaining the
-    # selected pack persona's identity and gender.
-    if speech_effects_mode != "regular":
-        persona_config = sampled_voice_config.persona_config
     user_instructions = str(task.user_scenario)
-    if hallucination_feedback:
-        user_instructions += f"\n\n{hallucination_feedback}"
 
     from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
 
@@ -439,27 +417,16 @@ def build_voice_user(
         domain_kwargs["role_reminder_override"] = GAIA2_ROLE_REMINDER
 
     if audio_native_config.user_simulation is not None:
-        system = audio_native_config.user_simulation
-        caller_llm = system.user_llm_settings()
-        if system.api_config_dir:
-            from tau2.utils.api_config import get_api_configuration
+        from tau2.utils.api_config import get_api_configuration
 
-            decision = get_api_configuration(system.api_config_dir).text(
-                "USER_DECISION"
-            )
-            domain_kwargs["api_config_dir"] = system.api_config_dir
-        if caller_llm:
-            llm, llm_args = caller_llm
-        if caller_llm:
-            domain_kwargs["decision_model"] = (
-                decision.litellm_model if system.api_config_dir else llm
-            )
-            domain_kwargs["decision_model_args"] = (
-                decision.arguments() if system.api_config_dir else dict(llm_args)
-            )
-        elif system.user_decision_llm:
-            domain_kwargs["decision_model"] = system.user_decision_llm
-            domain_kwargs["decision_model_args"] = dict(system.user_decision_llm_args)
+        caller = audio_native_config.user_simulation
+        llm, llm_args = caller.user_llm_settings()
+        decision = get_api_configuration(caller.api_config_dir).text("USER_DECISION")
+        domain_kwargs.update(
+            api_config_dir=caller.api_config_dir,
+            decision_model=decision.litellm_model,
+            decision_model_args=decision.arguments(),
+        )
 
     user = VoiceStreamingUserSimulator(
         tools=user_tools,
@@ -532,30 +499,11 @@ def call_context(config: RunConfig, language_context: LanguageTaskInfo) -> CallC
     )
 
 
-def _build_env_kwargs(
-    config: RunConfig, task: Task, *, language_context: LanguageTaskInfo
-) -> dict:
-    """Build env_kwargs from a RunConfig for the environment constructor.
-
-    Passes the resolved language binding and Gaia2 task context.
-    """
-    from tau2.domains.gaia2.language_runtime import (
-        language_environment_kwargs,
-        pin_language_artifacts,
-    )
-
-    loaded = pin_language_artifacts(config, update=False)
-    if loaded.artifact_pins != language_context.artifact_pins:
-        raise ValueError("Environment binding differs from the resolved task context")
-    env_kwargs: dict = language_environment_kwargs(loaded)
+def _build_env_kwargs(config: RunConfig, task: Task) -> dict:
+    """Pass the selected task and scoring settings to its environment."""
     if registry.get_domain_capabilities(config.domain).get("task_environment"):
-        env_kwargs["task"] = task
-        env_kwargs["semantic_scoring"] = config.communicate_scoring
-        if config.domain == "gaia2" and getattr(
-            config, "gaia2_allow_stale_runtime", False
-        ):
-            env_kwargs["allow_stale_runtime"] = True
-    return env_kwargs
+        return {"task": task, "semantic_scoring": config.communicate_scoring}
+    return {}
 
 
 def build_text_orchestrator(
@@ -604,7 +552,7 @@ def build_text_orchestrator(
     if language_context.persona is not None:
         user_persona_config = language_context.persona
     domain = config.domain
-    env_kwargs = _build_env_kwargs(config, task, language_context=language_context)
+    env_kwargs = _build_env_kwargs(config, task)
 
     environment = build_environment(domain, solo_mode=solo_mode, env_kwargs=env_kwargs)
 
@@ -671,7 +619,6 @@ def build_voice_orchestrator(
     simulation_id: Optional[str] = None,
     user_voice_settings: Optional[VoiceSettings] = None,
     user_persona_config: Optional[PersonaConfig] = None,
-    hallucination_feedback: Optional[str] = None,
     audio_taps_dir: Optional[Path] = None,
     language_context: Optional[LanguageTaskInfo] = None,
 ) -> FullDuplexOrchestrator:
@@ -687,13 +634,54 @@ def build_voice_orchestrator(
             simulation_id=simulation_id,
             user_voice_settings=user_voice_settings,
             user_persona_config=user_persona_config,
-            hallucination_feedback=hallucination_feedback,
             audio_taps_dir=audio_taps_dir,
             language_context=language_context,
             resources=resources,
         )
         resources.pop_all()  # The constructed trial now owns environment and audio.
         return result
+
+
+def _playback_hotwords(config, environment, task, language_context, audio_taps_dir):
+    """Prepare recognition vocabulary from evaluator-owned task material."""
+    settings = config.audio_native_config.played_audio_asr.asr_hotwords
+    if not settings.enabled:
+        return None
+    try:
+        if settings.mode == "gaia2_stage_gt":
+            if config.domain != "gaia2" or language_context.language != "en":
+                raise ValueError("Fixed stage hotwords require English Gaia2")
+            from tau2.user.stage_asr_hotwords import load_stage_hotword_profile
+
+            profile = load_stage_hotword_profile(task, settings)
+        else:
+            from tau2.user.asr_hotwords import build_hotword_profile
+
+            model, args = config.llm_user, config.llm_args_user
+            caller = config.audio_native_config.user_simulation
+            if caller is not None and caller.api_config_dir:
+                from tau2.utils.api_config import get_api_configuration
+
+                api = get_api_configuration(caller.api_config_dir).text("ASR_HOTWORDS")
+                model, args = api.litellm_model, api.arguments()
+            profile = build_hotword_profile(
+                task,
+                environment.get_user_asr_materials(task),
+                settings,
+                language=language_context.language,
+                model=model,
+                model_args=args,
+            )
+    except Exception as error:
+        raise RuntimeError(
+            f"ASR hotword preparation failed ({type(error).__name__})"
+        ) from None
+    if audio_taps_dir is not None:
+        audio_taps_dir.mkdir(parents=True, exist_ok=True)
+        path = audio_taps_dir / "observer_hotwords.json"
+        path.write_text(json.dumps(profile.record(), ensure_ascii=False, indent=2))
+        path.chmod(0o600)
+    return profile
 
 
 def _build_voice_orchestrator(
@@ -704,7 +692,6 @@ def _build_voice_orchestrator(
     simulation_id=None,
     user_voice_settings=None,
     user_persona_config=None,
-    hallucination_feedback=None,
     audio_taps_dir=None,
     language_context=None,
     resources,
@@ -721,8 +708,6 @@ def _build_voice_orchestrator(
         user_persona_config: Pre-computed persona config (from run-level setup).
             If None, derived from sampled voice config.
         language_context: Prepared task assignment; current artifact bytes are checked.
-        hallucination_feedback: Optional feedback from a previous hallucination
-            check. If provided, appended to user instructions to help avoid
             repeating the same errors on retry.
 
     Returns:
@@ -761,139 +746,87 @@ def _build_voice_orchestrator(
     language_context = task_context(config, task, context=language_context)
     context = call_context(config, language_context)
     domain = config.domain
-    env_kwargs = _build_env_kwargs(config, task, language_context=language_context)
+    env_kwargs = _build_env_kwargs(config, task)
 
     environment = build_environment(domain, env_kwargs=env_kwargs)
     close_environment = getattr(environment, "close", None)
     if close_environment is not None:
         resources.callback(close_environment)
 
-    saasr_session = None
-    if config.audio_native_config.user_audio_renderer == "saasr":
-        from tau2.voice.saasr import SaasrSession, turn_seed
+    from tau2.voice.saasr import SaasrSession, turn_seed
 
-        settings = config.audio_native_config.saasr_config
-        source_id = language_context.canonical_task_id
-        identity = settings.preflight(domain, [source_id])
-        recorded = config.audio_native_config.saasr_identity
-        if recorded is not None and (
-            recorded["scenes"].get(source_id) != identity["scenes"][source_id]
-            or recorded["model_sha256"] != identity["model_sha256"]
-            or recorded.get("renderer_sources") != identity.get("renderer_sources")
-        ):
-            raise ValueError("SAASR resources changed after batch preflight")
-        scene = settings.scene_for(domain, source_id)
-        directory = (
-            audio_taps_dir.parent / "saasr"
-            if audio_taps_dir is not None
-            else Path("data/results/saasr-artifacts") / simulation_id
-        )
-        saasr_session = SaasrSession(
-            settings,
-            scene,
-            directory,
-            seed=turn_seed(seed, f"{domain}/{source_id}"),
-            language={
-                "en": "English",
-                "zh": "Chinese",
-                "ja": "Japanese",
-                "ko": "Korean",
-                "fr": "French",
-                "de": "German",
-                "es": "Spanish",
-                "pt": "Portuguese",
-                "it": "Italian",
-                "ru": "Russian",
-            }.get(language_context.language.split("-")[0], "Auto"),
-            identity=identity,
-        )
-        resources.callback(saasr_session.close)
-        if (
-            recorded is not None
-            and recorded.get("workers") != saasr_session.pool.identities
-        ):
-            raise ValueError("SAASR worker software changed after batch preflight")
+    settings = config.audio_native_config.saasr_config
+    if settings is None:
+        raise ValueError("Voice evaluation requires a SAASR configuration")
+    source_id = language_context.canonical_task_id
+    identity = settings.preflight(domain, [source_id])
+    recorded = config.audio_native_config.saasr_identity
+    if recorded is not None and (
+        recorded["scenes"].get(source_id) != identity["scenes"][source_id]
+        or recorded["model_sha256"] != identity["model_sha256"]
+        or recorded.get("renderer_sources") != identity.get("renderer_sources")
+    ):
+        raise ValueError("SAASR resources changed after batch preflight")
+    scene = settings.scene_for(domain, source_id)
+    from tau2.voice.saasr_prepared import load_prepared_scene_path
+    from tau2.voice.saasr_worker import get_pool
 
-    if config.audio_native_config.provider == "qwen_agent" and saasr_session is None:
-        raise ValueError(
-            "qwen_agent requires --user-audio-renderer saasr and --saasr-config"
-        )
-
-    observer_hotwords = None
-    from tau2.adapters.registry import observer_preparation
-
-    observer_settings = observer_preparation(
-        config.audio_native_config.provider,
-        config.audio_native_config.qwen_agent_config,
+    prepared_scene = load_prepared_scene_path(
+        settings, domain, source_id, identity, get_pool(settings).identities[0]
     )
-    if observer_settings is not None:
-        if observer_settings.hotwords.enabled:
-            from tau2.user.asr_hotwords import build_hotword_profile
+    directory = (
+        audio_taps_dir.parent / "saasr"
+        if audio_taps_dir is not None
+        else Path("data/results/saasr-artifacts") / simulation_id
+    )
+    saasr_session = SaasrSession(
+        settings,
+        scene,
+        directory,
+        seed=turn_seed(seed, f"{domain}/{source_id}"),
+        language={
+            "en": "English",
+            "zh": "Chinese",
+            "ja": "Japanese",
+            "ko": "Korean",
+            "fr": "French",
+            "de": "German",
+            "es": "Spanish",
+            "pt": "Portuguese",
+            "it": "Italian",
+            "ru": "Russian",
+        }.get(language_context.language.split("-")[0], "Auto"),
+        identity=identity,
+        prepared_scene=prepared_scene,
+    )
+    resources.callback(saasr_session.close)
+    if (
+        recorded is not None
+        and recorded.get("workers") != saasr_session.pool.identities
+    ):
+        raise ValueError("SAASR worker software changed after batch preflight")
 
-            prompt_task = task
-            hotword_model, hotword_args = config.llm_user, config.llm_args_user
-            if observer_settings.api_config_dir:
-                from tau2.utils.api_config import get_api_configuration
+    agent = build_agent(
+        config.effective_agent,
+        environment,
+        audio_native_config=config.audio_native_config,
+        language_guidance=agent_language_guidance(
+            language_context, agent_voice_gender=context.agent_voice_gender
+        ),
+        language=language_context.language,
+        audio_taps_dir=audio_taps_dir,
+    )
+    from tau2.agent.discrete_time_audio_native_agent import DiscreteTimeAudioNativeAgent
 
-                hotword_profile = get_api_configuration(
-                    observer_settings.api_config_dir
-                ).text("ASR_HOTWORDS")
-                hotword_model, hotword_args = (
-                    hotword_profile.litellm_model,
-                    hotword_profile.arguments(),
-                )
-            try:
-                if observer_settings.hotwords.mode == "gaia2_stage_gt":
-                    if domain != "gaia2" or language_context.language != "en":
-                        raise ValueError("Fixed stage hotwords require English Gaia2")
-                    from tau2.user.stage_asr_hotwords import load_stage_hotword_profile
+    if isinstance(agent, DiscreteTimeAudioNativeAgent):
+        from tau2.voice.transcription.played_audio.observer import PlaybackObserver
 
-                    observer_hotwords = load_stage_hotword_profile(
-                        task, observer_settings.hotwords
-                    )
-                else:
-                    observer_hotwords = build_hotword_profile(
-                        prompt_task,
-                        environment.get_user_asr_materials(prompt_task),
-                        observer_settings.hotwords,
-                        language=language_context.language,
-                        model=hotword_model,
-                        model_args=hotword_args,
-                    )
-            except Exception as error:
-                raise RuntimeError(
-                    f"ASR hotword preparation failed ({type(error).__name__})"
-                ) from None
-            if audio_taps_dir is not None:
-                audio_taps_dir.mkdir(parents=True, exist_ok=True)
-                vocabulary_path = audio_taps_dir / "observer_hotwords.json"
-                vocabulary_path.write_text(
-                    json.dumps(observer_hotwords.record(), ensure_ascii=False, indent=2)
-                )
-                vocabulary_path.chmod(0o600)
-
-    if observer_hotwords is not None:
-        agent = build_agent(
-            config.effective_agent,
-            environment,
-            audio_native_config=config.audio_native_config,
-            language_guidance=agent_language_guidance(
-                language_context, agent_voice_gender=context.agent_voice_gender
-            ),
-            language=language_context.language,
-            audio_taps_dir=audio_taps_dir,
+        settings = config.audio_native_config.played_audio_asr
+        hotwords = _playback_hotwords(
+            config, environment, task, language_context, audio_taps_dir
         )
-        agent.observer_hotwords = observer_hotwords
-    else:
-        agent = build_agent(
-            config.effective_agent,
-            environment,
-            audio_native_config=config.audio_native_config,
-            language_guidance=agent_language_guidance(
-                language_context, agent_voice_gender=context.agent_voice_gender
-            ),
-            language=language_context.language,
-            audio_taps_dir=audio_taps_dir,
+        agent.playback_observer = PlaybackObserver(
+            settings, language_context.language, hotwords
         )
 
     caller_settings = config.audio_native_config.user_simulation
@@ -927,21 +860,10 @@ def _build_voice_orchestrator(
         llm_args=config.llm_args_user,
         voice_settings=user_voice_settings,
         persona_config=user_persona_config,
-        speech_complexity=config.speech_complexity,
-        seed=(
-            config.voice_sampling_seed
-            if config.voice_sampling_seed is not None
-            else seed
-            if seed is not None
-            else 42
-        ),
+        seed=seed if seed is not None else 42,
         domain=domain,
         language_context=language_context,
-        hallucination_feedback=hallucination_feedback,
         audio_taps_dir=audio_taps_dir,
-        channel_effects_mode=config.channel_effects_mode,
-        speech_effects_mode=config.speech_effects_mode,
-        force_sample_voice_config=config.pass3_condition is not None,
         saasr_session=saasr_session,
         dynamic_followup_config=dynamic_followup_config,
         hidden_intent_graph=hidden_intent_graph,
@@ -987,7 +909,6 @@ def build_orchestrator(
     simulation_id: Optional[str] = None,
     user_voice_settings: Optional[VoiceSettings] = None,
     user_persona_config: Optional[PersonaConfig] = None,
-    hallucination_feedback: Optional[str] = None,
     audio_taps_dir: Optional[Path] = None,
     language_context: Optional[LanguageTaskInfo] = None,
 ) -> Union[Orchestrator, FullDuplexOrchestrator]:
@@ -1004,8 +925,6 @@ def build_orchestrator(
         user_voice_settings: Pre-computed voice settings (voice mode only).
         user_persona_config: Pre-computed persona config.
         language_context: Prepared language/domain/task/persona resolution.
-        hallucination_feedback: Optional feedback from a previous hallucination
-            check (voice mode only). Passed through to build_voice_orchestrator.
 
     Returns:
         A fully constructed Orchestrator or FullDuplexOrchestrator.
@@ -1019,7 +938,6 @@ def build_orchestrator(
             language_context=language_context,
             user_voice_settings=user_voice_settings,
             user_persona_config=user_persona_config,
-            hallucination_feedback=hallucination_feedback,
             audio_taps_dir=audio_taps_dir,
         )
     else:

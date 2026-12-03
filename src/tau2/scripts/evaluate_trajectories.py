@@ -250,6 +250,10 @@ def compute_simulation_rewards(
                 }
             }
         )
+    elif results.info.communicate_scoring is not None:
+        results.info.communicate_scoring = (
+            results.info.communicate_scoring.with_current_prompt()
+        )
     scoring = results.info.effective_communicate_scoring
 
     progress_context = Progress(console=console) if console else None

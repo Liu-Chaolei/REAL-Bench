@@ -42,7 +42,6 @@ from tau2.voice.audio_native.tick_result import TickResult
 def make_mock_tick_result(
     tick_number: int = 1,
     agent_audio: bytes = b"",
-    transcript: str = "",
     events: Optional[List] = None,
     was_truncated: bool = False,
     item_ids: Optional[List[str]] = None,
@@ -56,7 +55,6 @@ def make_mock_tick_result(
         agent_audio_chunks=[(agent_audio, (item_ids or [None])[0])]
         if agent_audio
         else [],
-        proportional_transcript=transcript,
         events=events or [],
         was_truncated=was_truncated,
         tool_calls=tool_calls or [],
@@ -641,11 +639,27 @@ class TestCleanup:
 class TestConfiguration:
     """Tests for agent configuration."""
 
+    @pytest.mark.parametrize("provider", ["openai", "qwen", "qwen_agent"])
+    def test_connected_prompt_uses_shared_domain_policy(self, provider):
+        adapter = MagicMock(is_connected=False)
+        agent = DiscreteTimeAudioNativeAgent(
+            tools=[],
+            domain_policy="Public application policy.",
+            provider=provider,
+            adapter=adapter,
+        )
+
+        state = agent.get_init_state()
+
+        prompt = adapter.connect.call_args.kwargs["system_prompt"]
+        assert state.system_messages[0].content == prompt
+        assert prompt == "Public application policy."
+
     def test_default_vad_config(
         self, mock_tools: List[Tool], domain_policy: str, mock_adapter
     ):
         """Test that default VAD config is SERVER_VAD."""
-        from tau2.voice.audio_native.openai.provider import OpenAIVADMode
+        from tau2.adapters.openai.provider import OpenAIVADMode
 
         agent = DiscreteTimeAudioNativeAgent(
             tools=mock_tools,
@@ -659,7 +673,7 @@ class TestConfiguration:
         self, mock_tools: List[Tool], domain_policy: str, mock_adapter
     ):
         """Test that custom VAD config is used."""
-        from tau2.voice.audio_native.openai.provider import (
+        from tau2.adapters.openai.provider import (
             OpenAIVADConfig,
             OpenAIVADMode,
         )

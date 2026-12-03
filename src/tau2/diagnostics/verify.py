@@ -9,6 +9,7 @@ from tau2.data_model.tasks import Task
 from tau2.diagnostics.collect import EvidenceRecorder
 from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter, metadata
 from tau2.diagnostics.intent.io import write_json
+from tau2.domains.gaia2.utils import resolve_assets
 
 
 class NoModel:
@@ -121,7 +122,7 @@ def verify(root, output, workers=4, limit=None):
     tasks = json.loads((root / "tasks.json").read_text())
     if limit is not None:
         tasks = tasks[:limit]
-    assets = json.loads((root / "manifest.json").read_text())["assets"]
+    assets = resolve_assets(root, json.loads((root / "manifest.json").read_text()))
     inputs = [(t, root, assets, output) for t in tasks]
     if workers == 1:
         rows = [check_one(a) for a in inputs]

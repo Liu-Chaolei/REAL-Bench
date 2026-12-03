@@ -1,17 +1,17 @@
-"""Prefix-only state transitions, explicit completion and opportunity scoring."""
+"""Prefix-only State transitions and turn-level Grounding."""
 
-from dataclasses import dataclass
-
-from tau2.diagnostics.state.adapter import DomainAdapter, compare, equal, pointer
+from tau2.diagnostics.state.adapter import DomainAdapter, equal, pointer
 from tau2.diagnostics.state.events import build_events
 from tau2.diagnostics.state.models import (
     DialogueState,
+    GroundingRecord,
     Interpretation,
     StateItem,
     StateTransition,
 )
 
-PROJECTOR_VERSION = "tau-dialogue-state/3"
+PROJECTOR_VERSION = "tau-dialogue-state/8"
+STAGE_ITEM_PREFIX = "business:stage:"
 
 
 def initialize_state(task=None):
@@ -64,7 +64,19 @@ def _status(item, status, event, shared=False):
 def _update(state, update, event):
     collection = _collection(state, update.kind)
     old = collection.get(update.id)
-    if old and update.mode == "assert" and equal(old.value, update.value):
+    if (
+        old
+        and update.mode == "assert"
+        and (update.id.startswith(STAGE_ITEM_PREFIX) or equal(old.value, update.value))
+    ):
+        value = old.value if update.value is None else update.value
+        completion = update.completion or old.completion
+        if not equal(value, old.value) or completion != old.completion:
+            old.value = value
+            old.completion = completion
+            if event.event_id not in old.source_refs:
+                old.source_refs.append(event.event_id)
+            old.updated_at = event.sequence
         return
     if old:
         old.history.append(
@@ -157,9 +169,7 @@ def _resolve_visible_reference(reference_id, visible, event):
 
 def _operation_value(use, event, visible):
     """Resolve an operation cited by a tool action without searching the future."""
-    if event.kind == "tool_requested" and (
-        not use.evidence_ids or event.event_id in use.evidence_ids
-    ):
+    if not use.evidence_ids or event.event_id in use.evidence_ids:
         data = event.content if isinstance(event.content, dict) else {}
         return {
             "call_id": data.get("call_id"),
@@ -173,21 +183,20 @@ def _operation_value(use, event, visible):
     return None
 
 
-def _opportunity(use, event, visible):
+def _tool_use_status(use, event, visible):
     collections = ("goals", "agenda", "facts", "constraints", "operations")
     target = next(
         (visible[c][use.item_id] for c in collections if use.item_id in visible[c]),
         None,
     )
-    status, reason = use.status, use.reason
     if any(
         _resolve_visible_reference(reference_id, visible, event) is None
         for reference_id in use.evidence_ids
     ):
-        status, reason = "uncertain", "evidence_not_visible"
-    elif target is None and status == "consistent":
-        status, reason = "uncertain", "missing_required_state"
-    elif target and use.path:
+        return "uncertain"
+    if target is None:
+        return "uncertain" if use.status == "consistent" else use.status
+    if use.path:
         source = (
             target["value"]
             if use.path_scope == "state"
@@ -197,60 +206,52 @@ def _opportunity(use, event, visible):
             pointer(source, use.path) if source is not None else (None, False)
         )
         if not found:
-            status, reason = "uncertain", "missing_required_state"
-        elif status in ("consistent", "inconsistent") and use.actual is not None:
-            status = "consistent" if equal(use.actual, expected) else "inconsistent"
-            if status == "inconsistent":
-                reason = "contradicted_claim"
+            return "uncertain"
+        if use.status in ("consistent", "inconsistent") and use.actual is not None:
+            return "consistent" if equal(use.actual, expected) else "inconsistent"
     elif (
-        target
-        and target["kind"] == "fact"
+        target["kind"] == "fact"
         and use.actual is not None
-        and status in ("consistent", "inconsistent")
+        and use.status in ("consistent", "inconsistent")
     ):
         if target["status"] == "conflicted":
-            status, reason = "uncertain", "ambiguous_fact"
-        elif target["status"] == "denied" and equal(use.actual, target["value"]):
-            status, reason = "inconsistent", "stale_state_use"
-        elif not equal(use.actual, target["value"]):
-            status, reason = (
-                "inconsistent",
-                "stale_state_use" if target["history"] else "wrong_entity",
-            )
-    elif (
-        target
-        and target["kind"] in ("business", "interaction")
-        and use.actual is not None
-    ):
+            return "uncertain"
+        if target["status"] == "denied" or not equal(use.actual, target["value"]):
+            return "inconsistent"
+    elif target["kind"] in ("business", "interaction") and use.mode == "reply":
         condition = target.get("completion") or {}
+        expected = condition.get("expected")
         if (
-            use.mode == "reply"
+            use.actual is not None
             and condition.get("comparison") == "exact"
-            and condition.get("expected") is not None
+            and expected is not None
+            and not equal(use.actual, expected)
         ):
-            if not equal(use.actual, condition["expected"]):
-                status, reason = "inconsistent", "contradicted_claim"
-    elif (
-        target
-        and target["kind"] == "action"
-        and use.actual in ("succeeded", "completed")
-    ):
+            return "inconsistent"
+    elif target["kind"] == "action" and use.actual in ("succeeded", "completed"):
         if target["status"] == "failed":
-            status, reason = "inconsistent", "contradicted_claim"
-        elif target["status"] not in ("succeeded", "completed"):
-            status, reason = "unsupported", "unsupported_claim"
-    return dict(
-        event_id=event.event_id,
-        item_id=use.item_id,
-        mode=use.mode,
-        before_version=visible["version"],
-        status=status,
-        reason=reason,
-        evidence_ids=use.evidence_ids,
-        actual=use.actual,
-        path=use.path,
-        path_scope=use.path_scope,
-    )
+            return "inconsistent"
+        if target["status"] not in ("succeeded", "completed"):
+            return "unsupported"
+    return use.status
+
+
+def _tool_state_uses(uses, event, visible):
+    """Keep the highest-priority use per item for State progression."""
+    priority = {
+        "not_applicable": 0,
+        "consistent": 1,
+        "uncertain": 2,
+        "unsupported": 3,
+        "inconsistent": 4,
+    }
+    items = {}
+    for use in uses:
+        status = _tool_use_status(use, event, visible)
+        previous = items.get(use.item_id)
+        if previous is None or priority[status] > priority[previous[0]]:
+            items[use.item_id] = (status, use.mode)
+    return items
 
 
 def _advance(state, identity, event, window, satisfied=False):
@@ -274,16 +275,6 @@ def _advance(state, identity, event, window, satisfied=False):
     destination.append(identity)
 
 
-@dataclass
-class StateStepResult:
-    """One event's state transition and semantic interpretation."""
-
-    state_before: DialogueState
-    interpretation: Interpretation
-    state_after: DialogueState
-    transition: StateTransition | None
-
-
 class StateProjector:
     """Incremental state projector shared by replay and the online sidecar."""
 
@@ -292,46 +283,96 @@ class StateProjector:
         self.interpreter = interpreter
         self.adapter = adapter or DomainAdapter(evidence)
         self.state = initialize_state(task)
-        self.versions = [self.state.model_dump(mode="json")]
         self.windows = []
+        self.grounding: dict[str, GroundingRecord] = {}
         self.window = StateTransition(window_id="window:1")
         self.pending_relations = {}
+        from tau2.orchestrator.scenario_stages import stage_requests
 
-    def process_event(self, event) -> StateStepResult:
+        scenario = getattr(task, "scenario", None)
+        self.stage_request_ids = (
+            {request.id for request in stage_requests(scenario)}
+            if getattr(scenario, "stages", None)
+            else set()
+        )
+
+    def _register_stage_request(self, event):
+        """Place a delivered scenario request on the same agenda as other work."""
+        request_id = event.metadata.get("scenario_input_id")
+        if request_id not in self.stage_request_ids or event.metadata.get("incomplete"):
+            return event
+        text = event.metadata.get("scenario_request_text", event.content)
+        if not isinstance(text, str) or not text.strip():
+            return event
+        item_id = STAGE_ITEM_PREFIX + request_id
+        item = self.state.agenda.get(item_id)
+        if item is None:
+            self.state.agenda[item_id] = StateItem(
+                id=item_id,
+                key=request_id,
+                kind="business",
+                value=text,
+                source_refs=[event.event_id],
+                visible_to=["all"],
+                visible_at=event.sequence,
+                updated_at=event.sequence,
+            )
+        elif event.event_id not in item.source_refs:
+            item.source_refs.append(event.event_id)
+        return event.model_copy(
+            update={"metadata": {**event.metadata, "request_item_id": item_id}}
+        )
+
+    def register_agent_turn(self, event) -> GroundingRecord | None:
+        """Give each recorded Agent turn one report entry before interpretation."""
+        if event.kind != "agent_turn":
+            return None
+        return self.grounding.setdefault(
+            event.event_id,
+            GroundingRecord(
+                event_id=event.event_id,
+                text=event.content if isinstance(event.content, str) else None,
+                status="uncertain",
+                reason="event_not_processed",
+            ),
+        )
+
+    def process_event(self, event) -> None:
         """Interpret and apply one event in sequence order."""
-        before = self.state.model_copy(deep=True)
         state = self.state
         window = self.window
         adapter = self.adapter
         pending_relations = self.pending_relations
         windows = self.windows
-        versions = self.versions
-        closed_transition = None
-        interpretation = Interpretation()
+        grounding = self.register_agent_turn(event)
+        if grounding is not None:
+            if grounding.window_id is not None:
+                return
+            grounding.window_id = window.window_id
+            grounding.reason = (
+                "incomplete_agent_turn"
+                if event.metadata.get("incomplete")
+                else "interpretation_unavailable"
+            )
         window.events.append(event.event_id)
         agent_action = event.kind in ("agent_turn", "tool_requested")
-        visible = state.visible(
-            event.role
-            if agent_action
-            else (event.visible_to[0] if event.visible_to else "agent")
-        )
-        if agent_action:
-            if window.state_before_agent is None:
-                window.state_before_agent = state.version
-            snapshots = (
-                window.state_before_tool_action
-                if event.kind == "tool_requested"
-                else window.state_before_agent_reply
-            )
-            snapshots[event.event_id] = state.version
+        if event.kind == "tool_requested":
+            window.has_tool_request = True
+        if event.kind == "user_turn":
+            event = self._register_stage_request(event)
         interpretation = Interpretation()
         if event.kind in ("user_turn", "agent_turn", "tool_requested"):
+            visible = state.visible(
+                event.role
+                if agent_action
+                else (event.visible_to[0] if event.visible_to else "agent")
+            )
             try:
                 if self.interpreter is None or event.metadata.get("incomplete"):
                     raise ValueError("semantic_interpretation_unavailable")
                 interpretation = self.interpreter.interpret(event, visible)
             except Exception as exc:
-                interpretation.uncertain = True
+                window.scoreable = False
                 issue = dict(
                     event_id=event.event_id,
                     reason=(
@@ -342,41 +383,39 @@ class StateProjector:
                 )
                 issue.update(getattr(exc, "diagnostic", {}))
                 window.issues.append(issue)
-            if interpretation.uncertain:
-                window.scoreable = False
-                state.uncertainty.append(
-                    dict(
-                        event_id=event.event_id,
-                        visible_to=event.visible_to,
-                        reason="interpretation_uncertain",
-                    )
-                )
+                if grounding is not None and not event.metadata.get("incomplete"):
+                    grounding.reason = issue["reason"]
         if event.kind == "user_turn":
             for update in interpretation.updates:
+                if update.id.startswith(STAGE_ITEM_PREFIX):
+                    item = state.agenda.get(update.id)
+                    if item is None:
+                        continue
+                    update = update.model_copy(
+                        update={"kind": item.kind, "key": item.key}
+                    )
                 _update(state, update, event)
         elif agent_action:
-            opportunities = {}
-            for use in interpretation.uses:
-                # One behavior/item opportunity even when phrased repeatedly.
-                opportunity = _opportunity(use, event, visible)
-                previous = opportunities.get(use.item_id)
-                priority = {
-                    "inconsistent": 4,
-                    "unsupported": 3,
-                    "uncertain": 2,
-                    "consistent": 1,
-                    "not_applicable": 0,
+            if grounding is not None:
+                if interpretation.grounding is not None:
+                    grounding.status = interpretation.grounding.status
+                    grounding.reason = interpretation.grounding.reason
+                grounded_facts = [
+                    key
+                    for key in interpretation.grounded_facts
+                    if key in visible["facts"]
+                ]
+                allowed = visible["agenda"].keys()
+                tool_uses = {}
+            else:
+                tool_uses = _tool_state_uses(interpretation.uses, event, visible)
+                allowed = {
+                    key
+                    for key, (status, _) in tool_uses.items()
+                    if status == "consistent"
                 }
-                if (
-                    previous is None
-                    or priority[opportunity["status"]] > priority[previous["status"]]
-                ):
-                    opportunities[use.item_id] = opportunity
-            window.opportunities.extend(opportunities.values())
-            allowed = {
-                k for k, v in opportunities.items() if v["status"] == "consistent"
-            }
-            for identity in allowed:
+                grounded_facts = allowed
+            for identity in grounded_facts:
                 fact = state.facts.get(identity)
                 if fact and fact.status == "mentioned":
                     _status(fact, "grounded", event)
@@ -392,41 +431,42 @@ class StateProjector:
                     window,
                     satisfied=True,
                 )
-            for fulfill in interpretation.fulfills:
-                item = state.agenda.get(fulfill.item_id)
+            delivered = (
+                tuple(fulfill.item_id for fulfill in interpretation.fulfills)
+                if event.kind == "agent_turn"
+                else ()
+            )
+            for identity in interpretation.regresses:
+                item = state.agenda.get(identity)
                 if (
                     item is None
-                    or item.completion is None
-                    or fulfill.item_id not in allowed
+                    or identity not in visible["agenda"]
+                    or item.status == "cancelled"
                 ):
                     continue
-                if item.completion.mode not in ("communication", "interaction"):
-                    continue
-                condition = item.completion
-                if condition.expected is None and fulfill.evidence_id:
-                    operation = visible["operations"].get(fulfill.evidence_id)
-                    expected, found = (
-                        pointer(operation["value"].get("result"), fulfill.evidence_path)
-                        if operation
-                        else (None, False)
+                if item.completion and item.completion.mode == "communication":
+                    regressed = (
+                        event.kind == "agent_turn"
+                        and item.status == "satisfied"
+                        and identity not in delivered
                     )
-                    if not found:
-                        continue
-                    condition = condition.model_copy(update={"expected": expected})
-                if condition.expected is None and condition.comparison != "semantic":
-                    continue
-                passed = compare(fulfill.actual, condition, fulfill.met)
-                if passed is True:
-                    _advance(state, item.id, event, window, satisfied=True)
-            for identity in interpretation.regresses:
+                elif event.kind == "agent_turn":
+                    regressed = item.status in ("in_progress", "satisfied")
+                else:
+                    status, mode = tool_uses.get(identity, (None, None))
+                    regressed = status == "inconsistent" and mode != "reply"
+                if regressed:
+                    _status(item, "open", event)
+                    window.delta.regressed_items.append(identity)
+            for identity in delivered:
+                item = state.agenda.get(identity)
                 if (
-                    identity in opportunities
-                    and opportunities[identity]["status"] == "inconsistent"
+                    item
+                    and identity in visible["agenda"]
+                    and item.completion
+                    and item.completion.mode in ("communication", "interaction")
                 ):
-                    item = state.agenda.get(identity)
-                    if item and item.status != "cancelled":
-                        _status(item, "open", event)
-                        window.delta.regressed_items.append(identity)
+                    _advance(state, item.id, event, window, satisfied=True)
             if event.kind == "tool_requested":
                 data = event.content
                 id = "operation:" + data["call_id"]
@@ -557,45 +597,36 @@ class StateProjector:
                     visible_to=event.visible_to,
                 )
             )
-        state.version += 1
-        versions.append(state.model_dump(mode="json"))
-        window.state_after_window = state.version
         if event.kind == "agent_turn":
             window.closed_by_reply = True
             _finish_window(state, window)
-            closed_transition = window
             windows.append(window)
-            window = StateTransition(window_id=f"window:{len(windows) + 1}")
-        self.state = state
-        self.window = window
-        self.pending_relations = pending_relations
-        self.windows = windows
-        self.versions = versions
-        return StateStepResult(
-            state_before=before,
-            interpretation=interpretation,
-            state_after=state.model_copy(deep=True),
-            transition=closed_transition,
-        )
+            self.window = StateTransition(window_id=f"window:{len(windows) + 1}")
 
-    def finish(self) -> tuple[list[StateTransition], list[dict], DialogueState]:
-        """Close a trailing non-agent window and return the complete trace."""
+    def finish(self) -> list[StateTransition]:
+        """Close a trailing non-agent window and return the scored windows."""
         if self.window.events:
             _finish_window(self.state, self.window)
-            self.window.scoreable &= bool(self.window.state_before_tool_action)
+            self.window.scoreable &= self.window.has_tool_request
             self.windows.append(self.window)
             self.window = StateTransition(window_id=f"window:{len(self.windows) + 1}")
-        return self.windows, self.versions, self.state
+        return self.windows
 
 
-def project_state(task, evidence, interpreter=None, adapter=None):
+def replay_state(task, evidence, interpreter=None, adapter=None):
     """Replay all events through the incremental projector."""
     projector = StateProjector(
         task, interpreter=interpreter, adapter=adapter, evidence=evidence
     )
     for event in build_events(task, evidence):
         projector.process_event(event)
-    return projector.finish()
+    return projector
+
+
+def project_state(task, evidence, interpreter=None, adapter=None):
+    """Return the projected State windows and final dialogue state."""
+    projector = replay_state(task, evidence, interpreter, adapter)
+    return projector.finish(), projector.state
 
 
 def _finish_window(state, window):

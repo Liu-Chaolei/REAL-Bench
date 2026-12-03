@@ -1,11 +1,11 @@
 import json
-import os
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from tau2.config import DEFAULT_API_CONFIG_DIR
 
 STAGE_ENV_PREFIXES = {
     "gt": "INTENT_GT",
@@ -25,7 +25,7 @@ class ModelConfigurationError(ValueError):
     def __init__(self, stage: str, missing_variables: list[str]):
         self.diagnostic = {"stage": stage, "missing_variables": missing_variables}
         super().__init__(
-            f"{stage}: set {', '.join(missing_variables)} in .env or the environment"
+            f"{stage}: configure {', '.join(missing_variables)} through config/realbench.env"
         )
 
 
@@ -144,8 +144,7 @@ class IntentConfig(StrictConfig):
     schema_path: Path | None = None
     definition_set: str | None = None
     validation_profile_path: Path | None = None
-    env_file: Path | None = None
-    api_config_dir: str | None = None
+    api_config_dir: str = DEFAULT_API_CONFIG_DIR
     instructions_path: Path | None = None
     profile_path: Path | None = None
     gt_model: ModelOptions = Field(default_factory=ModelOptions)
@@ -188,7 +187,7 @@ class IntentConfig(StrictConfig):
                     for key in ("model", "api_base", "api_key_env", "api_key")
                 ):
                     raise ValueError(
-                        f"{stage}_model: move model, API base and key settings to .env; "
+                        f"{stage}_model: move model, API base and key settings to config/realbench.env; "
                         "YAML accepts only temperature, reasoning_effort, max_tokens, "
                         "response_format and timeout_seconds"
                     )
@@ -197,7 +196,6 @@ class IntentConfig(StrictConfig):
         for key in (
             "schema_path",
             "validation_profile_path",
-            "env_file",
             "instructions_path",
             "profile_path",
             "output_dir",
@@ -220,49 +218,24 @@ class IntentConfig(StrictConfig):
 
     def environment(self, overrides: dict[str, str] | None = None) -> dict[str, str]:
         """Read into a private snapshot; never alter process/provider environments."""
-        if self.api_config_dir:
-            from tau2.utils.api_config import get_api_configuration
+        if overrides is not None:
+            # In-memory connections are used by the low-level diagnostic tools.
+            if MODEL_ENV_KEYS <= overrides.keys():
+                return dict(overrides)
+        from tau2.utils.api_config import get_api_configuration
 
-            api = get_api_configuration(self.api_config_dir)
-            result = {}
-            for stage, prefix in STAGE_ENV_PREFIXES.items():
-                profile = api.text("INTENT_" + stage.upper())
-                result.update(
-                    {
-                        prefix + "_MODEL": profile.litellm_model,
-                        prefix + "_API_BASE": profile.base_url,
-                        prefix + "_API_KEY": profile.api_key.get_secret_value(),
-                    }
-                )
-            return result | (overrides or {})
-        values = (
-            dotenv_values(self.env_file)
-            if self.env_file is not None and self.env_file.is_file()
-            else {}
-        )
-        # Empty process variables (including untouched dotenv placeholders) are
-        # unset; explicit API overrides can still intentionally clear a value.
-        runtime = {key: value for key, value in os.environ.items() if value}
-        merged = values | runtime | (overrides or {})
-
-        def resolve(key: str, seen: set[str]) -> str:
-            if key in seen:
-                raise ValueError(f"Cyclic intent environment reference: {key}")
-            value = merged.get(key) or ""
-            if value in MODEL_ENV_KEYS:
-                suffix = next(
-                    suffix
-                    for suffix in ("MODEL", "API_BASE", "API_KEY")
-                    if key.endswith("_" + suffix)
-                )
-                if not value.endswith("_" + suffix):
-                    raise ValueError(
-                        f"Intent environment reference has a different role: {key}"
-                    )
-                return resolve(value, seen | {key})
-            return value
-
-        return {key: resolve(key, set()) for key in MODEL_ENV_KEYS if key in merged}
+        api = get_api_configuration(self.api_config_dir)
+        result = {}
+        for stage, prefix in STAGE_ENV_PREFIXES.items():
+            profile = api.text("INTENT_" + stage.upper())
+            result.update(
+                {
+                    prefix + "_MODEL": profile.litellm_model,
+                    prefix + "_API_BASE": profile.base_url,
+                    prefix + "_API_KEY": profile.api_key.get_secret_value(),
+                }
+            )
+        return result | (overrides or {})
 
     def resolve_model(self, stage: str, environment: dict[str, str]) -> ModelConfig:
         if stage not in STAGE_ENV_PREFIXES:

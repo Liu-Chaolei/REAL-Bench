@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from tau2.data_model.diagnostics import DiagnosticEvidence
 from tau2.diagnostics.state.capture import CAPTURE_VERSION
 from tau2.diagnostics.state.models import DialogueEvent
 
@@ -21,7 +22,9 @@ def instruction_fields(task):
 def build_events(task, evidence):
     """Use recorded sequence for text, one local monotonic clock for media."""
     if evidence.state_events:
-        return [DialogueEvent.model_validate(row) for row in evidence.state_events]
+        events = [DialogueEvent.model_validate(row) for row in evidence.state_events]
+        _restore_stage_deliveries(events, evidence)
+        return events
     # Old evidence cannot relate dialogue indices and tool runtime seconds.
     # Preserve only the known dialogue order. Do not attach late tool results.
     return [
@@ -33,13 +36,75 @@ def build_events(task, evidence):
             content=r.text,
             visible_to=["agent"],
             source="legacy_dialogue",
-            metadata={"incomplete": bool(r.unavailable_reason) or not r.complete},
+            metadata={
+                "incomplete": bool(r.unavailable_reason) or not r.complete,
+                "scenario_input_id": r.event_id
+                if r.purpose == "stage_request"
+                else None,
+            },
         )
         for i, r in enumerate(
             sorted(evidence.user_inputs, key=lambda r: (r.started, r.id))
         )
         if r.text
     ]
+
+
+def _restore_stage_deliveries(events, evidence):
+    """Recover request metadata for archived events with delivery evidence."""
+    origin = evidence.audio.get("activity", {}).get("origin")
+    captured = {
+        event.event_id: index
+        for index, event in enumerate(events)
+        if event.kind == "user_turn"
+    }
+    registered = {event.metadata.get("scenario_input_id") for event in events}
+    incomplete = {
+        row["event_id"]
+        for row in evidence.stages.get("stages", [])
+        if row.get("event_id") and not row.get("completed")
+    }
+    for row in evidence.user_inputs:
+        if (
+            row.purpose != "stage_request"
+            or not row.event_id
+            or row.event_id in registered
+            or row.event_id in incomplete
+            or not row.complete
+            or row.unavailable_reason
+        ):
+            continue
+        if origin is None:
+            index = captured.get(f"message:{row.id}")
+            if index is not None:
+                events[index].metadata["scenario_input_id"] = row.event_id
+                registered.add(row.event_id)
+            continue
+        first = captured.get(row.id.replace("caller:", "dialogue:user:", 1))
+        if first is None:
+            continue
+        if events[first].metadata.get("capture_version") == CAPTURE_VERSION:
+            continue
+        # The grouped audio evidence supplies the speech end, while State
+        # intervals include the last transported chunk. Use interval overlap.
+        end = origin + row.ended
+        segments = []
+        for event in events[first:]:
+            if event.kind != "user_turn":
+                continue
+            interval = event.metadata.get("interval")
+            if not interval or interval[0] >= end:
+                break
+            if event.metadata.get("incomplete") or not isinstance(event.content, str):
+                segments = []
+                break
+            segments.append(event)
+        if segments:
+            segments[-1].metadata.update(
+                scenario_input_id=row.event_id,
+                scenario_request_text=" ".join(event.content for event in segments),
+            )
+            registered.add(row.event_id)
 
 
 def recorded_events(simulation, evidence, operation_events):
@@ -75,6 +140,11 @@ def recorded_events(simulation, evidence, operation_events):
                         "user" if message.role == "user" else "agent",
                         message.content,
                         ["agent"],
+                        scenario_input_id=(message.raw_data or {}).get(
+                            "scenario_input_id"
+                        )
+                        if message.role == "user"
+                        else None,
                     )
                 for call in (
                     (getattr(message, "tool_calls", None) or [])
@@ -150,6 +220,7 @@ def recorded_events(simulation, evidence, operation_events):
             origin + (row.ended if user else row.started),
             incomplete=bool(row.unavailable_reason) or not row.complete,
             interval=[origin + row.started, origin + row.ended],
+            scenario_input_id=row.event_id if row.purpose == "stage_request" else None,
         )
     # Backend input logs describe actual accepted delegations, not completed work.
     for observation in evidence.source.get("state_backend_observations", []):
@@ -228,4 +299,34 @@ def recorded_events(simulation, evidence, operation_events):
     )
     for i, row in enumerate(result):
         row["sequence"] = i
+    return result
+
+
+def conversation_evidence(simulation, task, domain: str) -> DiagnosticEvidence:
+    """Read historical delivered dialogue without reconstructing execution."""
+    from tau2.diagnostics.collect import delivered_inputs
+
+    result = DiagnosticEvidence(
+        simulation_id=simulation.id,
+        task_id=simulation.task_id,
+        domain=domain,
+        user_inputs=delivered_inputs(simulation, task),
+        backend_status="unavailable",
+        backend_reason="saved_transcript_only",
+        stages=(simulation.info or {}).get("scenario_series", {}),
+        source={
+            "interaction_evidence_mode": "conversation_only",
+            "active_metrics": (simulation.info or {}).get("active_metrics"),
+            "interaction_variant": getattr(task.scenario, "async_interaction", None),
+            "dialogue_time_basis": "media_seconds"
+            if simulation.ticks
+            else "message_index",
+            "termination_reason": simulation.termination_reason.value,
+            "scenario_start_time": task.scenario.start_time if task.scenario else None,
+        },
+        complete=simulation.termination_reason.value
+        not in {"infrastructure_error", "user_error", "unexpected_error"},
+    )
+
+    result.state_events = recorded_events(simulation, result, [])
     return result

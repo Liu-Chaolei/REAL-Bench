@@ -135,6 +135,48 @@ class StreamingPcm16Converter:
         self._output_resample_state = None
 
 
+class CallerAudioUpsampler:
+    """Streaming telephony-to-PCM16 converter for an integer rate ratio."""
+
+    def __init__(self, output_sample_rate: int):
+        if (
+            output_sample_rate <= TELEPHONY_SAMPLE_RATE
+            or output_sample_rate % TELEPHONY_SAMPLE_RATE
+        ):
+            raise ValueError(
+                f"{output_sample_rate} Hz must be an integer multiple above {TELEPHONY_SAMPLE_RATE} Hz"
+            )
+        self.factor = output_sample_rate // TELEPHONY_SAMPLE_RATE
+        # resample_poly's default design for up=factor, down=1.
+        from scipy import signal
+
+        half_len = 10 * self.factor
+        self._taps = (
+            signal.firwin(2 * half_len + 1, 1 / self.factor, window=("kaiser", 5.0))
+            * self.factor
+        )
+        self.reset()
+
+    def reset(self) -> None:
+        """Reset filter history for a new stream."""
+        self._state = [0.0] * (len(self._taps) - 1)
+
+    def convert_input(self, telephony_audio: bytes) -> bytes:
+        """Convert telephony (8 kHz mu-law) to PCM16 at the output rate."""
+        if not telephony_audio:
+            return b""
+        import numpy as np
+        from scipy import signal
+
+        pcm = np.frombuffer(audioop.ulaw2lin(telephony_audio, 2), dtype="<i2")
+        stuffed = np.zeros(len(pcm) * self.factor)
+        stuffed[:: self.factor] = pcm
+        out, self._state = signal.lfilter(
+            self._taps, 1.0, stuffed, zi=np.asarray(self._state)
+        )
+        return np.clip(np.round(out), -32768, 32767).astype("<i2").tobytes()
+
+
 class StreamingTelephonyConverter:
     """Streaming audio converter between telephony (8kHz mu-law) and PCM16.
 
@@ -153,12 +195,20 @@ class StreamingTelephonyConverter:
         output_sample_rate: int = 24000,
     ):
         self.input_sample_rate = input_sample_rate
+        self._upsampler = (
+            CallerAudioUpsampler(input_sample_rate)
+            if input_sample_rate > TELEPHONY_SAMPLE_RATE
+            and input_sample_rate % TELEPHONY_SAMPLE_RATE == 0
+            else None
+        )
         self.output_sample_rate = output_sample_rate
         self._input_resample_state: Optional[Tuple] = None
         self._output_resample_state: Optional[Tuple] = None
 
     def convert_input(self, telephony_audio: bytes) -> bytes:
         """Convert telephony (8kHz mu-law) to provider input (PCM16)."""
+        if self._upsampler is not None:
+            return self._upsampler.convert_input(telephony_audio)
         result, self._input_resample_state = telephony_to_pcm16(
             telephony_audio, self.input_sample_rate, self._input_resample_state
         )
@@ -173,5 +223,7 @@ class StreamingTelephonyConverter:
 
     def reset(self) -> None:
         """Reset resample state. Call on interruption or new session."""
+        if self._upsampler is not None:
+            self._upsampler.reset()
         self._input_resample_state = None
         self._output_resample_state = None

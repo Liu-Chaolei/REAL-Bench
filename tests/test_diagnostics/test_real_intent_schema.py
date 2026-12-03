@@ -243,6 +243,11 @@ def test_removed_result_fields_are_rejected():
         )
 
 
+def test_removed_ambiguity_fields_are_rejected():
+    with pytest.raises(ValidationError):
+        checked({"goals": [], "ambiguities": [{"path": "/goals", "reason": "Unknown"}]})
+
+
 @pytest.mark.parametrize(
     "quantifier",
     [
@@ -253,18 +258,10 @@ def test_removed_result_fields_are_rejected():
         {"mode": "at_least", "count": 2},
         {"mode": "at_most", "count": 5},
         {"mode": "range", "min_count": 2, "max_count": 4},
-        {"mode": "exactly", "count": {"kind": "undetermined"}},
     ],
 )
 def test_quantifier_is_one_fact(quantifier):
     doc = selected(quantifier)
-    if quantifier.get("count") == {"kind": "undetermined"}:
-        doc["ambiguities"] = [
-            {
-                "path": "/goals/0/target/selection/quantifier/count",
-                "reason": "Ambiguous count",
-            }
-        ]
     checked(doc)
     units = [u for u in build_items(doc, PROFILE) if u["unit_type"] == "quantifier"]
     assert len(units) == 1
@@ -282,6 +279,7 @@ def test_quantifier_is_one_fact(quantifier):
         {"mode": "exactly", "count": -1},
         {"mode": "exactly", "count": True},
         {"mode": "exactly", "count": 1.5},
+        {"mode": "exactly", "count": {"kind": "undetermined"}},
         {"mode": "range", "min_count": 3},
         {"mode": "range", "min_count": 4, "max_count": 2},
         {"mode": "range", "min_count": 4.0, "max_count": 2.0},
@@ -343,7 +341,6 @@ def rule_doc():
         {"kind": "absolute_time", "value": "2026-10-12"},
         {"kind": "absolute_time", "value": "2026-10-12T09:30"},
         {"kind": "absolute_time", "value": "2026-10-12T09:30:15+08:00"},
-        {"kind": "undetermined"},
     ],
 )
 def test_shared_temporal_anchor_locations(anchor):

@@ -7,19 +7,19 @@ import pytest
 
 pytest.importorskip("aiortc")
 
-import tau2.voice.audio_native.avartha_pipecat.webrtc as webrtc_module  # noqa: E402
-from tau2.voice.audio_native.avartha_pipecat.config import (  # noqa: E402
+import tau2.adapters.avartha_pipecat.webrtc as webrtc_module  # noqa: E402
+from tau2.adapters.avartha_pipecat.config import (  # noqa: E402
     AvarthaPipecatConfig,
 )
-from tau2.voice.audio_native.avartha_pipecat.discrete_time_adapter import (  # noqa: E402
+from tau2.adapters.avartha_pipecat.discrete_time_adapter import (  # noqa: E402
     DiscreteTimeAvarthaPipecatAdapter,
 )
-from tau2.voice.audio_native.avartha_pipecat.provider import (  # noqa: E402
+from tau2.adapters.avartha_pipecat.provider import (  # noqa: E402
     HARNESS_TOOLS_PROTOCOL,
     ProviderErrorEvent,
     ToolCallEvent,
 )
-from tau2.voice.audio_native.avartha_pipecat.webrtc import (  # noqa: E402
+from tau2.adapters.avartha_pipecat.webrtc import (  # noqa: E402
     AvarthaWebRTCProvider,
     is_digital_silence,
     webrtc_start_body,

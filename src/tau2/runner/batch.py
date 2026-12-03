@@ -40,8 +40,6 @@ from tau2.data_model.tasks import Task
 from tau2.data_model.voice import QwenTTSConfig, SynthesisConfig, VoiceSettings
 from tau2.data_model.voice_personas import warn_if_non_official_voices
 from tau2.evaluator.evaluator import EvaluationType
-from tau2.evaluator.hallucination_reviewer import failed_hallucination_check
-from tau2.evaluator.reviewer import check_hallucination, format_hallucination_feedback
 from tau2.metrics.agent_metrics import compute_metrics, compute_metrics_from_path
 from tau2.registry import registry
 from tau2.runner.build import _build_env_kwargs, build_orchestrator
@@ -49,19 +47,10 @@ from tau2.runner.checkpoint import (
     create_checkpoint_fns,
     try_resume,
 )
-from tau2.runner.hallucination_checkpoint import (
-    HallucinationReviewCheckpoint,
-    load_review_checkpoint,
-    review_checkpoint_path,
-    review_config_hash,
-    save_review_checkpoint,
-)
 from tau2.runner.helpers import get_info, make_run_name, select_run_tasks
-from tau2.runner.presets import uses_canonical_tasks
 from tau2.runner.progress import StatusMonitor, run_with_retry
 from tau2.runner.simulation import run_simulation
 from tau2.runner.work import WorkQueue, WorkUnit, make_unit_id
-from tau2.user_simulation_voice_presets import COMPLEXITY_CONFIGS
 from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.llm_utils import llm_log_mode, set_llm_log_dir, set_llm_log_mode
@@ -375,7 +364,6 @@ def run_single_task(
     auto_review: bool = False,
     review_mode: str = "full",
     review_model: Optional[str] = None,
-    hallucination_feedback: Optional[str] = None,
     language_context: Optional[LanguageTaskInfo] = None,
 ) -> SimulationRun:
     """Run a single task simulation with logging and optional side effects.
@@ -430,7 +418,7 @@ def run_single_task(
             or config.metrics_config is not None
             or config.active_metrics is not None
             or record_protocol
-            or (is_voice and config.audio_native_config.user_audio_renderer == "saasr")
+            or is_voice
         ) and save_dir:
             taps_dir = (
                 save_dir
@@ -449,7 +437,6 @@ def run_single_task(
             simulation_id=simulation_id,
             user_voice_settings=user_voice_settings,
             user_persona_config=user_persona_config,
-            hallucination_feedback=hallucination_feedback,
             audio_taps_dir=taps_dir,
             language_context=language_context,
         )
@@ -469,14 +456,11 @@ def run_single_task(
             temporary.replace(path)
 
         call_language = orchestrator.call_context.language
-        env_kwargs = (
-            _build_env_kwargs(config, task, language_context=call_language) or None
-        )
+        env_kwargs = _build_env_kwargs(config, task) or None
         simulation = run_simulation(
             orchestrator,
             evaluation_type=evaluation_type,
             env_kwargs=env_kwargs,
-            canonical_tasks=uses_canonical_tasks(config.benchmark),
             on_trajectory_ready=save_raw_trajectory,
             metrics_config=config.metrics_config,
             active_metrics_config=config.active_metrics,
@@ -600,22 +584,16 @@ def make_voice_run_settings(
     if config.audio_native_config.user_simulation is not None:
         system = config.audio_native_config.user_simulation
         if system.tts is not None:
-            settings = system.tts.model_copy(
-                update={
-                    "config_env_file": system.tts.config_env_file
-                    or system.config_env_file,
-                }
-            )
+            settings = system.tts
             provider = "qwen" if isinstance(settings, QwenTTSConfig) else "mimo"
             synthesis = SynthesisConfig(provider=provider, provider_config=settings)
     user_voice_settings = VoiceSettings(
         transcription_config=None,
         synthesis_config=synthesis,
     )
-    complexity_config = COMPLEXITY_CONFIGS[config.speech_complexity]
     user_persona_config = PersonaConfig(
-        verbosity=Verbosity(complexity_config["verbosity"]),
-        interrupt_tendency=InterruptTendency(complexity_config["interrupt_tendency"]),
+        verbosity=Verbosity.MINIMAL,
+        interrupt_tendency=InterruptTendency.INTERRUPTS,
     )
     return user_voice_settings, user_persona_config
 
@@ -638,11 +616,9 @@ def unit_provider(config: RunConfig) -> Optional[str]:
 def run_unit(
     ctx: _BatchContext, task: Task, trial: int, seed: int, progress_str: str = ""
 ) -> SimulationRun:
-    """Execute one work unit: a single task/trial with retry and hallucination
-    retry. This is the code a worker process runs; the local loop runs it too."""
+    """Execute one work unit: a single task/trial with infrastructure retries. This is the code a worker process runs; the local loop runs it too."""
     config = ctx.config
     is_voice = isinstance(config, VoiceRunConfig)
-    hallucination_retries = config.hallucination_retries
     save_dir = ctx.save_dir
     monitor = ctx.monitor
 
@@ -664,14 +640,11 @@ def run_unit(
     )
     ConsoleDisplay.console.print(console_text)
 
-    def _execute(
-        run_seed: int = seed,
-        hallucination_feedback: Optional[str] = None,
-    ):
+    def _execute():
         return run_single_task(
             config,
             task,
-            seed=run_seed,
+            seed=seed,
             trial=trial,
             language_context=ctx.info.language_tasks[task.id],
             evaluation_type=ctx.evaluation_type,
@@ -684,134 +657,20 @@ def run_unit(
             auto_review=config.auto_review,
             review_mode=config.review_mode,
             review_model=config.review_model,
-            hallucination_feedback=hallucination_feedback,
         )
 
     try:
-        review_path = review_checkpoint_path(
-            save_dir if hallucination_retries > 0 else None, task.id, trial, seed
-        )
-        config_hash = review_config_hash(config) if review_path is not None else ""
-        review_checkpoint = load_review_checkpoint(
-            review_path,
-            task_id=task.id,
+        result = run_with_retry(
+            _execute,
+            task=task,
             trial=trial,
             seed=seed,
-            config_hash=config_hash,
+            max_retries=config.max_retries,
+            retry_delay=config.retry_delay,
+            console_display=ctx.console_display,
+            on_retry=(lambda: monitor.task_restarted(task_key)) if monitor else None,
+            shutdown_event=ctx.shutdown_event,
         )
-        if review_checkpoint is not None:
-            result = review_checkpoint.simulation
-            logger.info(
-                f"Reusing reviewed simulation {result.id} after checkpoint failure "
-                f"(task {task.id}, trial {trial})"
-            )
-        else:
-            result = run_with_retry(
-                _execute,
-                task=task,
-                trial=trial,
-                seed=seed,
-                max_retries=config.max_retries,
-                retry_delay=config.retry_delay,
-                console_display=ctx.console_display,
-                on_retry=(lambda: monitor.task_restarted(task_key))
-                if monitor
-                else None,
-                shutdown_event=ctx.shutdown_event,
-            )
-
-        # Hallucination retry: if check detects fabricated info, re-run
-        is_full_duplex = result.ticks is not None and len(result.ticks) > 0
-        if hallucination_retries > 0 and is_full_duplex and review_checkpoint is None:
-            hallucination_retry_count = 0
-            prompt_task = task
-            while True:
-                try:
-                    h_check = check_hallucination(
-                        result,
-                        prompt_task,
-                        review_model=config.review_model,
-                    )
-                except Exception as exc:
-                    h_check = failed_hallucination_check(exc, config.review_model)
-                    logger.error(
-                        f"Hallucination review failed for scored simulation "
-                        f"{result.id} (task {task.id}): {exc}"
-                    )
-                result.hallucination_check = h_check
-
-                if (
-                    h_check.review_status == "failed"
-                    or not h_check.hallucination_found
-                    or hallucination_retry_count >= hallucination_retries
-                ):
-                    break
-
-                hallucination_retry_count += 1
-                n_errors = len(h_check.errors)
-
-                retry_text = Text(
-                    text=f"  Hallucination detected on task {task.id} ({n_errors} instance(s)). "
-                    f"Re-running with feedback ({hallucination_retry_count}/{hallucination_retries})...",
-                    style="yellow",
-                )
-                ConsoleDisplay.console.print(retry_text)
-
-                # Save discarded run
-                if save_dir is not None:
-                    discarded_dir = save_dir / "hallucination_discarded"
-                    discarded_dir.mkdir(parents=True, exist_ok=True)
-                    # One owner per file: retry workers must not rewrite a
-                    # shared archive concurrently.
-                    discarded_path = discarded_dir / f"{result.id}.json"
-                    discarded_results = Results(
-                        info=ctx.info,
-                        tasks=[task],
-                        simulations=[result],
-                    )
-                    discarded_path.write_text(
-                        discarded_results.model_dump_json(indent=2)
-                    )
-
-                    logger.info(
-                        f"Saved discarded hallucination run to {discarded_path} "
-                        f"(task {task.id}, retry {hallucination_retry_count})"
-                    )
-
-                # Mark the discarded sim directory
-                if save_dir is not None:
-                    sim_dir = (
-                        save_dir / "artifacts" / f"task_{task.id}" / f"sim_{result.id}"
-                    )
-                    if sim_dir.exists():
-                        try:
-                            status = {
-                                "status": "discarded",
-                                "reason": "user_hallucination",
-                                "hallucination_errors": n_errors,
-                            }
-                            status_path = sim_dir / "sim_status.json"
-                            with open(status_path, "w") as f:
-                                json.dump(status, f, indent=2)
-                        except Exception:
-                            pass
-
-                # Build feedback and re-run
-                if monitor:
-                    monitor.task_restarted(task_key)
-                feedback = format_hallucination_feedback(h_check)
-                retry_seed = seed + hallucination_retry_count * 1000
-                result = _execute(
-                    run_seed=retry_seed,
-                    hallucination_feedback=feedback,
-                )
-                result.trial = trial
-
-            result.hallucination_retries_used = hallucination_retry_count
-
-            if hallucination_retry_count > 0:
-                # Use the original seed so resume matching stays consistent.
-                result.seed = seed
 
         from tau2.voice.voice_gender import (
             VOICE_GENDER_CATALOG_REVISION,
@@ -824,42 +683,8 @@ def run_unit(
         if result.agent_voice or result.agent_voice_gender:
             result.agent_voice_catalog = VOICE_GENDER_CATALOG_REVISION
 
-        # A failed reviewer is a recorded, unavailable verdict, not a failed
-        # scored call. Retain its raw replies and simulation if a worker dies
-        # before the controller receives the result.
-        if (
-            review_path is not None
-            and review_checkpoint is None
-            and result.hallucination_check is not None
-            and result.hallucination_check.review_status == "failed"
-        ):
-            review_checkpoint = HallucinationReviewCheckpoint(
-                task_id=task.id,
-                trial=trial,
-                seed=seed,
-                config_hash=config_hash,
-                simulation=result,
-            )
-            save_review_checkpoint(review_path, review_checkpoint)
-
         if ctx.save_fn:
-            try:
-                ctx.save_fn(result)
-            except Exception:
-                if review_path is not None and review_checkpoint is None:
-                    review_checkpoint = HallucinationReviewCheckpoint(
-                        task_id=task.id,
-                        trial=trial,
-                        seed=seed,
-                        config_hash=config_hash,
-                        simulation=result,
-                    )
-                    save_review_checkpoint(review_path, review_checkpoint)
-                raise
-            # The result is delivered, so no checkpoint for this unit may
-            # survive to replace a later run of it.
-            if review_path is not None:
-                review_path.unlink(missing_ok=True)
+            ctx.save_fn(result)
 
         # Mark the final sim as the one used in results
         if save_dir is not None:
@@ -934,7 +759,9 @@ def prepare_batch(
 
     # Seed management
     audio = getattr(config, "audio_native_config", None)
-    if audio is not None and audio.user_audio_renderer == "saasr":
+    if audio is not None:
+        if audio.saasr_config is None:
+            raise ValueError("Voice evaluation requires a SAASR configuration")
         from tau2.voice.saasr_worker import get_pool
 
         if getattr(config, "workers", 0):
@@ -1056,7 +883,7 @@ def preregister_voice_plugins(config: RunConfig) -> None:
         and config.audio_native_config is not None
         and config.audio_native_config.provider == "livekit"
     ):
-        from tau2.voice.audio_native.livekit import preregister_livekit_plugins
+        from tau2.adapters.livekit import preregister_livekit_plugins
 
         preregister_livekit_plugins()
 
@@ -1393,10 +1220,9 @@ def run_domains(
 ) -> dict[str, Results]:
     """Run several configs concurrently under one controller.
 
-    This is the producer API for grid drivers (e.g. run_multiple.py): every
-    config keeps its own results dir and resume semantics, while the
-    controller interleaves their units across one worker fleet under shared
-    provider caps. Returns {run_name: Results}.
+    Each configuration keeps its own results directory and resume semantics. The
+    controller interleaves work across a shared worker fleet. Every
+    worker respects the shared provider caps. Returns {run_name: Results}.
     """
     from tau2.runner.controller import drive_batches
 

@@ -21,7 +21,9 @@ def archive_data(source, destination):
     source, destination = Path(source), Path(destination)
     if destination.exists():
         raise FileExistsError(destination)
-    shutil.copytree(source, destination)
+    shutil.copytree(
+        source, destination, ignore=shutil.ignore_patterns(".execution_metadata_cache")
+    )
     # Preserve the historical archive root alias while live data uses the
     # language/en/pack.yaml layout.
     shutil.copyfile(source / "language/en/pack.yaml", destination / "pack.yaml")

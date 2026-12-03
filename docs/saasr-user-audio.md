@@ -10,7 +10,7 @@ SAASR 原本是生成 Speaker-Attributed ASR 模拟数据的多说话人场景�
 以及使用到的参考声音和噪声；无需取得另一个 `saasr-pro` 仓库或私有镜像。
 Qwen3-TTS 模型权重仍需单独下载。
 
-在任意 full-duplex 语音域中，通过开关使用 SAASR 合成用户声音与连续背景。
+全双工语音评测由公共运行器启动 SAASR，合成用户声音与连续背景。
 初始请求、后续回复、澄清和 backchannel 都从当次文本合成；场景 YAML 里的旧主文本、
 已有 `target_tts.wav` 和已有多说话人混音不作为当前用户发言播放。
 
@@ -69,18 +69,17 @@ UV_FROZEN=1 uv run python -m tau2.voice.saasr_index \
 ```bash
 tau2 run --audio-native --benchmark none --domain gaia2 \
   --audio-native-provider qwen_agent --qwen-agent-config /path/to/qwen.json \
-  --user-audio-renderer saasr --saasr-config /path/to/runtime.local.json \
+  --saasr-config /path/to/runtime.local.json \
   --task-ids <有对应场景的任务ID> --max-concurrency 1 \
   --save-to saasr-example --audio-taps
 ```
 
-关闭时使用 `--user-audio-renderer standard` 并去掉 `--saasr-config`；默认就是关闭。
 选中任务的全部映射和资源在打开 Agent 之前检查，缺失时报告错误，不自动跳过或替换。
 历史本地 Gaia2 集合有798条，不随此 compact 发布包提供；其缺少的
 `0198_np1ttb9tu3n4vsigme0uld5fulbx6bi4` 和
 `0888_51l8dcuw8jy68uqr68f725b0mk479ar2` 均不在 compact 的100个家族中。
 
-Python 调用时，在 `AudioNativeConfig` 设置相同的 `user_audio_renderer` 和
+Python 调用时，在 `AudioNativeConfig` 设置
 `saasr_config=SaasrConfig.from_file(...)`。使用本地 `max_concurrency` 控制并发通话；
 本版不支持 controller 的跨进程 `--workers`，避免重复占用相同 GPU。
 

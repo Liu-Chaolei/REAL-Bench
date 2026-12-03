@@ -69,11 +69,25 @@ def make_environment(tmp_path, snapshot, actions, resources=None):
             reward_basis=[RewardType.ENV_ASSERTION],
         ),
     )
-    environment = get_environment(task=task, root=tmp_path, allow_unverified=True)
+    environment = get_environment(task=task, root=tmp_path)
     environment.scenario_runtime.delivered(
         "user", "Perform the requested work", event_id="u"
     )
     return task, environment
+
+
+def test_environment_loads_snapshot_without_digest_match(tmp_path):
+    from tau2.domains.gaia2.utils import read_snapshot
+
+    task, env = make_environment(tmp_path, [], [])
+    env.close()
+    snapshot = tmp_path / "snapshots" / f"{task.scenario.snapshot}.json.gz"
+    snapshot.write_bytes(gzip.compress(b"[ ]"))
+
+    with pytest.raises(ValueError, match="snapshot content differs"):
+        read_snapshot(task.scenario.snapshot, tmp_path)
+    env = get_environment(task=task, root=tmp_path)
+    env.close()
 
 
 def test_missing_and_wrong_state_fail_but_correct_state_replays(tmp_path):

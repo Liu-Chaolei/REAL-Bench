@@ -15,7 +15,7 @@ class ScenarioAction(BaseModel):
     tool: str
     arguments: dict[str, Any] = Field(default_factory=dict)
     dependencies: list[str] = Field(default_factory=list)
-    delay_seconds: float = Field(default=0, ge=0)
+    delay_seconds: float = Field(default=0.0, ge=0)
     time_comparator: str | None = None
     channel: Literal["tool", "agent"] = "tool"
     match_fields: list[str] | None = None

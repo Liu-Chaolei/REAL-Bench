@@ -18,7 +18,6 @@ def implementation_digest():
     files = (
         list(root.rglob("*"))
         + [
-            root.parent / "metrics/real_voice.py",
             root.parent / "metrics/voice_interaction.py",
             root.parent / "voice/audio_activity.py",
             root.parent / "config.py",
@@ -136,10 +135,6 @@ def evaluate_evidence(
                 result = evaluate_feedback(
                     evidence, config, directory, output / "conciseness", budget
                 )
-            elif measure == "interaction":
-                from tau2.diagnostics.interaction import evaluate_interaction
-
-                result = evaluate_interaction(evidence, config, output, budget)
             elif measure == "state_interaction":
                 from tau2.diagnostics.state.capture import CAPTURE_VERSION
                 from tau2.diagnostics.state.projector import PROJECTOR_VERSION
@@ -150,25 +145,28 @@ def evaluate_evidence(
                 sidecar = directory.parent / "state_sidecar"
                 sidecar_status = sidecar / "status.json"
                 sidecar_result = sidecar / "state_interaction.json"
+                online = dependency is not None or config.state_sidecar == "online_full"
+                result = None
                 if sidecar_status.is_file() and sidecar_result.is_file():
                     status = json.loads(sidecar_status.read_text())
                     if (
-                        status.get("status") == "complete"
+                        status.get("status") in ("complete", "partial")
                         and status.get("capture_version") == CAPTURE_VERSION
-                        and (sidecar / "state_trace.json").is_file()
                     ):
-                        result = json.loads(sidecar_result.read_text())
+                        saved = json.loads(sidecar_result.read_text())
                         if (
-                            result.get("projector_version") == PROJECTOR_VERSION
-                            and result.get("interpretation_protocol_version")
+                            saved.get("projector_version") == PROJECTOR_VERSION
+                            and saved.get("interpretation_protocol_version")
                             == INTERPRETATION_PROTOCOL_VERSION
                         ):
-                            result["source"] = "online_full_sidecar"
-                        else:
-                            sidecar_result = None
-                    else:
-                        sidecar_result = None
-                if sidecar_result is None or not sidecar_result.is_file():
+                            result = {**saved, "source": "online_full_sidecar"}
+                if result is None and online:
+                    result = {
+                        "status": "unavailable",
+                        "reason": "online_state_result_unavailable",
+                        "source": "online_full_sidecar",
+                    }
+                if result is None:
                     from tau2.diagnostics.state.metrics import (
                         evaluate_state_interaction,
                     )
@@ -401,10 +399,7 @@ def run_saved(results_path, config, only=None, dry_run=False):
             ),
         }
         selected = only if only is not None else config.measures
-        if not directory.exists() and selected not in (
-            ["interaction"],
-            ["state_interaction"],
-        ):
+        if not directory.exists() and selected != ["state_interaction"]:
             return row | {
                 "status": "unavailable",
                 "reason": "historical_run_missing_diagnostic_evidence",
@@ -413,7 +408,7 @@ def run_saved(results_path, config, only=None, dry_run=False):
             if directory.exists():
                 evidence = load_evidence(directory)
             else:
-                from tau2.diagnostics.interaction import conversation_evidence
+                from tau2.diagnostics.state.events import conversation_evidence
 
                 evidence = conversation_evidence(sim, task, domain)
             if evidence.simulation_id != sim.id or evidence.task_id != sim.task_id:
@@ -424,16 +419,6 @@ def run_saved(results_path, config, only=None, dry_run=False):
                     from tau2.diagnostics.conciseness.evidence import preflight
 
                     planned["conciseness"] = preflight(evidence, config.conciseness)
-                if "interaction" in selected:
-                    from tau2.diagnostics.interaction import build_input
-
-                    payload = build_input(evidence)
-                    planned.update(
-                        target_utterances=len(payload["target_utterance_ids"]),
-                        interaction_input_characters=len(
-                            json.dumps(payload, ensure_ascii=False)
-                        ),
-                    )
                 if "state_interaction" in selected:
                     planned["state_interaction"] = {
                         "status": "planned",
@@ -464,7 +449,11 @@ def run_saved(results_path, config, only=None, dry_run=False):
                 effective = effective.model_copy(
                     update={
                         "model": MetricsConfig.model_validate(
-                            evidence.source["metrics_config"]
+                            {
+                                "model": evidence.source["metrics_config"].get(
+                                    "model", {}
+                                ),
+                            }
                         ).model
                     }
                 )

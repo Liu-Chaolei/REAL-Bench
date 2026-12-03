@@ -8,8 +8,8 @@ import wave
 
 import httpx
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.qwen_audio_agent.transcription.mimo import (
+from tau2.data_model.played_audio_asr import PlaybackASRConfig
+from tau2.voice.transcription.played_audio.mimo import (
     MiMoPlayedAudioTranscriber,
 )
 
@@ -34,7 +34,7 @@ def test_review_cannot_read_future_audio_or_replace_original_transcript(monkeypa
                 200, json={"choices": [{"message": {"content": text}}]}
             )
 
-        config = QwenAgentConfig(
+        config = PlaybackASRConfig(
             asr_provider="mimo", asr_api_key_env="MIMO_API_KEY", asr_segment_seconds=1
         )
         async with httpx.AsyncClient(transport=httpx.MockTransport(remote)) as client:
@@ -94,7 +94,7 @@ def test_review_timeout_keeps_media_and_primary_asr_healthy(monkeypatch):
             entered.set()
             await asyncio.Event().wait()
 
-        config = QwenAgentConfig(
+        config = PlaybackASRConfig(
             asr_provider="mimo",
             asr_api_key_env="MIMO_API_KEY",
             asr_segment_seconds=1,
@@ -133,7 +133,7 @@ def test_expired_playback_is_not_reviewed(monkeypatch):
                 200, json={"choices": [{"message": {"content": "tomorrow"}}]}
             )
 
-        config = QwenAgentConfig(
+        config = PlaybackASRConfig(
             asr_provider="mimo",
             asr_api_key_env="MIMO_API_KEY",
             asr_segment_seconds=1,

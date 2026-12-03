@@ -15,7 +15,7 @@ The existing `0.5.2` image is reused. No full online benchmark was run.
 |---|---|
 | Voice and streaming regression | 679 passed, 3 skipped; 138 live tests deselected |
 | Core environment/agent/retail/runner regression | 152 passed, 2 deselected |
-| Gaia2, scenario, evaluation and authoring tests | 79 passed |
+| Gaia2, scenario and evaluation tests | 79 passed |
 | Hotword boundary tests, including later error checks | 14 passed |
 | Gaia2 reference execution and strict replay | 800/800 passed; resealed |
 | Existing continuation drafts in successor inventories | 8/8 reference/replay verified |
@@ -50,22 +50,6 @@ input tokens without words and 3,360 with words; the short order clip reported
 45 versus 106. Per-request transcripts, latency and token usage are retained for
 inspection. There is no human-verified full transcription set from which to
 report a defensible aggregate WER.
-
-## Source bindings and authoring continuity
-
-The Gaia2 source was resealed after all 800 reference executions and strict
-replays passed. Original task goals, source snapshots and resource identities
-were preserved. The old series directories remain unchanged. Their successors:
-
-- `data/tau2/task_series/gaia2/v2-asr-hotwords`: 3 existing drafts rebound and verified.
-- `data/tau2/task_series/gaia2/v2-asr-hotwords-examples`: 5 drafts rebound and verified.
-- `data/tau2/task_series/gaia2/v2-asr-hotwords-initial-attempt`: preserved incomplete work.
-
-Only the active draft's base-task binding changes in the successors. Earlier
-model reviews and verification records are retained as history. New bindings
-require fresh model review before release; migration made no authoring/review
-model calls. The pilot launcher now defaults to `v2-asr-hotwords`. These remain
-authoring artifacts under the existing series workflow, not a new live benchmark.
 
 The [usage guide](USER_ASR_HOTWORDS.md) describes configuration and artifacts.
 Full evidence, runtime/task hashes, preserved earlier bindings, migration checks

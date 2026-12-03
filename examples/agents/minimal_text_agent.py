@@ -70,7 +70,6 @@ class MinimalAgent(HalfDuplexAgent[MinimalAgentState]):
     ) -> MinimalAgentState:
         """Build the initial conversation state with a system prompt."""
         system_prompt = (
-            f"You are a helpful customer service agent.\n\n"
             f"## Domain Policy\n{self.domain_policy}\n\n"
             f"Follow the policy strictly. Use the provided tools to help the user."
         )

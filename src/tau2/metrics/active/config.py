@@ -165,6 +165,9 @@ class ActiveMetricsConfig(BaseModel):
 
     @classmethod
     def load(cls, path: str | Path, api_config_dir=None) -> "ActiveMetricsConfig":
+        from tau2.config import DEFAULT_API_CONFIG_DIR
+
+        api_config_dir = api_config_dir or DEFAULT_API_CONFIG_DIR
         value = yaml.safe_load(Path(path).read_text()) or {}
         value = value.get("active_metrics", value)
         if api_config_dir is not None and value.get("persistent_task"):

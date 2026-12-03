@@ -2,15 +2,15 @@ import argparse
 import json
 from pathlib import Path
 
+from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
 from tau2.config import (
     DEFAULT_AGENT_IMPLEMENTATION,
+    DEFAULT_API_CONFIG_DIR,
     DEFAULT_AUDIO_NATIVE_MODELS,
     DEFAULT_AUDIO_NATIVE_PROVIDER,
-    DEFAULT_CHANNEL_EFFECTS_MODE,
     DEFAULT_INTEGRATION_DURATION_SECONDS,
     DEFAULT_INTERRUPTION_CHECK_INTERVAL_SECONDS,
-    DEFAULT_LLM_AGENT,
     DEFAULT_LLM_EVAL_USER_SIMULATOR,
     DEFAULT_LLM_LOG_MODE,
     DEFAULT_LLM_TEMPERATURE_AGENT,
@@ -27,8 +27,6 @@ from tau2.config import (
     DEFAULT_RETRY_MIN_WAIT,
     DEFAULT_SEED,
     DEFAULT_SILENCE_ANNOTATION_THRESHOLD_SECONDS,
-    DEFAULT_SPEECH_COMPLEXITY,
-    DEFAULT_SPEECH_EFFECTS_MODE,
     DEFAULT_TELEPHONY_RATE,
     DEFAULT_TICK_DURATION_SECONDS,
     DEFAULT_USER_IMPLEMENTATION,
@@ -43,10 +41,14 @@ from tau2.data_model.run_config import AudioNativeConfig
 from tau2.data_model.simulation import TextRunConfig, VoiceRunConfig
 from tau2.run import get_options, run_domain
 from tau2.runner.work import parse_provider_limits
-from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
 
 
 def add_run_args(parser):
+    parser.add_argument(
+        "--played-audio-asr-config",
+        type=Path,
+        help="JSON overrides for evaluation-side playback transcription.",
+    )
     """Add run arguments to a parser."""
     from tau2.evaluator.semantic_communication_cli import add_communication_run_args
     from tau2.runner.cli import add_benchmark_run_args
@@ -78,13 +80,13 @@ def add_run_args(parser):
     parser.add_argument(
         "--agent-llm",
         type=str,
-        default=DEFAULT_LLM_AGENT,
-        help=f"The LLM to use for the agent. Default is {DEFAULT_LLM_AGENT}.",
+        default=None,
+        help="Historical model override; the default Agent connection comes from config/qw.env.",
     )
     parser.add_argument(
         "--agent-llm-args",
         type=json.loads,
-        default={"temperature": DEFAULT_LLM_TEMPERATURE_AGENT},
+        default=None,
         help=f"The arguments to pass to the LLM for the agent. Default is '{{\"temperature\": {DEFAULT_LLM_TEMPERATURE_AGENT}}}'.",
     )
     parser.add_argument(
@@ -198,7 +200,10 @@ def add_run_args(parser):
         help="Shared API mode: use USER for judges only",
     )
     parser.add_argument(
-        "--api-config-dir", type=Path, help="Shared qwaudio API configuration directory"
+        "--api-config-dir",
+        type=Path,
+        default=Path(DEFAULT_API_CONFIG_DIR),
+        help="Directory containing config.env, qw.env and realbench.env (default: repository config/).",
     )
     parser.add_argument(
         "--metrics-config",
@@ -215,7 +220,7 @@ def add_run_args(parser):
     parser.add_argument(
         "--gaia2-allow-stale-runtime",
         action="store_true",
-        help="Skip the Gaia2 runtime seal comparison for development smoke runs",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--verbose-logs",
@@ -278,12 +283,6 @@ def add_run_args(parser):
     )
 
     # Audio-native mode arguments
-    parser.add_argument(
-        "--user-audio-renderer",
-        choices=["standard", "saasr"],
-        default="standard",
-        help="Caller audio renderer; saasr adds a continuous multi-speaker scene.",
-    )
     parser.add_argument(
         "--saasr-config", default=None, help="SAASR worker and scene JSON configuration"
     )
@@ -353,8 +352,7 @@ def add_run_args(parser):
         action=argparse.BooleanOptionalAction,
         default=None,
         help="Run user LLM/TTS generation without blocking audio ticks. "
-        "Defaults to enabled for qwen_agent and avartha_pipecat and disabled for "
-        "other providers. "
+        "Defaults to enabled for the SAASR caller renderer. "
         "Use --no-realtime-generation to disable.",
     )
     parser.add_argument(
@@ -376,37 +374,6 @@ def add_run_args(parser):
         default=None,
         help=f"Maximum conversation duration in seconds; 0 disables the limit. Default is {DEFAULT_MAX_STEPS_SECONDS}.",
     )
-    parser.add_argument(
-        "--speech-complexity",
-        type=str,
-        choices=[
-            "control",
-            "regular",
-            # Single-feature ablations
-            "control_audio",
-            "control_accents",
-            "control_behavior",
-            # Pairwise ablations
-            "control_audio_accents",
-            "control_audio_behavior",
-            "control_accents_behavior",
-        ],
-        default=DEFAULT_SPEECH_COMPLEXITY,
-        help=f"Speech complexity level for audio effects. Default is '{DEFAULT_SPEECH_COMPLEXITY}'.",
-    )
-    parser.add_argument(
-        "--channel-effects-mode",
-        choices=("light", "regular", "heavy"),
-        default=DEFAULT_CHANNEL_EFFECTS_MODE,
-        help="Caller channel overlay for voice runs; regular keeps existing acoustics.",
-    )
-    parser.add_argument(
-        "--speech-effects-mode",
-        choices=("light", "regular", "heavy"),
-        default=DEFAULT_SPEECH_EFFECTS_MODE,
-        help="Caller speech-behavior overlay for voice runs; regular keeps existing behavior.",
-    )
-
     # Audio-native: Sample rates
     parser.add_argument(
         "--pcm-sample-rate",
@@ -509,12 +476,6 @@ def add_run_args(parser):
         default=DEFAULT_LLM_EVAL_USER_SIMULATOR,
         help=f"LLM model to use for review calls. Default is {DEFAULT_LLM_EVAL_USER_SIMULATOR}.",
     )
-    parser.add_argument(
-        "--hallucination-retries",
-        type=int,
-        default=3,
-        help="Max retries when a user simulator hallucination is detected (full-duplex only). Set to 0 to disable.",
-    )
 
 
 def _get_version() -> str:
@@ -540,8 +501,7 @@ def run_intro():
     banner.append("tau-bench", style="bold cyan")
     banner.append(f"  v{version}\n", style="dim")
     banner.append(
-        "A simulation framework for evaluating\n"
-        "conversational customer-service agents\n",
+        "A simulation framework for evaluating\nconversational AI agents\n",
         style="italic",
     )
     console.print(
@@ -603,15 +563,12 @@ def run_intro():
     cmd_table.add_row("tau2 run", "Run a benchmark evaluation against a domain")
     cmd_table.add_row("tau2 view", "Browse and inspect simulation results")
     cmd_table.add_row("tau2 domain <name>", "Show detailed documentation for a domain")
-    cmd_table.add_row("tau2 leaderboard", "Display the current leaderboard")
     cmd_table.add_row(
         "tau2 review <path>", "Run LLM-based conversation review on results"
     )
     cmd_table.add_row(
         "tau2 evaluate-trajs <paths>", "Re-evaluate trajectories and recompute rewards"
     )
-    cmd_table.add_row("tau2 submit prepare", "Prepare a leaderboard submission")
-    cmd_table.add_row("tau2 submit validate", "Validate a submission directory")
     cmd_table.add_row("tau2 check-data", "Verify data directory is set up correctly")
     cmd_table.add_row("tau2 start", "Start background servers")
     cmd_table.add_row("tau2 intro", "Show this page")
@@ -635,8 +592,6 @@ def run_intro():
         "# 4. Browse results\n"
         "tau2 view\n"
         "\n"
-        "# 5. Check the leaderboard\n"
-        "tau2 leaderboard"
     )
     console.print(
         Panel(
@@ -671,15 +626,6 @@ def main():
         subparsers.add_parser("gaia2", help="Import and verify native Gaia2 task data")
     )
 
-    # Run command
-    from tau2.task_authoring.gaia2_series.cli import add_series_args
-
-    add_series_args(
-        subparsers.add_parser(
-            "gaia2-series", help="Author and validate related Gaia2 task continuations"
-        )
-    )
-
     from tau2.runner.cli import add_benchmarks_args
 
     add_benchmarks_args(
@@ -698,27 +644,10 @@ def main():
         benchmark_mode = args.benchmark != "none"
         if args.user_simulation_config and not args.audio_native:
             run_parser.error("--user-simulation-config requires --audio-native")
-        if args.audio_native_provider == "qwen_agent":
-            if not args.audio_native:
-                run_parser.error("qwen_agent requires --audio-native")
-            from tau2.registry import registry
-
-            languages = registry.get_domain_capabilities("gaia2").get(
-                "qwen_agent_languages", []
-            )
-            if (args.language or ["en"])[0] not in languages:
-                run_parser.error(
-                    "qwen_agent requires a domain declaring support for the selected language"
-                )
-            # Each recorded call is the first attempt; infrastructure outcomes
-            # must not be replaced by later successful executions.
-            args.max_retries = 0
-            args.hallucination_retries = 0
-        if not args.audio_native and (
-            args.channel_effects_mode != "regular"
-            or args.speech_effects_mode != "regular"
-        ):
-            raise ValueError("Voice effects modes require --audio-native")
+        if args.played_audio_asr_config and not args.audio_native:
+            run_parser.error("--played-audio-asr-config requires --audio-native")
+        if args.audio_native_provider == "qwen_agent" and not args.audio_native:
+            run_parser.error("qwen_agent requires --audio-native")
         if not benchmark_mode and (
             len(args.domain or []) > 1 or len(args.language or []) > 1
         ):
@@ -737,11 +666,10 @@ def main():
 
         # Build audio-native config if enabled
         audio_native_config = None
-        if not args.audio_native and (
-            args.user_audio_renderer != "standard" or args.saasr_config
-        ):
+        if not args.audio_native and args.saasr_config:
             run_parser.error("SAASR rendering requires --audio-native")
         if args.audio_native:
+            from tau2.data_model.played_audio_asr import PlaybackASRConfig
             from tau2.data_model.saasr import SaasrConfig
 
             saasr_config = None
@@ -750,10 +678,8 @@ def main():
                     saasr_config = SaasrConfig.from_file(args.saasr_config)
                 except (OSError, ValueError) as error:
                     run_parser.error(f"Invalid SAASR configuration: {error}")
-            if (args.user_audio_renderer == "saasr") != (saasr_config is not None):
-                run_parser.error(
-                    "--user-audio-renderer saasr requires --saasr-config and vice versa"
-                )
+            if saasr_config is None and not args.dry_run:
+                run_parser.error("Voice evaluation requires --saasr-config")
             # Resolve model based on provider if not specified
             audio_native_model = args.audio_native_model
             if audio_native_model is None:
@@ -768,13 +694,9 @@ def main():
                     run_parser.error("qwen_agent requires --qwen-agent-config")
                 try:
                     qwen_value = json.loads(Path(args.qwen_agent_config).read_text())
-                    if args.api_config_dir is not None:
+                    if qwen_value.get("api_config_dir") in (None, "config"):
                         qwen_value["api_config_dir"] = str(args.api_config_dir)
-                    if qwen_value.get("api_config_dir"):
-                        qwen_value["api_configuration_resolved"] = False
                     qwen_agent_config = QwenAgentConfig.model_validate(qwen_value)
-                    if qwen_agent_config.api_config_dir:
-                        args.api_config_dir = Path(qwen_agent_config.api_config_dir)
                 except (OSError, ValueError) as exc:
                     run_parser.error(f"invalid Qwen Agent configuration: {exc}")
             elif args.qwen_agent_config:
@@ -798,17 +720,37 @@ def main():
                 use_xml_prompt = True
 
             user_simulation = None
-            if args.user_simulation_config:
+            if args.user_simulation_config or args.api_config_dir:
                 from tau2.data_model.user_simulation import UserSimulationConfig
 
                 try:
-                    user_simulation = UserSimulationConfig.model_validate_json(
-                        Path(args.user_simulation_config).read_text()
+                    caller_values = (
+                        json.loads(Path(args.user_simulation_config).read_text())
+                        if args.user_simulation_config
+                        else {}
                     )
+                    if isinstance(caller_values, dict) and caller_values.get(
+                        "api_config_dir"
+                    ) in (None, "config"):
+                        caller_values["api_config_dir"] = str(args.api_config_dir)
+                    user_simulation = UserSimulationConfig.model_validate(caller_values)
                 except (OSError, ValueError) as exc:
                     run_parser.error(f"invalid user simulation configuration: {exc}")
+            try:
+                asr_overrides = (
+                    json.loads(args.played_audio_asr_config.read_text())
+                    if args.played_audio_asr_config
+                    else {}
+                )
+                if not isinstance(asr_overrides, dict):
+                    raise ValueError("Playback ASR overrides must be a JSON object")
+                played_audio_asr = PlaybackASRConfig.from_api_config(
+                    args.api_config_dir, asr_overrides
+                )
+            except (OSError, ValueError) as error:
+                run_parser.error(f"Invalid playback ASR configuration: {error}")
             audio_native_config = AudioNativeConfig(
-                user_audio_renderer=args.user_audio_renderer,
+                played_audio_asr=played_audio_asr,
                 saasr_config=saasr_config,
                 # Provider
                 provider=args.audio_native_provider,
@@ -898,7 +840,6 @@ def main():
             auto_review=args.auto_review,
             review_mode=args.review_mode,
             review_model=args.review_model,
-            hallucination_retries=args.hallucination_retries,
         )
 
         if not benchmark_mode and args.domain:
@@ -935,7 +876,17 @@ def main():
 
             user_profile = get_api_configuration(str(args.api_config_dir)).text("USER")
             shared_kwargs["llm_user"] = user_profile.litellm_model
-            shared_kwargs["llm_args_user"] = dict(user_profile.args)
+            shared_kwargs["llm_args_user"] = dict(
+                user_profile.args, api_config_dir=str(args.api_config_dir)
+            )
+            if not args.audio_native:
+                agent_profile = get_api_configuration(str(args.api_config_dir)).text(
+                    "AGENT"
+                )
+                args.agent_llm = args.agent_llm or agent_profile.litellm_model
+                args.agent_llm_args = args.agent_llm_args or dict(
+                    agent_profile.args, api_config_dir=str(args.api_config_dir)
+                )
             if args.user_llm is not None or args.user_llm_args is not None:
                 raise ValueError(
                     "Shared API mode selects caller connections through realbench.env"
@@ -949,11 +900,6 @@ def main():
             config = VoiceRunConfig(
                 **shared_kwargs,
                 audio_native_config=audio_native_config,
-                speech_complexity=args.speech_complexity,
-                channel_effects_mode=args.channel_effects_mode,
-                speech_effects_mode=args.speech_effects_mode,
-                pass3_condition=getattr(args, "pass3_condition", None),
-                voice_sampling_seed=getattr(args, "voice_sampling_seed", None),
                 audio_debug=getattr(args, "audio_debug", False),
                 audio_taps=getattr(args, "audio_taps", False),
             )
@@ -983,9 +929,7 @@ def main():
     from tau2.runner.cli import add_pass3_args
 
     add_pass3_args(
-        subparsers.add_parser(
-            "run-pass3", help="Run Pass^3 on three ordinary or crossed trials"
-        ),
+        subparsers.add_parser("run-pass3", help="Run three ordinary trials"),
         add_run_args=add_run_args,
         run_command=run_command,
     )
@@ -1113,7 +1057,9 @@ def main():
         type=Path,
         help="Archived Gaia2 data and language binding for strict historical rescoring",
     )
-    evaluate_parser.add_argument("--api-config-dir", type=Path)
+    evaluate_parser.add_argument(
+        "--api-config-dir", type=Path, default=Path(DEFAULT_API_CONFIG_DIR)
+    )
     evaluate_parser.set_defaults(func=lambda args: run_evaluate_trajectories(args))
 
     # Review command - LLM-based conversation review
@@ -1181,39 +1127,6 @@ def main():
         help=f"LLM model to use for review calls. Default is {DEFAULT_LLM_EVAL_USER_SIMULATOR}.",
     )
     review_parser.set_defaults(func=lambda args: run_review(args))
-
-    # Leaderboard command
-    leaderboard_parser = subparsers.add_parser(
-        "leaderboard", help="Show historical tau-bench domain leaderboards"
-    )
-    leaderboard_parser.add_argument(
-        "--domain",
-        "-d",
-        type=str,
-        choices=["retail", "airline", "telecom", "banking_knowledge"],
-        default=None,
-        help="Historical domain filter; this command does not run Gaia2 evaluations.",
-    )
-    leaderboard_parser.add_argument(
-        "--metric",
-        "-m",
-        type=str,
-        choices=["pass_1", "pass_2", "pass_3", "pass_4", "cost"],
-        default="pass_1",
-        help="Metric to rank by. Default is 'pass_1'.",
-    )
-    leaderboard_parser.add_argument(
-        "--limit",
-        "-n",
-        type=int,
-        default=None,
-        help="Limit the number of entries to show.",
-    )
-    leaderboard_parser.set_defaults(func=lambda args: run_leaderboard(args))
-
-    from tau2.scripts.leaderboard.cli import add_submit_args
-
-    add_submit_args(subparsers.add_parser("submit", help="Leaderboard submissions"))
 
     # Convert results format command
     convert_parser = subparsers.add_parser(
@@ -1353,17 +1266,6 @@ def run_review(args):
             log_llm=args.log_llm,
             review_model=args.review_model,
         )
-
-
-def run_leaderboard(args):
-    """Show the tau-bench leaderboard."""
-    from tau2.scripts.leaderboard.leaderboard import show_leaderboard
-
-    show_leaderboard(
-        domain=args.domain,
-        metric=args.metric,
-        limit=args.limit,
-    )
 
 
 def run_convert_results(args):

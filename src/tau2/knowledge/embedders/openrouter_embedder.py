@@ -12,6 +12,7 @@ import numpy as np
 from openai import APIConnectionError, APIError, OpenAI, RateLimitError
 
 from tau2.knowledge.embedders.base import BaseEmbedder
+from tau2.utils.env_config import configured_default
 
 # From https://huggingface.co/Qwen/Qwen3-Embedding-8B#vllm-usage
 DEFAULT_QWEN_QUERY_INSTRUCTION = (
@@ -60,7 +61,9 @@ class OpenRouterEmbedder(BaseEmbedder):
 
     def __init__(
         self,
-        model: str = "qwen3-embedding-8b",
+        model: str = configured_default(
+            "OPENROUTER_EMBEDDING_MODEL", "qwen3-embedding-8b"
+        ),
         api_key: Optional[str] = None,
         encoding_format: str = "float",
         prefix: str = "",

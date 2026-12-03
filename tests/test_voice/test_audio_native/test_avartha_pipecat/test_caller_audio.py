@@ -3,8 +3,10 @@ import audioop
 import numpy as np
 import pytest
 
-from tau2.voice.audio_native.audio_converter import StreamingTelephonyConverter
-from tau2.voice.audio_native.avartha_pipecat.caller_audio import CallerAudioUpsampler
+from tau2.voice.audio_native.audio_converter import (
+    CallerAudioUpsampler,
+    StreamingTelephonyConverter,
+)
 
 
 def _tone_ulaw(hz, seconds=1.0, amplitude=8000):
@@ -45,9 +47,8 @@ def test_no_mirror_image_above_4khz():
     audio = _tone_ulaw(3000)
     fixed = CallerAudioUpsampler(16000).convert_input(audio)
     assert _level_db(fixed, 3000) - _level_db(fixed, 5000) > 35
-    # The shared linear-interpolation converter keeps the twin within 15 dB.
-    linear = StreamingTelephonyConverter(input_sample_rate=16000).convert_input(audio)
-    assert _level_db(linear, 3000) - _level_db(linear, 5000) < 15
+    shared = StreamingTelephonyConverter(input_sample_rate=16000).convert_input(audio)
+    assert shared == fixed
 
 
 def test_the_voice_band_keeps_its_level():

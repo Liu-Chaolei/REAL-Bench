@@ -21,7 +21,6 @@ from tau2.user.user_simulator_base import (
 # They will emit DeprecationWarning when used.
 
 _VOICE_LAZY_IMPORTS = {
-    "VoiceUserSimulator": "tau2.user.user_simulator_voice",
     "VoiceStreamingUserSimulator": "tau2.user.user_simulator_streaming",
 }
 
@@ -70,7 +69,6 @@ __all__ = [
     "UserSimulator",
     "DummyUser",
     # Voice users (lazy imports)
-    "VoiceUserSimulator",
     "VoiceStreamingUserSimulator",
     # Deprecated aliases (kept for backward compatibility)
     "BaseUser",

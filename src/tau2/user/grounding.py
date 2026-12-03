@@ -50,6 +50,7 @@ def _validate_user_candidate(
 ):
     """Check a candidate before speech synthesis using only permitted evidence."""
     response = generate(
+        api_role="USER_GROUNDING",
         model=model,
         messages=[
             SystemMessage(

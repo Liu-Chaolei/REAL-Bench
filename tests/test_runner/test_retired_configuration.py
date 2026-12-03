@@ -4,12 +4,12 @@ import argparse
 
 import pytest
 
+from tau2.adapters.registry import create_adapter
 from tau2.agent.discrete_time_audio_native_agent import DiscreteTimeAudioNativeAgent
 from tau2.cli import add_run_args
 from tau2.data_model.run_config import AudioNativeConfig, RecordedAudioNativeConfig
 from tau2.data_model.simulation import Info, Results, TextRunConfig, VoiceRunConfig
 from tau2.runner.checkpoint import try_resume
-from tau2.voice.audio_native.adapter import create_adapter
 
 
 def saved_results(provider):
@@ -90,3 +90,13 @@ def test_cli_exposes_current_providers_and_no_live_config():
     assert VoiceRunConfig(audio_native_config=AudioNativeConfig(provider="openai"))
     recorded = Info.read_audio_config(AudioNativeConfig(provider="openai"))
     assert RecordedAudioNativeConfig.model_validate(recorded).provider == "openai"
+
+
+def test_legacy_standard_caller_is_readable_only_in_recorded_settings():
+    settings = {"provider": "openai", "user_audio_renderer": "standard"}
+    assert (
+        RecordedAudioNativeConfig.model_validate(settings).user_audio_renderer
+        == "standard"
+    )
+    with pytest.raises(ValueError, match="user_audio_renderer"):
+        AudioNativeConfig.model_validate(settings)

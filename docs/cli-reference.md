@@ -10,8 +10,7 @@ uv run --frozen python scripts/generate_cli_reference.py
 ```
 
 For how the commands fit together, see
-[Running the benchmark](running-the-benchmark.md) and the
-[submission guide](leaderboard-submission.md). Terms are defined in the
+[Running the benchmark](running-the-benchmark.md). Terms are defined in the
 [glossary](glossary.md). `tau2 intro` prints a short overview in the terminal.
 
 ## Commands
@@ -20,10 +19,9 @@ For how the commands fit together, see
 |---|---|
 | [`tau2 metrics`](#tau2-metrics) | REAL-derived saved-run diagnostics |
 | [`tau2 gaia2`](#tau2-gaia2) | Import and verify native Gaia2 task data |
-| [`tau2 gaia2-series`](#tau2-gaia2-series) | Author and validate related Gaia2 task continuations |
 | [`tau2 benchmarks`](#tau2-benchmarks) | Released benchmark manifests and their pins |
 | [`tau2 run`](#tau2-run) | Run a benchmark |
-| [`tau2 run-pass3`](#tau2-run-pass3) | Run Pass^3 on three ordinary or crossed trials |
+| [`tau2 run-pass3`](#tau2-run-pass3) | Run three ordinary trials |
 | [`tau2 view`](#tau2-view) | View simulation results |
 | [`tau2 domain`](#tau2-domain) | Show domain documentation |
 | [`tau2 start`](#tau2-start) | Start all servers |
@@ -32,8 +30,6 @@ For how the commands fit together, see
 | [`tau2 check-data`](#tau2-check-data) | Check if data directory is properly configured |
 | [`tau2 evaluate-trajs`](#tau2-evaluate-trajs) | Evaluate trajectories and update rewards |
 | [`tau2 review`](#tau2-review) | Run LLM-based conversation review on simulation results |
-| [`tau2 leaderboard`](#tau2-leaderboard) | Show historical tau-bench domain leaderboards |
-| [`tau2 submit`](#tau2-submit) | Leaderboard submissions |
 | [`tau2 convert-results`](#tau2-convert-results) | Convert simulation results between storage formats |
 
 ## `tau2 metrics`
@@ -65,8 +61,8 @@ options:
   --output OUTPUT
   --config CONFIG
   --api-config-dir API_CONFIG_DIR
-  --only ONLY           Comma-separated intent,execution,voice,interaction,state_inter
-                        action,conciseness
+  --only ONLY           Comma-separated
+                        intent,execution,voice,state_interaction,conciseness
   --dry-run
 ```
 
@@ -188,353 +184,6 @@ options:
   --seal             Pin a verified import for evaluation
 ```
 
-## `tau2 gaia2-series`
-
-```text
-usage: tau2 gaia2-series [-h]
-                         {repair-light,revalidate-series,audit-questions,repair-acceptance,inventory,full,recover,generate,repair,verify,review,review-sheet,import-review,export,status}
-                         ...
-
-positional arguments:
-  {repair-light,revalidate-series,audit-questions,repair-acceptance,inventory,full,recover,generate,repair,verify,review,review-sheet,import-review,export,status}
-    repair-light        Repair the frozen 399-task queue; keep the 401 passed tasks
-                        unchanged
-    revalidate-series   Source-isolated planning, full legacy audit and bounded
-                        rebuild
-    audit-questions     Audit every frozen legacy-reviewed request pair
-    repair-acceptance   Run one isolated MiMo repair acceptance
-    inventory           Index and pin all 800 sealed tasks
-    full                Run resumable 800-task generation, repair and review
-    recover             Repair failed records and rerun verification/review
-    generate            Write and reference-check two continuations per task
-                        (resumable)
-    repair              Repair explicit failed tasks with a persistent extra budget
-    verify              Check material, execute references and strictly replay without
-                        models
-    review              Independently review full candidates and write human review
-                        sheets
-    review-sheet        Write readable tasks and unsigned human decision templates
-    import-review       Import content-bound human decisions
-    export              Require 800 accepted series, or explicitly export draft
-                        coverage
-    status              Report all 800 tasks, review coverage and model usage
-
-options:
-  -h, --help            show this help message and exit
-```
-
-### `tau2 gaia2-series repair-light`
-
-```text
-usage: tau2 gaia2-series repair-light [-h] --dataset DATASET --output OUTPUT --config
-                                      CONFIG [--concurrency CONCURRENCY]
-                                      [--per-key-concurrency PER_KEY_CONCURRENCY]
-                                      [--task-limit TASK_LIMIT]
-                                      [--retry-from RETRY_FROM]
-                                      [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET     Existing completed audit version with repair-queue.json
-  --output OUTPUT
-  --config CONFIG
-  --concurrency CONCURRENCY
-                        Concurrent tasks; reuse saved setting on resume
-  --per-key-concurrency PER_KEY_CONCURRENCY
-                        Maximum simultaneous requests per MiMo key; reuse saved
-                        setting on resume
-  --task-limit TASK_LIMIT
-                        Process only the first N frozen queue tasks in this run
-  --retry-from RETRY_FROM
-                        Explicitly create a new protocol round from a stopped
-                        lightweight run
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series revalidate-series`
-
-```text
-usage: tau2 gaia2-series revalidate-series [-h] --dataset DATASET --output OUTPUT
-                                           --config CONFIG
-                                           [--audit-concurrency AUDIT_CONCURRENCY]
-                                           [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --output OUTPUT
-  --config CONFIG
-  --audit-concurrency AUDIT_CONCURRENCY
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series audit-questions`
-
-```text
-usage: tau2 gaia2-series audit-questions [-h] --dataset DATASET --config CONFIG
-                                         [--concurrency CONCURRENCY]
-                                         [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --config CONFIG
-  --concurrency CONCURRENCY
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series repair-acceptance`
-
-```text
-usage: tau2 gaia2-series repair-acceptance [-h] --dataset DATASET --output OUTPUT
-                                           --task-id TASK_ID --config CONFIG
-                                           [--content-attempts CONTENT_ATTEMPTS]
-                                           [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --output OUTPUT
-  --task-id TASK_ID
-  --config CONFIG
-  --content-attempts CONTENT_ATTEMPTS
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series inventory`
-
-```text
-usage: tau2 gaia2-series inventory [-h] [--source SOURCE] --output OUTPUT
-                                   [--seed SEED] [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --source SOURCE
-  --output OUTPUT
-  --seed SEED
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series full`
-
-```text
-usage: tau2 gaia2-series full [-h] --dataset DATASET --config CONFIG
-                              [--start-concurrency START_CONCURRENCY]
-                              [--max-concurrency MAX_CONCURRENCY]
-                              [--request-timeout REQUEST_TIMEOUT]
-                              [--provider-attempts PROVIDER_ATTEMPTS] [--dry-run]
-                              [--api-key-pool API_KEY_POOL [API_KEY_POOL ...]]
-                              [--per-key-concurrency PER_KEY_CONCURRENCY]
-                              [--fixed-concurrency] [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --config CONFIG
-  --start-concurrency START_CONCURRENCY
-  --max-concurrency MAX_CONCURRENCY
-  --request-timeout REQUEST_TIMEOUT
-  --provider-attempts PROVIDER_ATTEMPTS
-  --dry-run
-  --api-key-pool API_KEY_POOL [API_KEY_POOL ...]
-  --per-key-concurrency PER_KEY_CONCURRENCY
-  --fixed-concurrency
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series recover`
-
-```text
-usage: tau2 gaia2-series recover [-h] --dataset DATASET --config CONFIG
-                                 [--repair-rounds REPAIR_ROUNDS]
-                                 [--concurrency CONCURRENCY]
-                                 [--request-timeout REQUEST_TIMEOUT]
-                                 [--provider-attempts PROVIDER_ATTEMPTS]
-                                 [--api-key-pool API_KEY_POOL [API_KEY_POOL ...]]
-                                 [--per-key-concurrency PER_KEY_CONCURRENCY]
-                                 [--fixed-concurrency] [--dry-run]
-                                 [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --config CONFIG
-  --repair-rounds REPAIR_ROUNDS
-  --concurrency CONCURRENCY
-  --request-timeout REQUEST_TIMEOUT
-  --provider-attempts PROVIDER_ATTEMPTS
-  --api-key-pool API_KEY_POOL [API_KEY_POOL ...]
-  --per-key-concurrency PER_KEY_CONCURRENCY
-  --fixed-concurrency
-  --dry-run
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series generate`
-
-```text
-usage: tau2 gaia2-series generate [-h] --dataset DATASET
-                                  [--task-ids TASK_IDS [TASK_IDS ...] | --pilot |
-                                  --pilot-per-category PILOT_PER_CATEGORY] --config
-                                  CONFIG [--concurrency CONCURRENCY]
-                                  [--request-timeout REQUEST_TIMEOUT]
-                                  [--provider-attempts PROVIDER_ATTEMPTS]
-                                  [--stop-on-provider-error] [--dry-run]
-                                  [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --task-ids TASK_IDS [TASK_IDS ...]
-  --pilot               Fixed 50-task human pilot
-  --pilot-per-category PILOT_PER_CATEGORY
-  --config CONFIG
-  --concurrency CONCURRENCY
-                        Operational worker override; preserves authored content
-  --request-timeout REQUEST_TIMEOUT
-                        Seconds allowed per model request
-  --provider-attempts PROVIDER_ATTEMPTS
-                        Bounded attempts per transient API failure (1 to 3)
-  --stop-on-provider-error
-                        Stop the whole batch instead of isolating a failed task
-  --dry-run             Report scope without model calls
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series repair`
-
-```text
-usage: tau2 gaia2-series repair [-h] --dataset DATASET
-                                [--task-ids TASK_IDS [TASK_IDS ...] | --pilot |
-                                --pilot-per-category PILOT_PER_CATEGORY] --config
-                                CONFIG [--concurrency CONCURRENCY]
-                                [--request-timeout REQUEST_TIMEOUT]
-                                [--provider-attempts PROVIDER_ATTEMPTS]
-                                [--stop-on-provider-error] [--dry-run]
-                                [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --task-ids TASK_IDS [TASK_IDS ...]
-  --pilot               Fixed 50-task human pilot
-  --pilot-per-category PILOT_PER_CATEGORY
-  --config CONFIG
-  --concurrency CONCURRENCY
-                        Operational worker override; preserves authored content
-  --request-timeout REQUEST_TIMEOUT
-                        Seconds allowed per model request
-  --provider-attempts PROVIDER_ATTEMPTS
-                        Bounded attempts per transient API failure (1 to 3)
-  --stop-on-provider-error
-                        Stop the whole batch instead of isolating a failed task
-  --dry-run             Report scope without model calls
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series verify`
-
-```text
-usage: tau2 gaia2-series verify [-h] --dataset DATASET
-                                [--task-ids TASK_IDS [TASK_IDS ...] | --pilot |
-                                --pilot-per-category PILOT_PER_CATEGORY]
-                                [--workers WORKERS] [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --task-ids TASK_IDS [TASK_IDS ...]
-  --pilot               Fixed 50-task human pilot
-  --pilot-per-category PILOT_PER_CATEGORY
-  --workers WORKERS
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series review`
-
-```text
-usage: tau2 gaia2-series review [-h] --dataset DATASET
-                                [--task-ids TASK_IDS [TASK_IDS ...] | --pilot |
-                                --pilot-per-category PILOT_PER_CATEGORY] --config
-                                CONFIG [--concurrency CONCURRENCY]
-                                [--request-timeout REQUEST_TIMEOUT]
-                                [--provider-attempts PROVIDER_ATTEMPTS]
-                                [--stop-on-provider-error]
-                                [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --task-ids TASK_IDS [TASK_IDS ...]
-  --pilot               Fixed 50-task human pilot
-  --pilot-per-category PILOT_PER_CATEGORY
-  --config CONFIG
-  --concurrency CONCURRENCY
-                        Operational worker override; preserves authored content
-  --request-timeout REQUEST_TIMEOUT
-                        Seconds allowed per model request
-  --provider-attempts PROVIDER_ATTEMPTS
-                        Bounded attempts per transient API failure (1 to 3)
-  --stop-on-provider-error
-                        Stop the whole batch instead of isolating a failed task
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series review-sheet`
-
-```text
-usage: tau2 gaia2-series review-sheet [-h] --dataset DATASET
-                                      [--task-ids TASK_IDS [TASK_IDS ...] | --pilot |
-                                      --pilot-per-category PILOT_PER_CATEGORY]
-                                      [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --task-ids TASK_IDS [TASK_IDS ...]
-  --pilot               Fixed 50-task human pilot
-  --pilot-per-category PILOT_PER_CATEGORY
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series import-review`
-
-```text
-usage: tau2 gaia2-series import-review [-h] --dataset DATASET --decisions DECISIONS
-                                       [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --decisions DECISIONS
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series export`
-
-```text
-usage: tau2 gaia2-series export [-h] --dataset DATASET [--allow-partial]
-                                [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --allow-partial       Write explicitly incomplete draft-export only
-  --api-config-dir API_CONFIG_DIR
-```
-
-### `tau2 gaia2-series status`
-
-```text
-usage: tau2 gaia2-series status [-h] --dataset DATASET
-                                [--api-config-dir API_CONFIG_DIR]
-
-options:
-  -h, --help            show this help message and exit
-  --dataset DATASET
-  --api-config-dir API_CONFIG_DIR
-```
-
 ## `tau2 benchmarks`
 
 ```text
@@ -560,11 +209,11 @@ options:
 ## `tau2 run`
 
 ```text
-usage: tau2 run [-h] [--communicate-scorer {semantic,substring}]
-                [--communicate-judge JSON] [--language {en}]
-                [--benchmark {gaia2,none}] [--dry-run] [--json]
-                [--global-limit GLOBAL_LIMIT] [--voice VOICE] [--domain {gaia2}]
-                [--num-trials NUM_TRIALS]
+usage: tau2 run [-h] [--played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG]
+                [--communicate-scorer {semantic,substring}] [--communicate-judge JSON]
+                [--language {en}] [--benchmark {none,compact,gaia2}] [--dry-run]
+                [--json] [--global-limit GLOBAL_LIMIT] [--voice VOICE]
+                [--domain {gaia2}] [--num-trials NUM_TRIALS]
                 [--agent {llm_agent,llm_agent_gt,llm_agent_solo,discrete_time_audio_native_agent}]
                 [--agent-llm AGENT_LLM] [--agent-llm-args AGENT_LLM_ARGS]
                 [--user {user_simulator,dummy_user,voice_streaming_user_simulator}]
@@ -577,13 +226,11 @@ usage: tau2 run [-h] [--communicate-scorer {semantic,substring}]
                 [--workers WORKERS] [--provider-limit PROVIDER_LIMIT] [--seed SEED]
                 [--log-level LOG_LEVEL] [--judge-from-user-llm]
                 [--api-config-dir API_CONFIG_DIR] [--metrics-config METRICS_CONFIG]
-                [--active-metrics-config ACTIVE_METRICS_CONFIG]
-                [--gaia2-allow-stale-runtime] [--verbose-logs] [--audio-debug]
-                [--audio-taps] [--llm-log-mode {all,latest}]
+                [--active-metrics-config ACTIVE_METRICS_CONFIG] [--verbose-logs]
+                [--audio-debug] [--audio-taps] [--llm-log-mode {all,latest}]
                 [--max-retries MAX_RETRIES] [--retry-delay RETRY_DELAY]
                 [--enforce-communication-protocol] [--user-persona USER_PERSONA]
-                [--user-audio-renderer {standard,saasr}] [--saasr-config SAASR_CONFIG]
-                [--audio-native]
+                [--saasr-config SAASR_CONFIG] [--audio-native]
                 [--audio-native-provider {openai,xai,nova,qwen,qwen_agent,avartha_pipecat,phonic,livekit,launa}]
                 [--cascaded-config CASCADED_CONFIG]
                 [--audio-native-model AUDIO_NATIVE_MODEL]
@@ -594,9 +241,6 @@ usage: tau2 run [-h] [--communicate-scorer {semantic,substring}]
                 [--reasoning-effort {minimal,low,medium,high,xhigh}]
                 [--tick-duration TICK_DURATION]
                 [--max-steps-seconds MAX_STEPS_SECONDS]
-                [--speech-complexity {control,regular,control_audio,control_accents,control_behavior,control_audio_accents,control_audio_behavior,control_accents_behavior}]
-                [--channel-effects-mode {light,regular,heavy}]
-                [--speech-effects-mode {light,regular,heavy}]
                 [--pcm-sample-rate PCM_SAMPLE_RATE] [--telephony-rate TELEPHONY_RATE]
                 [--wait-to-respond-other WAIT_TO_RESPOND_OTHER]
                 [--wait-to-respond-self WAIT_TO_RESPOND_SELF]
@@ -607,10 +251,11 @@ usage: tau2 run [-h] [--communicate-scorer {semantic,substring}]
                 [--silence-annotation-threshold SILENCE_ANNOTATION_THRESHOLD]
                 [--xml-prompt | --no-xml-prompt] [--auto-resume] [--auto-review]
                 [--review-mode {full,user}] [--review-model REVIEW_MODEL]
-                [--hallucination-retries HALLUCINATION_RETRIES]
 
 options:
   -h, --help            show this help message and exit
+  --played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG
+                        JSON overrides for evaluation-side playback transcription.
   --communicate-scorer {semantic,substring}
                         Communicate-info scorer: the pinned semantic LLM judge
                         (default) or the original substring matching (custom runs
@@ -619,9 +264,9 @@ options:
                         Semantic judge overrides, e.g. {"model": "...", "model_args":
                         {...}}.
   --language {en}       Gaia2 call language (English only).
-  --benchmark {gaia2,none}
-                        Gaia2 release manifest; use 'none' for an explicit Gaia2 task-
-                        set run.
+  --benchmark {none,compact,gaia2}
+                        Installed released benchmark manifest; use 'none' for an
+                        explicit Gaia2 task-set run.
   --dry-run             Resolve and display the run without provider calls or output
                         writes.
   --json                Released benchmarks: print the full resolved plan (with --dry-
@@ -639,13 +284,14 @@ options:
   --agent {llm_agent,llm_agent_gt,llm_agent_solo,discrete_time_audio_native_agent}
                         The agent implementation to use. Default is llm_agent.
   --agent-llm AGENT_LLM
-                        The LLM to use for the agent. Default is gpt-4.1-2025-04-14.
+                        Historical model override; the default Agent connection comes
+                        from config/qw.env.
   --agent-llm-args AGENT_LLM_ARGS
                         The arguments to pass to the LLM for the agent. Default is
                         '{"temperature": 0.0}'.
   --user {user_simulator,dummy_user,voice_streaming_user_simulator}
                         The user implementation to use. Default is user_simulator.
-  --user-llm USER_LLM   The LLM to use for the user. Default is gpt-4.1-2025-04-14.
+  --user-llm USER_LLM   The LLM to use for the user. Default is qwen3.8-flash.
   --user-llm-args USER_LLM_ARGS
                         The arguments to pass to the LLM for the user. Default is
                         '{"temperature": 0.0}'.
@@ -696,14 +342,12 @@ options:
   --judge-from-user-llm
                         Shared API mode: use USER for judges only
   --api-config-dir API_CONFIG_DIR
-                        Shared qwaudio API configuration directory
+                        Directory containing config.env, qw.env and realbench.env
+                        (default: repository config/).
   --metrics-config METRICS_CONFIG
                         Independent diagnostic YAML profile
   --active-metrics-config ACTIVE_METRICS_CONFIG
                         Active metric YAML profile
-  --gaia2-allow-stale-runtime
-                        Skip the Gaia2 runtime seal comparison for development smoke
-                        runs
   --verbose-logs        Enable verbose logging: saves LLM call logs, audio files, per-
                         task logs, and ticks (for audio-native). Files are saved to
                         the save directory (auto-generated if --save-to not
@@ -733,9 +377,6 @@ options:
                         weighted probabilities. Examples: '{"verbosity": "minimal"}',
                         '{"verbosity": {"minimal": 0.8, "standard": 0.2}}'. If not
                         provided, uses default behavior (standard verbosity).
-  --user-audio-renderer {standard,saasr}
-                        Caller audio renderer; saasr adds a continuous multi-speaker
-                        scene.
   --saasr-config SAASR_CONFIG
                         SAASR worker and scene JSON configuration
   --audio-native        Enable audio-native mode using DiscreteTimeAudioNativeAgent
@@ -764,9 +405,8 @@ options:
                         live extra and AVARTHA_API_KEY.
   --realtime-generation, --no-realtime-generation
                         Run user LLM/TTS generation without blocking audio ticks.
-                        Defaults to enabled for qwen_agent and avartha_pipecat and
-                        disabled for other providers. Use --no-realtime-generation to
-                        disable.
+                        Defaults to enabled for the SAASR caller renderer. Use --no-
+                        realtime-generation to disable.
   --reasoning-effort {minimal,low,medium,high,xhigh}
                         Reasoning effort for thinking models. Only applies to
                         providers that support it (e.g. OpenAI).
@@ -776,15 +416,6 @@ options:
   --max-steps-seconds MAX_STEPS_SECONDS
                         Maximum conversation duration in seconds; 0 disables the
                         limit. Default is 1200.
-  --speech-complexity {control,regular,control_audio,control_accents,control_behavior,control_audio_accents,control_audio_behavior,control_accents_behavior}
-                        Speech complexity level for audio effects. Default is
-                        'regular'.
-  --channel-effects-mode {light,regular,heavy}
-                        Caller channel overlay for voice runs; regular keeps existing
-                        acoustics.
-  --speech-effects-mode {light,regular,heavy}
-                        Caller speech-behavior overlay for voice runs; regular keeps
-                        existing behavior.
   --pcm-sample-rate PCM_SAMPLE_RATE
                         User simulator PCM synthesis sample rate. Default is 16000.
   --telephony-rate TELEPHONY_RATE
@@ -821,18 +452,16 @@ options:
                         Review mode when --auto-review is enabled: 'full' (agent+user
                         errors, default) or 'user' (user simulator only).
   --review-model REVIEW_MODEL
-                        LLM model to use for review calls. Default is claude-opus-4-5.
-  --hallucination-retries HALLUCINATION_RETRIES
-                        Max retries when a user simulator hallucination is detected
-                        (full-duplex only). Set to 0 to disable.
+                        LLM model to use for review calls. Default is qwen3.8-flash.
 ```
 
 ## `tau2 run-pass3`
 
 ```text
-usage: tau2 run-pass3 [-h] [--communicate-scorer {semantic,substring}]
+usage: tau2 run-pass3 [-h] [--played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG]
+                      [--communicate-scorer {semantic,substring}]
                       [--communicate-judge JSON] [--language {en}]
-                      [--benchmark {gaia2,none}] [--dry-run] [--json]
+                      [--benchmark {none,compact,gaia2}] [--dry-run] [--json]
                       [--global-limit GLOBAL_LIMIT] [--voice VOICE] [--domain {gaia2}]
                       [--num-trials NUM_TRIALS]
                       [--agent {llm_agent,llm_agent_gt,llm_agent_solo,discrete_time_audio_native_agent}]
@@ -849,12 +478,10 @@ usage: tau2 run-pass3 [-h] [--communicate-scorer {semantic,substring}]
                       [--log-level LOG_LEVEL] [--judge-from-user-llm]
                       [--api-config-dir API_CONFIG_DIR]
                       [--metrics-config METRICS_CONFIG]
-                      [--active-metrics-config ACTIVE_METRICS_CONFIG]
-                      [--gaia2-allow-stale-runtime] [--verbose-logs] [--audio-debug]
-                      [--audio-taps] [--llm-log-mode {all,latest}]
+                      [--active-metrics-config ACTIVE_METRICS_CONFIG] [--verbose-logs]
+                      [--audio-debug] [--audio-taps] [--llm-log-mode {all,latest}]
                       [--max-retries MAX_RETRIES] [--retry-delay RETRY_DELAY]
                       [--enforce-communication-protocol] [--user-persona USER_PERSONA]
-                      [--user-audio-renderer {standard,saasr}]
                       [--saasr-config SAASR_CONFIG] [--audio-native]
                       [--audio-native-provider {openai,xai,nova,qwen,qwen_agent,avartha_pipecat,phonic,livekit,launa}]
                       [--cascaded-config CASCADED_CONFIG]
@@ -866,9 +493,6 @@ usage: tau2 run-pass3 [-h] [--communicate-scorer {semantic,substring}]
                       [--reasoning-effort {minimal,low,medium,high,xhigh}]
                       [--tick-duration TICK_DURATION]
                       [--max-steps-seconds MAX_STEPS_SECONDS]
-                      [--speech-complexity {control,regular,control_audio,control_accents,control_behavior,control_audio_accents,control_audio_behavior,control_accents_behavior}]
-                      [--channel-effects-mode {light,regular,heavy}]
-                      [--speech-effects-mode {light,regular,heavy}]
                       [--pcm-sample-rate PCM_SAMPLE_RATE]
                       [--telephony-rate TELEPHONY_RATE]
                       [--wait-to-respond-other WAIT_TO_RESPOND_OTHER]
@@ -880,12 +504,11 @@ usage: tau2 run-pass3 [-h] [--communicate-scorer {semantic,substring}]
                       [--silence-annotation-threshold SILENCE_ANNOTATION_THRESHOLD]
                       [--xml-prompt | --no-xml-prompt] [--auto-resume] [--auto-review]
                       [--review-mode {full,user}] [--review-model REVIEW_MODEL]
-                      [--hallucination-retries HALLUCINATION_RETRIES]
-                      [--pass3-mode {generic,crossed}]
-                      [--regular-results REGULAR_RESULTS]
 
 options:
   -h, --help            show this help message and exit
+  --played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG
+                        JSON overrides for evaluation-side playback transcription.
   --communicate-scorer {semantic,substring}
                         Communicate-info scorer: the pinned semantic LLM judge
                         (default) or the original substring matching (custom runs
@@ -894,9 +517,9 @@ options:
                         Semantic judge overrides, e.g. {"model": "...", "model_args":
                         {...}}.
   --language {en}       Gaia2 call language (English only).
-  --benchmark {gaia2,none}
-                        Gaia2 release manifest; use 'none' for an explicit Gaia2 task-
-                        set run.
+  --benchmark {none,compact,gaia2}
+                        Installed released benchmark manifest; use 'none' for an
+                        explicit Gaia2 task-set run.
   --dry-run             Resolve and display the run without provider calls or output
                         writes.
   --json                Released benchmarks: print the full resolved plan (with --dry-
@@ -914,13 +537,14 @@ options:
   --agent {llm_agent,llm_agent_gt,llm_agent_solo,discrete_time_audio_native_agent}
                         The agent implementation to use. Default is llm_agent.
   --agent-llm AGENT_LLM
-                        The LLM to use for the agent. Default is gpt-4.1-2025-04-14.
+                        Historical model override; the default Agent connection comes
+                        from config/qw.env.
   --agent-llm-args AGENT_LLM_ARGS
                         The arguments to pass to the LLM for the agent. Default is
                         '{"temperature": 0.0}'.
   --user {user_simulator,dummy_user,voice_streaming_user_simulator}
                         The user implementation to use. Default is user_simulator.
-  --user-llm USER_LLM   The LLM to use for the user. Default is gpt-4.1-2025-04-14.
+  --user-llm USER_LLM   The LLM to use for the user. Default is qwen3.8-flash.
   --user-llm-args USER_LLM_ARGS
                         The arguments to pass to the LLM for the user. Default is
                         '{"temperature": 0.0}'.
@@ -971,14 +595,12 @@ options:
   --judge-from-user-llm
                         Shared API mode: use USER for judges only
   --api-config-dir API_CONFIG_DIR
-                        Shared qwaudio API configuration directory
+                        Directory containing config.env, qw.env and realbench.env
+                        (default: repository config/).
   --metrics-config METRICS_CONFIG
                         Independent diagnostic YAML profile
   --active-metrics-config ACTIVE_METRICS_CONFIG
                         Active metric YAML profile
-  --gaia2-allow-stale-runtime
-                        Skip the Gaia2 runtime seal comparison for development smoke
-                        runs
   --verbose-logs        Enable verbose logging: saves LLM call logs, audio files, per-
                         task logs, and ticks (for audio-native). Files are saved to
                         the save directory (auto-generated if --save-to not
@@ -1008,9 +630,6 @@ options:
                         weighted probabilities. Examples: '{"verbosity": "minimal"}',
                         '{"verbosity": {"minimal": 0.8, "standard": 0.2}}'. If not
                         provided, uses default behavior (standard verbosity).
-  --user-audio-renderer {standard,saasr}
-                        Caller audio renderer; saasr adds a continuous multi-speaker
-                        scene.
   --saasr-config SAASR_CONFIG
                         SAASR worker and scene JSON configuration
   --audio-native        Enable audio-native mode using DiscreteTimeAudioNativeAgent
@@ -1039,9 +658,8 @@ options:
                         live extra and AVARTHA_API_KEY.
   --realtime-generation, --no-realtime-generation
                         Run user LLM/TTS generation without blocking audio ticks.
-                        Defaults to enabled for qwen_agent and avartha_pipecat and
-                        disabled for other providers. Use --no-realtime-generation to
-                        disable.
+                        Defaults to enabled for the SAASR caller renderer. Use --no-
+                        realtime-generation to disable.
   --reasoning-effort {minimal,low,medium,high,xhigh}
                         Reasoning effort for thinking models. Only applies to
                         providers that support it (e.g. OpenAI).
@@ -1051,15 +669,6 @@ options:
   --max-steps-seconds MAX_STEPS_SECONDS
                         Maximum conversation duration in seconds; 0 disables the
                         limit. Default is 1200.
-  --speech-complexity {control,regular,control_audio,control_accents,control_behavior,control_audio_accents,control_audio_behavior,control_accents_behavior}
-                        Speech complexity level for audio effects. Default is
-                        'regular'.
-  --channel-effects-mode {light,regular,heavy}
-                        Caller channel overlay for voice runs; regular keeps existing
-                        acoustics.
-  --speech-effects-mode {light,regular,heavy}
-                        Caller speech-behavior overlay for voice runs; regular keeps
-                        existing behavior.
   --pcm-sample-rate PCM_SAMPLE_RATE
                         User simulator PCM synthesis sample rate. Default is 16000.
   --telephony-rate TELEPHONY_RATE
@@ -1096,16 +705,7 @@ options:
                         Review mode when --auto-review is enabled: 'full' (agent+user
                         errors, default) or 'user' (user simulator only).
   --review-model REVIEW_MODEL
-                        LLM model to use for review calls. Default is claude-opus-4-5.
-  --hallucination-retries HALLUCINATION_RETRIES
-                        Max retries when a user simulator hallucination is detected
-                        (full-duplex only). Set to 0 to disable.
-  --pass3-mode {generic,crossed}
-                        Generic repeated trials (default), or crossed R/C/S voice
-                        conditions.
-  --regular-results REGULAR_RESULTS
-                        Existing ordinary seed-42 regular results to reuse read-only
-                        in crossed mode.
+                        LLM model to use for review calls. Default is qwen3.8-flash.
 ```
 
 ## `tau2 view`
@@ -1242,126 +842,7 @@ options:
                         Only review simulations for these task IDs
   --log-llm             Log LLM request/response for each review call
   --review-model REVIEW_MODEL
-                        LLM model to use for review calls. Default is claude-opus-4-5.
-```
-
-## `tau2 leaderboard`
-
-```text
-usage: tau2 leaderboard [-h] [--domain {retail,airline,telecom,banking_knowledge}]
-                        [--metric {pass_1,pass_2,pass_3,pass_4,cost}] [--limit LIMIT]
-
-options:
-  -h, --help            show this help message and exit
-  --domain {retail,airline,telecom,banking_knowledge}, -d {retail,airline,telecom,banking_knowledge}
-                        Historical domain filter; this command does not run Gaia2
-                        evaluations.
-  --metric {pass_1,pass_2,pass_3,pass_4,cost}, -m {pass_1,pass_2,pass_3,pass_4,cost}
-                        Metric to rank by. Default is 'pass_1'.
-  --limit LIMIT, -n LIMIT
-                        Limit the number of entries to show.
-```
-
-## `tau2 submit`
-
-```text
-usage: tau2 submit [-h] {prepare,validate,verify-trajs,interaction-metrics} ...
-
-positional arguments:
-  {prepare,validate,verify-trajs,interaction-metrics}
-                        Submit subcommands
-    prepare             Prepare a submission for the leaderboard
-    validate            Validate an existing submission directory
-    verify-trajs        Verify trajectory files
-    interaction-metrics
-                        Compute voice interaction metrics (latency, responsiveness,
-                        interrupts, selectivity) from full-duplex trajectories
-
-options:
-  -h, --help            show this help message and exit
-```
-
-### `tau2 submit prepare`
-
-```text
-usage: tau2 submit prepare [-h] --output OUTPUT [--no-verify] [--voice]
-                           [--benchmark BENCHMARK] [--metadata-file METADATA_FILE]
-                           [--historical-voice-v2]
-                           input_paths [input_paths ...]
-
-positional arguments:
-  input_paths           Paths to trajectory files, directories, or glob patterns
-
-options:
-  -h, --help            show this help message and exit
-  --output OUTPUT, -o OUTPUT
-                        Output directory to save the submission and trajectories
-  --no-verify           Skip trajectory verification step
-  --voice               Force voice submission mode (auto-detected from input data if
-                        not specified)
-  --benchmark BENCHMARK
-                        Verify this published preset; otherwise infer from matrix
-                        metadata
-  --metadata-file METADATA_FILE
-                        2.0 packages: JSON with model_name, model_organization,
-                        submitting_organization, submission_date and
-                        contact_info.email
-  --historical-voice-v2
-                        Maintainers only: read the frozen 2026-10-02 Voice V2 release
-                        export; --benchmark voice (default), banking or entity selects
-                        the frame
-```
-
-### `tau2 submit validate`
-
-```text
-usage: tau2 submit validate [-h] [--benchmark BENCHMARK] [--results RESULTS]
-                            [--historical-voice-v2]
-                            submission_dir
-
-positional arguments:
-  submission_dir        Path to the submission directory to validate
-
-options:
-  -h, --help            show this help message and exit
-  --benchmark BENCHMARK
-                        Verify this published preset; otherwise infer from submission
-                        metadata
-  --results RESULTS     Original saved benchmark matrix (or, with --historical-
-                        voice-v2, the frozen release export) for independent
-                        validation
-  --historical-voice-v2
-                        Maintainers only: read the frozen 2026-10-02 Voice V2 release
-                        export; --benchmark voice (default), banking or entity selects
-                        the frame
-```
-
-### `tau2 submit verify-trajs`
-
-```text
-usage: tau2 submit verify-trajs [-h] paths [paths ...]
-
-positional arguments:
-  paths       Paths to trajectory files, directories, or glob patterns
-
-options:
-  -h, --help  show this help message and exit
-```
-
-### `tau2 submit interaction-metrics`
-
-```text
-usage: tau2 submit interaction-metrics [-h] [--output OUTPUT]
-                                       input_paths [input_paths ...]
-
-positional arguments:
-  input_paths           Voice experiment directories (results.json + simulations/) or
-                        a parent directory such as a submission's trajectories/ dir
-
-options:
-  -h, --help            show this help message and exit
-  --output OUTPUT, -o OUTPUT
-                        Optional path to write the interaction_metrics JSON block
+                        LLM model to use for review calls. Default is qwen3.8-flash.
 ```
 
 ## `tau2 convert-results`

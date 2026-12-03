@@ -1,8 +1,13 @@
 """Timeout and retry behavior for saved diagnostic model calls."""
 
+import json
+from types import SimpleNamespace
+
 import pytest
 
-from tau2.diagnostics.config import MetricsConfig
+from tau2.diagnostics.config import MetricsConfig, ModelProfile
+from tau2.diagnostics.intent.config import IntentConfig
+from tau2.diagnostics.intent.extraction import extraction_schema
 from tau2.diagnostics.model import (
     RequestBudget,
     TauJsonModel,
@@ -42,16 +47,57 @@ def test_state_model_requests_schema_transport_and_other_roles_keep_json_object(
 ):
     config = MetricsConfig()
     state = TauJsonModel(config, "state_interaction", tmp_path, RequestBudget(None))
-    other = TauJsonModel(config, "prediction", tmp_path, RequestBudget(1))
+    other = TauJsonModel(config, "evaluation", tmp_path, RequestBudget(1))
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
 
     assert (
         state._response_format(schema, config.profile("state_interaction"))["type"]
         == "json_schema"
     )
-    assert other._response_format(schema, config.profile("prediction")) == {
+    assert other._response_format(schema, config.profile("evaluation")) == {
         "type": "json_object"
     }
+
+
+def test_state_cache_reuses_response_without_storing_prompt(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        "tau2.utils.llm_utils.generate",
+        lambda **_: SimpleNamespace(content="{}", usage={}, cost=None),
+    )
+    budget = RequestBudget(None)
+    model = TauJsonModel(MetricsConfig(), "state_interaction", tmp_path, budget)
+    schema = {"type": "object"}
+    assert model.complete_sync("recorded tool results", schema) == "{}"
+    cache = json.loads(model.cache_path("recorded tool results", schema).read_text())
+    assert not {"prompt", "schema", "profile"} & cache.keys()
+    assert model.complete_sync("recorded tool results", schema) == "{}"
+    assert budget.used == 1
+
+
+@pytest.mark.parametrize("role", ["gt", "prediction"])
+def test_dashscope_intent_uses_compatible_schema(tmp_path, role):
+    profile = ModelProfile(api_base="https://dashscope.aliyuncs.com/compatible-mode/v1")
+    config = MetricsConfig(model=profile)
+    model = TauJsonModel(config, role, tmp_path, RequestBudget(1))
+    schema = extraction_schema(IntentConfig(definition_set="gaia2").load_schema())
+
+    response_format = model._response_format(schema, profile)
+    assert response_format["type"] == "json_schema"
+    wire_schema = response_format["json_schema"]["schema"]
+    wire_outputs = wire_schema["$defs"]["goal"]["properties"]["outputs"]
+    original_outputs = schema["$defs"]["goal"]["properties"]["outputs"]
+    assert original_outputs["uniqueItems"] is True
+    assert wire_outputs == {
+        k: v for k, v in original_outputs.items() if k != "uniqueItems"
+    }
+    original_action = schema["$defs"]["goal"]["properties"]["action"]
+    wire_action = wire_schema["$defs"]["goal"]["properties"]["action"]
+    assert original_action["pattern"] == r"\S"
+    assert "pattern" not in wire_action
+    assert wire_action["minLength"] == original_action["minLength"]
+
+    json_object = profile.model_copy(update={"structured_output": "json_object"})
+    assert model._response_format(schema, json_object) == {"type": "json_object"}
 
 
 @pytest.mark.parametrize(

@@ -3,10 +3,10 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
+from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
 from tau2.data_model.simulation import AudioNativeConfig, VoiceRunConfig
 from tau2.evaluator.evaluator import EvaluationType
 from tau2.runner.controller import ControllerRun
-from tau2.voice.audio_native.avartha_pipecat.config import AvarthaPipecatConfig
 
 AGENT_URL = "https://platform.example/inference/serverless/pipecat/v1/public/agent-1"
 
@@ -41,18 +41,18 @@ def test_audio_native_config_records_the_avartha_label():
     assert config.model == "avartha"
 
 
-def test_the_user_is_generated_without_blocking_ticks_by_default():
+def test_realtime_user_generation_is_selected_by_run_configuration():
     settings = AvarthaPipecatConfig(base_url=AGENT_URL)
 
     config = AudioNativeConfig(provider="avartha_pipecat", avartha_config=settings)
-    assert config.realtime_generation_enabled is True
+    assert config.realtime_generation_enabled is False
 
     config = AudioNativeConfig(
         provider="avartha_pipecat",
         avartha_config=settings,
-        realtime_generation=False,
+        realtime_generation=True,
     )
-    assert config.realtime_generation_enabled is False
+    assert config.realtime_generation_enabled is True
 
 
 def test_avartha_config_is_rejected_for_other_providers():
@@ -65,7 +65,7 @@ def test_avartha_config_is_rejected_for_other_providers():
 
 def test_config_survives_controller_worker_serialization():
     config = VoiceRunConfig(
-        domain="mock",
+        domain="gaia2",
         audio_native_config=AudioNativeConfig(
             provider="avartha_pipecat",
             avartha_config=AvarthaPipecatConfig(

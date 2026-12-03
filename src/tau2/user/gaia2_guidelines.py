@@ -4,7 +4,7 @@ from tau2.data_model.language import CallMode, RuntimePersona
 from tau2.data_model.persona import PersonaConfig
 from tau2.user.guidelines import default_persona, language_directive
 
-GAIA2_USER_GUIDELINES_VERSION = "gaia2-neutral-user-v4-input-driven"
+GAIA2_USER_GUIDELINES_VERSION = "gaia2-neutral-user-v5-semantic-wait"
 
 GAIA2_ROLE_REMINDER = (
     "REMINDER: You are the human user who gave the AI agent the current task. "
@@ -34,6 +34,9 @@ _VOICE_GUIDELINES = """## Voice interaction
 - Use natural spoken language, including occasional pauses or restarts where appropriate.
 - Wait silently while the agent works. Do not ask whether it is still there or request progress merely because time has passed.
 - Respond when the agent provides new speech or information, asks a question, or confirms a result. A progress announcement alone does not require another status question.
+- If the latest Agent speech only says that work is still in progress, promises to share a result later, or acknowledges that it is continuing, return exactly `###WAIT###`.
+- `###WAIT###` is an internal control signal. Never speak it or include it in an ordinary reply.
+- Reply normally when the Agent gives new information, asks a question, requests confirmation, reports an error, or needs clarification.
 """
 
 _VOICE_TRANSCRIPT_GUIDELINES = """## Interpreting the agent's speech transcript

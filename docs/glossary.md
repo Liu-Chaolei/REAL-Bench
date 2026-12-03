@@ -4,18 +4,9 @@ Terms used across the τ-bench 2.0 docs, in alphabetical order.
 
 ## Benchmark manifest
 
-A JSON file under `data/tau2/benchmarks/` that defines a released benchmark:
-its version, call mode (text or voice), the frozen task subset for each domain,
-and the list of [cells](#cell) with their [binding revisions](#binding-revision). Three manifests ship with 2.0:
-
-| File | Benchmark version | Mode | Cells |
-|---|---|---|---|
-| `text.json` | `text-v1` | text | 6 languages × 3 domains = 18 |
-| `voice.json` | `voice-v2` | voice | 6 languages × 3 domains = 18 |
-| `voice-v1.json` | `voice-v1` | voice | English × 3 domains = 3 |
-
-`tau2 benchmarks list` prints them. `tau2 run --benchmark <name>` selects one by
-file name (`text`, `voice`, `voice-v1`).
+The Gaia2 release manifest defines the Gaia2 and Compact selections and pins
+the input files they use. Both selections support text and voice.
+`tau2 benchmarks list` displays the selections and their task counts.
 
 ## Binding revision
 

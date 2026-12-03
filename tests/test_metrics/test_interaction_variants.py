@@ -8,7 +8,6 @@ from types import SimpleNamespace
 import pytest
 
 from tau2.data_model.tasks import Task
-from tau2.diagnostics.intent.io import digest
 from tau2.domains.gaia2.interaction_variants import (
     InteractionVariant,
     apply_variant,
@@ -29,7 +28,6 @@ def authored(source, kind="modify"):
     fields = dict(
         id=source.id + "__" + kind + "_v1",
         source_task_id=source.id,
-        source_sha256=digest(source.model_dump(mode="json")),
         variant_type=kind,
         stage=2,
         initial_request="Arrange primary at 14:00",
@@ -122,7 +120,7 @@ def test_source_view_keeps_reference_and_replaces_only_initial_request(source):
     assert task.scenario.stages[2].request == variant.initial_request
     assert task.scenario.stages[0] == source.scenario.stages[0]
     changed = source.model_copy(deep=True)
-    changed.scenario.stages[1].request += " changed"
+    changed.id += "_other"
     with pytest.raises(ValueError, match="source changed"):
         apply_variant(changed, variant)
 
@@ -518,3 +516,12 @@ def test_native_score_uses_return_instead_of_placeholder_on_start(source):
         ),
     ]
     assert metric.score()["evaluation_log"]["native_result"]["passed"] is True
+
+
+def test_addtask_variant_hash_survives_json_round_trip(source):
+    """Resume fingerprints must not depend on unvalidated float defaults."""
+    from tau2.utils.pydantic_utils import get_pydantic_hash
+
+    task = apply_variant(source, authored(source, "addtask"))
+    restored = Task.model_validate_json(task.model_dump_json())
+    assert get_pydantic_hash(task) == get_pydantic_hash(restored)

@@ -52,7 +52,7 @@ reused through their original verified manifest. Historical rescoring uses:
 
 ```bash
 UV_FROZEN=1 uv run tau2 evaluate-trajs /path/to/original/results.json \
-  --recorded-data-root data/archives/gaia2-before-outcome-replies-v2-20261107 \
+  --recorded-data-root /path/to/recorded-gaia2-archive \
   --output-dir /path/to/new-rescore
 ```
 

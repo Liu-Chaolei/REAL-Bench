@@ -111,7 +111,7 @@ class DockerRuntime:
             "TAU_BRIDGE_TOKEN",
         ]
         environment["TAU_BRIDGE_TOKEN"] = self.token
-        selected = self.config.resolved_environment(dict(os.environ))
+        selected = self.config.resolved_environment()
         if self.config.speech_to_speech:
             selected["TAU_S2S_BOOT_TIMEOUT_MS"] = str(
                 round(self.config.boot_timeout_seconds * 1000)

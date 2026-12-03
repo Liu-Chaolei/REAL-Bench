@@ -6,16 +6,16 @@ from unittest.mock import create_autospec
 
 import pytest
 
+from tau2.adapters.livekit.provider import (
+    CascadedEventType,
+    CascadedVoiceProvider,
+    ProviderState,
+)
 from tau2.data_model.cascaded import (
     CascadedConfig,
     DeepgramSTTConfig,
     DeepgramTTSConfig,
     ElevenLabsTTSConfig,
-)
-from tau2.voice.audio_native.livekit.provider import (
-    CascadedEventType,
-    CascadedVoiceProvider,
-    ProviderState,
 )
 
 
@@ -266,7 +266,7 @@ def test_deepgram_receives_recorded_synthesis_sample_rate(monkeypatch, sample_ra
     ],
 )
 def test_adapter_preserves_one_second_of_synthesized_audio(tts_type, sample_rate):
-    from tau2.voice.audio_native.livekit.discrete_time_adapter import (
+    from tau2.adapters.livekit.discrete_time_adapter import (
         LiveKitCascadedAdapter,
     )
 

@@ -13,7 +13,8 @@ def main():
     """Exercise the same caller TTS, chunking, mixing and transport as voice runs."""
     from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
     from tau2.voice.saasr import SaasrSession
-    from tau2.voice.saasr_worker import close_pools
+    from tau2.voice.saasr_prepared import load_prepared_scene_path
+    from tau2.voice.saasr_worker import close_pools, get_pool
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -35,6 +36,13 @@ def main():
             seed=args.seed,
             language="English",
             identity=identity,
+            prepared_scene=load_prepared_scene_path(
+                settings,
+                args.domain,
+                args.task_id,
+                identity,
+                get_pool(settings).identities[0],
+            ),
         )
         user = VoiceStreamingUserSimulator(
             tools=[],

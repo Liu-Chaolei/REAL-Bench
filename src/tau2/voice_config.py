@@ -4,6 +4,7 @@
 from pathlib import Path
 from typing import Optional
 
+from tau2.utils.env_config import configured_default
 from tau2.utils.utils import DATA_DIR
 
 # Data directories
@@ -31,7 +32,7 @@ def resolve_burst_noise_paths(filenames: list[str]) -> list[Path]:
 
 # Voice Synthesis & Transcription
 DEFAULT_VOICE_SYNTHESIS_PROVIDER = "elevenlabs"
-DEFAULT_TRANSCRIPTION_MODEL = "nova-3"
+DEFAULT_TRANSCRIPTION_MODEL = configured_default("VOICE_TRANSCRIPTION_MODEL", "nova-3")
 ASSUMED_TURNS_PER_MINUTE = 10
 ELEVENLABS_ENABLE_AUDIO_TAGS = True
 ELEVENLABS_AUDIO_TAGS_PROBABILITY = 0.1
