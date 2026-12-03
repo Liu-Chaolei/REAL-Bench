@@ -1,0 +1,132 @@
+{
+  "snapshot_at": "2026-12-03T10:46:27+08:00",
+  "timezone": "Asia/Singapore",
+  "run_name": "compact-100-stage-hotwords-4c-20261203-024819",
+  "source_results_sha256": "245bf33e0e11cc836b98227ca7308ebe765ddec37f68ba5652e5f42205c95941",
+  "run_status": "in_progress",
+  "total_tasks": 100,
+  "completed_tasks": 88,
+  "unfinished_tasks": 12,
+  "passed_tasks": 9,
+  "completion_rate": 0.88,
+  "pass1": {
+    "eligible_passes": 9,
+    "eligible_tasks": 84,
+    "eligible_rate": 0.10714285714285714,
+    "all_completed_rate": 0.10227272727272728,
+    "eligibility_rule": "Exclude infrastructure_error, user_error, evaluation_status pending/failed, and missing reward. One trial per task; no missing result is imputed as a failure."
+  },
+  "termination_counts": {
+    "user_stop": 23,
+    "timeout": 60,
+    "infrastructure_error": 2,
+    "user_error": 1,
+    "too_many_errors": 2
+  },
+  "evaluation_status_counts": {
+    "completed": 82,
+    "missing": 1,
+    "skipped": 4,
+    "failed": 1
+  },
+  "configuration": {
+    "domain": "gaia2",
+    "language": "en",
+    "concurrency": 4,
+    "trials": 1,
+    "seed": 300,
+    "simulation_seed": 626729,
+    "max_steps": 6000,
+    "max_conversation_seconds": 1200,
+    "wall_timeout_seconds": 1350,
+    "agent_provider": "qwen_agent",
+    "frontend_model": "qwen-audio-3.1-realtime-flash",
+    "backend_model": "deepseek-flash",
+    "user_and_judge_model": "qwen3.8-flash",
+    "observer_asr_model": "qwen-audio-3.1-asr-flash",
+    "hotword_mode": "gaia2_stage_gt",
+    "saasr_scene_bundle": "compact",
+    "reported_source_revision": "40e06941c05eea86f31af4151a9be3462cad04a3"
+  },
+  "by_category": {
+    "adaptability": {
+      "total": 2,
+      "completed": 2,
+      "passed": 0,
+      "eligible": 2,
+      "eligible_pass1": 0.0
+    },
+    "ambiguity": {
+      "total": 22,
+      "completed": 20,
+      "passed": 0,
+      "eligible": 19,
+      "eligible_pass1": 0.0
+    },
+    "execution": {
+      "total": 35,
+      "completed": 29,
+      "passed": 2,
+      "eligible": 28,
+      "eligible_pass1": 0.07142857142857142
+    },
+    "search": {
+      "total": 32,
+      "completed": 28,
+      "passed": 7,
+      "eligible": 27,
+      "eligible_pass1": 0.25925925925925924
+    },
+    "time": {
+      "total": 9,
+      "completed": 9,
+      "passed": 0,
+      "eligible": 8,
+      "eligible_pass1": 0.0
+    }
+  },
+  "by_kind": {
+    "addtask": {
+      "total": 8,
+      "completed": 3,
+      "passed": 0,
+      "eligible": 3,
+      "eligible_pass1": 0.0
+    },
+    "base": {
+      "total": 70,
+      "completed": 70,
+      "passed": 9,
+      "eligible": 67,
+      "eligible_pass1": 0.13432835820895522
+    },
+    "cancel": {
+      "total": 3,
+      "completed": 0,
+      "passed": 0,
+      "eligible": 0,
+      "eligible_pass1": null
+    },
+    "mind_change_v1": {
+      "total": 8,
+      "completed": 8,
+      "passed": 0,
+      "eligible": 7,
+      "eligible_pass1": 0.0
+    },
+    "modify": {
+      "total": 4,
+      "completed": 0,
+      "passed": 0,
+      "eligible": 0,
+      "eligible_pass1": null
+    },
+    "repetition_v1": {
+      "total": 7,
+      "completed": 7,
+      "passed": 0,
+      "eligible": 7,
+      "eligible_pass1": 0.0
+    }
+  }
+}
