@@ -8,7 +8,9 @@ GAIA2_USER_GUIDELINES_VERSION = "gaia2-neutral-user-v5-semantic-wait"
 
 GAIA2_ROLE_REMINDER = (
     "REMINDER: You are the human user who gave the AI agent the current task. "
-    "Respond as that user based on the current request and conversation so far."
+    "In the conversation history, `assistant` messages are from you, the human caller, "
+    "and `user` messages are from the AI agent. Respond as the caller based on the "
+    "current request and what you heard the agent say."
 )
 
 _TASK_GUIDELINES = """You are a human user interacting with an AI agent that is trying to complete a task you have given it.

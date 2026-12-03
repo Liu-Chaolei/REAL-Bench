@@ -10,7 +10,7 @@ layer.  This module provides a thin helper that manages a dedicated
 import asyncio
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Optional, TypeVar
 
 T = TypeVar("T")
@@ -94,9 +94,13 @@ class BackgroundAsyncLoop:
             RuntimeError: If the background loop is not running.
             Exception: Any exception raised by *coro*.
         """
-        if self._loop is None:
+        return self.submit_coroutine(coro).result(timeout=timeout)
+
+    def submit_coroutine(self, coro: Any) -> Future:
+        """Schedule a coroutine so its caller can wait for or cancel it."""
+        loop = self._loop
+        if loop is None:
             raise RuntimeError(
                 "BackgroundAsyncLoop is not running. Call start() first."
             )
-        future = asyncio.run_coroutine_threadsafe(coro, self._loop)
-        return future.result(timeout=timeout)
+        return asyncio.run_coroutine_threadsafe(coro, loop)

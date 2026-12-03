@@ -1,9 +1,11 @@
 """Qwen adaptation boundaries use only local doubles, without Docker or live APIs."""
 
 import asyncio
+import json
 import os
 import subprocess
 import sys
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -18,6 +20,96 @@ from tau2.adapters.registry import (
 from tau2.data_model.audio import AudioEncoding, AudioFormat
 from tau2.data_model.run_config import AudioNativeConfig
 from tau2.data_model.user_simulation import UserSimulationConfig
+
+
+def test_slow_qwen_tick_waits_for_progress(monkeypatch):
+    from tau2.adapters.qwen_audio_agent import adapter as qwen
+
+    config = QwenAgentConfig(media_stall_timeout_seconds=1)
+    adapter = qwen.DiscreteTimeQwenAgentAdapter(
+        20, config, provider=SimpleNamespace(is_connected=True, disconnect=AsyncMock())
+    )
+    warnings = []
+    ready = Event()
+    tick_result = object()
+
+    async def slow_tick(*args):
+        while not ready.is_set():
+            await asyncio.sleep(0.01)
+        return tick_result
+
+    def warn(message):
+        warnings.append(message)
+        ready.set()
+
+    monkeypatch.setattr(qwen, "_SLOW_TICK_BUFFER_SECONDS", 0.01)
+    monkeypatch.setattr(qwen.logger, "warning", warn)
+    monkeypatch.setattr(adapter, "_async_run_tick", slow_tick)
+    adapter._bg_loop.start()
+    adapter._connected = True
+    try:
+        assert adapter.run_tick(b"", 4) is tick_result
+        assert adapter.is_connected
+        assert len(warnings) == 1 and "tick 4 is slow" in warnings[0]
+    finally:
+        adapter.disconnect()
+
+
+def test_stalled_qwen_tick_cancels_pending_work(monkeypatch):
+    from tau2.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+
+    config = QwenAgentConfig(media_stall_timeout_seconds=0.2)
+    adapter = DiscreteTimeQwenAgentAdapter(
+        20, config, provider=SimpleNamespace(is_connected=True, disconnect=AsyncMock())
+    )
+    cancelled = Event()
+
+    async def stalled_tick(*args):
+        adapter._mark_tick_progress("sending caller audio")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    monkeypatch.setattr(adapter, "_async_run_tick", stalled_tick)
+    adapter._bg_loop.start()
+    adapter._connected = True
+    try:
+        with pytest.raises(TimeoutError, match="tick 7.*sending caller audio"):
+            adapter.run_tick(b"", 7)
+        assert cancelled.wait(1)
+        assert not adapter.is_connected
+    finally:
+        adapter.disconnect()
+
+
+def test_protocol_trace_remains_ordered_when_writer_is_slow(monkeypatch, tmp_path):
+    from tau2.adapters.qwen_audio_agent.protocol_trace import ProtocolTrace
+    from tau2.adapters.qwen_audio_agent.provider import QwenAgentProvider
+
+    write = ProtocolTrace._write
+    release_writer = Event()
+
+    def blocked_writer(self):
+        release_writer.wait(2)
+        write(self)
+
+    monkeypatch.setattr(ProtocolTrace, "_write", blocked_writer)
+    path = tmp_path / "live.jsonl"
+    provider = QwenAgentProvider(QwenAgentConfig(), path, runtime=SimpleNamespace())
+    trace = provider._trace = ProtocolTrace(path)
+    try:
+        provider.record({"type": "audio", "audio": "raw audio", "token": "sensitive"})
+        provider.record({"type": "audio_done"})
+        assert not path.exists()
+    finally:
+        release_writer.set()
+        trace.close()
+
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    assert [record["type"] for record in records] == ["audio", "audio_done"]
+    assert "audio" not in records[0] and "token" not in records[0]
+    assert path.stat().st_mode & 0o777 == 0o600
 
 
 def test_non_qwen_selection_does_not_import_qwen_transport():

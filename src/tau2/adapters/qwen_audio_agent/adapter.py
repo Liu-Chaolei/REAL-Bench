@@ -1,6 +1,10 @@
 """Tick adapter for a complete Gateway, orchestrator and native Qwen Code."""
 
 import base64
+import time
+from concurrent.futures import wait
+
+from loguru import logger
 
 from tau2.adapters.base import DiscreteTimeAdapter
 from tau2.adapters.qwen_audio_agent.config import QWEN_AGENT_INPUT_AUDIO_FORMAT
@@ -13,6 +17,8 @@ from tau2.data_model.audio import AudioEncoding, AudioFormat
 from tau2.environment.execution import decode_tool_call
 from tau2.voice.audio_native.async_loop import BackgroundAsyncLoop
 from tau2.voice.audio_native.audio_converter import StreamingPcm16Converter
+
+_SLOW_TICK_BUFFER_SECONDS = 10.0
 
 
 class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
@@ -55,13 +61,17 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         self._terminal = set()
         self._playback_started = set()
         self._ticks = 0
+        self._media_stalled = False
+        self._tick_progress = (0.0, "waiting for the background loop")
         self._frontend_state = None
         self._generated_response_buffers = {}
 
     @property
     def is_connected(self):
         """Return whether the live system is connected."""
-        return self._connected and self.provider.is_connected
+        return (
+            self._connected and not self._media_stalled and self.provider.is_connected
+        )
 
     def enable_diagnostics(self):
         """Enable passive bridge recording before connection."""
@@ -120,6 +130,7 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         self._next_tick_start = None
         self._cumulative_user_audio_ms = 0
         self._ticks = 0
+        self._media_stalled = False
         self._converters.clear()
         self._terminal.clear()
         self._playback_started.clear()
@@ -150,11 +161,40 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
             raise RuntimeError("Qwen Agent is not connected")
         self._ticks += 1
         tick_number = self._ticks if tick_number is None else tick_number
-        result = self._bg_loop.run_coroutine(
-            self._async_run_tick(user_audio, tick_number),
-            timeout=self.tick_duration_ms / 1000 + 10,
+        started = time.monotonic()
+        self._mark_tick_progress("waiting for the background loop")
+        future = self._bg_loop.submit_coroutine(
+            self._run_media_tick(user_audio, tick_number)
         )
-        self._bg_loop.run_coroutine(self._playback_progress(), timeout=10)
+        warn_at = started + self.tick_duration_ms / 1000 + _SLOW_TICK_BUFFER_SECONDS
+        while not future.done():
+            progress_at, phase = self._tick_progress
+            now = time.monotonic()
+            if now >= warn_at:
+                logger.warning(f"Qwen media tick {tick_number} is slow: {phase}")
+                warn_at = float("inf")
+            remaining = self.config.media_stall_timeout_seconds - (now - progress_at)
+            if remaining <= 0:
+                if self._tick_progress[0] != progress_at:
+                    continue
+                if not future.cancel():
+                    return future.result()
+                self._media_stalled = True
+                raise TimeoutError(
+                    f"Qwen media tick {tick_number} made no progress for "
+                    f"{self.config.media_stall_timeout_seconds:g}s: {phase}"
+                )
+            wait((future,), timeout=min(remaining, warn_at - now))
+        return future.result()
+
+    def _mark_tick_progress(self, phase: str):
+        self._tick_progress = (time.monotonic(), phase)
+
+    async def _run_media_tick(self, user_audio, tick_number):
+        self._mark_tick_progress("sending pending tool results")
+        result = await self._async_run_tick(user_audio, tick_number)
+        self._mark_tick_progress("acknowledging playback")
+        await self._playback_progress()
         return result
 
     async def _send_tool_result(
@@ -168,8 +208,10 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
                 "is_error": is_error,
             }
         )
+        self._mark_tick_progress("sending pending tool results")
 
     async def _execute_tick(self, user_audio, tick_number, result, tick_start):
+        self._mark_tick_progress("sending caller audio")
         pcm = self._input_converter.convert_input(user_audio)
 
         async def send_audio(chunk):
@@ -179,6 +221,7 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
                     "audio": base64.b64encode(chunk).decode(),
                 }
             )
+            self._mark_tick_progress("sending caller audio")
 
         async def receive():
             event = await self.provider.next_event()
@@ -192,6 +235,7 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         )
         if getattr(self.provider, "failure", None):
             raise self.provider.failure
+        self._mark_tick_progress("collecting playback")
 
     @property
     def has_pending_output(self) -> bool:

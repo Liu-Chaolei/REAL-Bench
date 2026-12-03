@@ -127,6 +127,33 @@ def test_price_change_is_corrected_before_commit(monkeypatch):
     assert result.usage["prompt_tokens"] == 40
 
 
+@pytest.mark.parametrize("fragment", ["###", "###ST", "###WAIT##"])
+def test_malformed_control_signal_regenerates_before_grounding(monkeypatch, fragment):
+    events, checked = [], []
+    replies = iter([fragment, "Could you confirm that it was sent?"])
+
+    def judge(**kwargs):
+        checked.append(kwargs["messages"][-1].content)
+        return reply('{"valid":true,"reason":"Asks for confirmation"}', 0.05)
+
+    monkeypatch.setattr("tau2.user.grounding.generate", judge)
+    result = generate_grounded_reply(
+        generate_reply=lambda _: reply(next(replies)),
+        allowed="Send the message",
+        conversation="",
+        model="unused",
+        model_args={},
+        is_stop=lambda _: False,
+        events=events,
+    )
+    assert result.content == "Could you confirm that it was sent?"
+    assert len(checked) == 1
+    assert checked[0].endswith(result.content)
+    assert [event["valid"] for event in events] == [False, True]
+    assert "grounding_cost" not in events[0]
+    assert result.cost == pytest.approx(0.25)
+
+
 def test_tomorrow_conflict_reviews_audio_once_and_recovers(monkeypatch):
     events, reviews, prompts = [], [], []
     decisions = iter([False, False, True])

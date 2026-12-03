@@ -359,6 +359,33 @@ def _equivalent(
         )
         return any(has_identifiers(child) for child in children)
 
+    def stable_identity_candidates(left_items, right_items):
+        """Index uniquely stable record IDs before unordered matching.
+
+        A stable ID field must agree in every valid pairing. IDs that occur
+        more than once and generated ID markers do not identify a unique pair.
+        """
+
+        def index_records(items):
+            index = {}
+            for item_index, item in enumerate(items):
+                if not isinstance(item, dict) or marker(item):
+                    continue
+                for name, value in item.items():
+                    if (name == "id" or name.endswith("_id")) and isinstance(
+                        value, str
+                    ):
+                        index.setdefault((name, value), []).append(item_index)
+            return index
+
+        left_index = index_records(left_items)
+        candidates = {}
+        for identity, right_indexes in index_records(right_items).items():
+            left_indexes = left_index.get(identity, ())
+            if len(right_indexes) == len(left_indexes) == 1:
+                candidates[right_indexes[0]] = left_indexes[0]
+        return candidates
+
     def solve(left, right, key, mapping, checks):
         nonlocal visits
         visits += 1
@@ -440,19 +467,42 @@ def _equivalent(
             if len(left) != len(right):
                 return
             failed_items = set()
+            indexed_candidates = stable_identity_candidates(left, right)
+            # Exact pairs without generated references cannot affect the ID mapping.
+            unchanged = {
+                expected_index: actual_index
+                for expected_index, actual_index in indexed_candidates.items()
+                if left[actual_index] == right[expected_index]
+                and not has_identifiers(left[actual_index])
+            }
+            unchanged_actual = set(unchanged.values())
+            remaining_left = tuple(
+                i for i in range(len(left)) if i not in unchanged_actual
+            )
+            remaining_right = tuple(i for i in range(len(right)) if i not in unchanged)
 
             def items(index, available, current, selected):
                 state = (index, available, tuple(sorted(current.items())))
                 if state in failed_items:
                     return
-                if index == len(right):
+                if index == len(remaining_right):
                     yield current, selected
                     return
-                candidates = sorted(available, key=lambda i: left[i] != right[index])
+                expected_index = remaining_right[index]
+                expected_item = right[expected_index]
+                fixed = indexed_candidates.get(expected_index)
+                if fixed is None:
+                    candidates = sorted(
+                        available, key=lambda i: left[i] != expected_item
+                    )
+                elif fixed in available:
+                    candidates = (fixed,)
+                else:
+                    return
                 matched = False
                 for candidate in candidates:
                     for updated, rows in solve(
-                        left[candidate], right[index], key, current, selected
+                        left[candidate], expected_item, key, current, selected
                     ):
                         for outcome in items(
                             index + 1,
@@ -465,7 +515,7 @@ def _equivalent(
                 if not matched:
                     failed_items.add(state)
 
-            yield from items(0, tuple(range(len(left))), mapping, checks)
+            yield from items(0, remaining_left, mapping, checks)
             return
         if (
             isinstance(left, (int, float))

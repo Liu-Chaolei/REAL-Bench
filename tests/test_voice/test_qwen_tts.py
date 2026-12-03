@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from tenacity import wait_none
 
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
 from tau2.data_model.run_config import AudioNativeConfig
@@ -114,7 +115,7 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
 
 
 def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
-    """Shared TTS retry needs the HTTP status, not just a message."""
+    """Retry logs can retain the HTTP status."""
     from tau2.voice.qwen_tts import QwenTTSError, synthesize_qwen
 
     (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
@@ -137,3 +138,28 @@ def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
     with pytest.raises(QwenTTSError) as error:
         synthesize_qwen("Hello.", config)
     assert error.value.status_code == 429
+
+
+def test_qwen_tts_retries_http_400_until_budget_exhausted(monkeypatch, tmp_path):
+    from tau2.utils.retry import TTS_RETRY_ATTEMPTS
+    from tau2.voice.qwen_tts import QwenTTSError
+
+    (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
+    config = QwenTTSConfig(
+        config_env_file=str(tmp_path / "config.env"),
+        api_key_env="QWEN_TEST_KEY",
+    )
+    requests = []
+
+    def reject(request):
+        requests.append(request)
+        return httpx.Response(400, json={"code": "InvalidParameter"})
+
+    client_type = httpx.Client
+    monkeypatch.setattr(
+        "tau2.voice.qwen_tts.httpx.Client",
+        lambda **kw: client_type(transport=httpx.MockTransport(reject), **kw),
+    )
+    with pytest.raises(QwenTTSError, match="InvalidParameter"):
+        synthesize_voice.retry_with(wait=wait_none())("Hello.", "qwen", config)
+    assert len(requests) == TTS_RETRY_ATTEMPTS

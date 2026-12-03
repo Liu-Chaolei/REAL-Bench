@@ -74,6 +74,88 @@ def test_generated_entity_mapping_backtracks_across_creation_order():
     )
 
 
+@pytest.mark.parametrize(
+    "collection, id_field", [("emails", "email_id"), ("events", "id")]
+)
+def test_large_record_lists_anchor_unique_stable_ids(monkeypatch, collection, id_field):
+    """Unchanged records must not consume the generated-record backtracking budget."""
+    from tau2 import config
+
+    monkeypatch.setattr(config, "DEFAULT_SCENARIO_STATE_MATCH_LIMIT", 200)
+    historical = [
+        {
+            id_field: f"{index:032x}",
+            "subject": f"Historical {index}",
+            "content": f"Historical message {index}",
+        }
+        for index in range(64)
+    ]
+    expected_new = [
+        {
+            id_field: f"{index + 100:032x}",
+            "subject": f"New {index}",
+            "content": f"New message {index}",
+        }
+        for index in range(3)
+    ]
+    actual_new = [
+        {
+            id_field: f"{index + 200:032x}",
+            "subject": f"New {index}",
+            "content": f"New message {index}",
+        }
+        for index in reversed(range(3))
+    ]
+    initial_ids = {item[id_field] for item in historical}
+    expected = {
+        collection: historical + expected_new,
+        "receipt": [expected_new[0][id_field]],
+    }
+    actual = {
+        collection: list(reversed(historical)) + actual_new,
+        "receipt": [actual_new[-1][id_field]],
+    }
+
+    assert _equivalent(
+        business_state(actual, initial_ids),
+        business_state(expected, initial_ids),
+    )
+    actual["receipt"] = [actual_new[0][id_field]]
+    assert not _equivalent(
+        business_state(actual, initial_ids),
+        business_state(expected, initial_ids),
+    )
+
+
+def test_generated_ids_in_lists_can_remap_even_when_values_overlap():
+    shared, actual_only, expected_only = (letter * 32 for letter in "abc")
+    actual = {"selected": shared, "records": [shared, actual_only]}
+    expected = {"selected": expected_only, "records": [shared, expected_only]}
+
+    assert _equivalent(business_state(actual, set()), business_state(expected, set()))
+
+
+def test_unchanged_record_with_generated_reference_still_checks_binding():
+    record_id, shared, other = (letter * 32 for letter in "abc")
+    record = {"id": record_id, "linked_id": shared}
+    actual = {"records": [record], "selected": other}
+    expected = {"records": [record], "selected": shared}
+
+    assert not _equivalent(
+        business_state(actual, {record_id}), business_state(expected, {record_id})
+    )
+
+
+def test_records_with_shared_stable_reference_still_allow_reordering():
+    owner = "a" * 32
+    actual = [{"owner_id": owner, "name": name} for name in ("Alice", "Bob")]
+    expected = list(reversed(actual))
+
+    assert _equivalent(
+        business_state(actual, {owner}), business_state(expected, {owner})
+    )
+
+
 def test_explicit_labels_remain_literal_while_free_text_can_be_semantic(monkeypatch):
     from tau2.data_model.semantic_communication import CommunicateScoring
     from tau2.data_model.simulation import CommunicateCheck

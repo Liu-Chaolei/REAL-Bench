@@ -1,6 +1,5 @@
 """Retry utilities for external API calls using tenacity."""
 
-import httpx
 from loguru import logger
 from tenacity import (
     retry,
@@ -58,36 +57,6 @@ api_retry = retry(
 )
 
 
-# TTS-specific retry decorator
-# Retries on connection errors, timeouts, and transient server errors from TTS APIs
-# Works with any API that has a status_code attribute (ElevenLabs, etc.)
-# Also handles httpx-specific timeout and connection errors
-def _is_retryable_tts_error(e: Exception) -> bool:
-    """Check if an exception should trigger a TTS retry."""
-    # Connection and timeout errors (built-in)
-    if isinstance(e, (ConnectionError, TimeoutError, OSError)):
-        return True
-    # httpx-specific exceptions (used by ElevenLabs client)
-    if isinstance(e, (httpx.TimeoutException, httpx.ConnectError)):
-        return True
-    # Catch timeout errors from any library by checking class name
-    # (covers httpcore.ReadTimeout, urllib3.ReadTimeoutError, requests.ReadTimeout, etc.)
-    exc_name = type(e).__name__.lower()
-    if "timeout" in exc_name or "readtimeout" in exc_name:
-        return True
-    # HTTP status code based retries
-    if hasattr(e, "status_code") and e.status_code is not None:
-        # Retry on rate limiting (429), conflict (409), and server errors (5xx)
-        if e.status_code == 429 or e.status_code == 409 or e.status_code >= 500:
-            return True
-        # Log why we're NOT retrying for other HTTP errors
-        logger.debug(
-            f"TTS error not retried (HTTP {e.status_code} is not retryable): "
-            f"{e.__class__.__name__}"
-        )
-    return False
-
-
 TTS_RETRY_ATTEMPTS = 5
 TTS_RETRY_MIN_WAIT = 2.0
 TTS_RETRY_MAX_WAIT = 20.0
@@ -100,7 +69,7 @@ tts_retry = retry(
         min=TTS_RETRY_MIN_WAIT,
         max=TTS_RETRY_MAX_WAIT,
     ),
-    retry=retry_if_exception(_is_retryable_tts_error),
+    retry=retry_if_exception_type(Exception),
     before_sleep=log_retry_attempt,
     reraise=True,
 )

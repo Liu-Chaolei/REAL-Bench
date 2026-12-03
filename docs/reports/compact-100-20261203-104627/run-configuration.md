@@ -24,7 +24,7 @@
 | --- | --- |
 | 被测 Agent | `discrete_time_audio_native_agent`，provider `qwen_agent`，适配器模型名 `qwen-audio-agent` |
 | Agent 语音前端 | DashScope `qwen-audio-3.1-realtime-flash`。使用场景时钟，时间工具为 `System__get_current_time` |
-| Agent 工具后端 | `deepseek-flash`，Qwen 协议，`backend_reasoning_effort=none` |
+| Agent 工具后端 | `qwen3.8-flash`，Qwen 协议，`backend_reasoning_effort=none` |
 | Agent 容器 | `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.4-scenario-clock`。启动超时 180 秒，工具超时 120 秒，音频缓冲上限 1,200 秒 |
 | 用户模拟器 | `voice_streaming_user_simulator` v1.10。用户生成与决策均用 DashScope 兼容 Chat API 的 `qwen3.8-flash`，`enable_thinking=false`、`num_retries=0`。动态 follow-up 和用户 watchdog 均关闭 |
 | 用户侧独立 TTS | `qwen-audio-3.1-tts-flash`，英语 16 kHz，请求超时 60 秒。默认 `loongbella_v3.1`，`mamadou_diallo` 映射到 `Brian_v3.1`，`priya_patil` 映射到 `loongbella_v3.1` |

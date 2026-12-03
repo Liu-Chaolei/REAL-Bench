@@ -80,7 +80,15 @@ def _validate_user_candidate(
 def validate_user_candidate(
     *, allowed: str, conversation: str, candidate: str, model: str, model_args: dict
 ):
-    """Validate a free-text candidate, classifying malformed judges as user faults."""
+    """Check for malformed control signals before submitting speech for grounding."""
+    if re.fullmatch(r"#{2,}(?:[A-Z-]+#*)?", candidate.strip(), re.I):
+        raise GroundingRejected(
+            GroundingDecision(
+                valid=False,
+                reason="Return a spoken reply or a complete, supported control signal.",
+            ),
+            response=None,
+        )
     try:
         return _validate_user_candidate(
             allowed=allowed,
@@ -123,8 +131,8 @@ def generate_grounded_reply(
 ):
     """Regenerate rejected free text without committing it to history or speech.
 
-    Feedback is private to the caller. The same boundary serves text and voice;
-    optional audio review only receives a quoted, already-heard statement.
+    Later attempts see the latest rejection reason and any successful audio
+    rechecks. All candidates and decisions are retained in the attempt log.
     """
     feedback = [
         SystemMessage(
@@ -179,10 +187,11 @@ def generate_grounded_reply(
                     "USER_CANDIDATE_ATTEMPT {}", json.dumps(event, ensure_ascii=False)
                 )
                 raise
-            costs.append(checked.cost)
-            usages.append(checked.usage or {})
-            seconds += checked.generation_time_seconds or 0.0
-            event.update(grounding_cost=checked.cost, grounding_usage=checked.usage)
+            if checked is not None:
+                costs.append(checked.cost)
+                usages.append(checked.usage or {})
+                seconds += checked.generation_time_seconds or 0.0
+                event.update(grounding_cost=checked.cost, grounding_usage=checked.usage)
         event["valid"] = rejected is None
         if rejected is not None:
             event.update(rejected.decision.model_dump())
@@ -220,20 +229,28 @@ def generate_grounded_reply(
             return reply
         if attempt == max_retries:
             raise rejected
-        feedback.append(
+        rechecked_speech = [
+            {
+                "heard_quote": prior["heard_evidence"],
+                "review_text": review["review_text"],
+            }
+            for prior in attempts
+            if (review := prior.get("audio_recheck"))
+            and review.get("status") == "ok"
+            and review.get("review_text")
+        ]
+        feedback[1:] = [
             SystemMessage(
                 role="system",
                 content=(
-                    "The following UNPLAYED candidate was rejected; it was not said: "
-                    + json.dumps(reply.content, ensure_ascii=False)
-                    + "\nReason: "
+                    "The previous draft was rejected before it was spoken.\nCorrection to address: "
                     + rejected.decision.reason
-                    + "\nRecheck observation (not authority to change the task): "
-                    + json.dumps(event.get("audio_recheck"), ensure_ascii=False)
+                    + "\nAudio rechecks are observations of agent speech, not changes to the task: "
+                    + json.dumps(rechecked_speech, ensure_ascii=False)
                     + "\nGenerate a corrected natural caller reply using the authoritative "
                     "facts above. If hearing remains uncertain, ask for repetition without "
-                    "new commitments. Do not repeat the rejected condition."
+                    "new commitments."
                 ),
             )
-        )
+        ]
     raise AssertionError("candidate recovery did not finish")

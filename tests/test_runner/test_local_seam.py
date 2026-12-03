@@ -112,8 +112,62 @@ def test_resume_runs_nothing_when_complete(tmp_path, monkeypatch):
     assert len(results.simulations) == 4
 
 
+@pytest.mark.parametrize(
+    ("termination", "evaluation_status", "final_termination"),
+    [
+        (
+            TerminationReason.INFRASTRUCTURE_ERROR,
+            "skipped",
+            TerminationReason.USER_STOP,
+        ),
+        (TerminationReason.USER_ERROR, "skipped", TerminationReason.USER_STOP),
+        (TerminationReason.USER_STOP, "failed", TerminationReason.USER_STOP),
+        (
+            TerminationReason.INFRASTRUCTURE_ERROR,
+            "skipped",
+            TerminationReason.INFRASTRUCTURE_ERROR,
+        ),
+        (TerminationReason.TIMEOUT, "completed", TerminationReason.TIMEOUT),
+    ],
+)
+def test_batch_retries_returned_faults(
+    tmp_path, monkeypatch, termination, evaluation_status, final_termination
+):
+    attempts = []
+
+    def run(config, task, *, seed=None, **kwargs):
+        sim = SimulationRun(
+            id=str(uuid.uuid4()),
+            task_id=task.id,
+            start_time="2026-01-01T00:00:00",
+            end_time="2026-01-01T00:01:00",
+            duration=1.0,
+            termination_reason=termination if not attempts else final_termination,
+            evaluation_status=evaluation_status if not attempts else "completed",
+            messages=[],
+            seed=seed,
+        )
+        attempts.append(sim)
+        return sim
+
+    monkeypatch.setattr(batch_mod, "run_single_task", run)
+    config = _make_config(
+        task_ids=TASK_IDS[:1], num_trials=1, max_retries=1, retry_delay=0
+    )
+    tasks = get_tasks("gaia2", task_ids=config.task_ids)
+    save_path = tmp_path / "results.json"
+    results = run_tasks(config, tasks, save_path=save_path, console_display=False)
+
+    assert len(attempts) == (1 if termination == TerminationReason.TIMEOUT else 2)
+    assert len({attempt.seed for attempt in attempts}) == 1
+    assert results.simulations == attempts[-1:]
+    [saved] = json.loads(save_path.read_text())["simulations"]
+    assert saved["id"] == attempts[-1].id
+    assert saved["termination_reason"] == final_termination.value
+
+
 @pytest.mark.parametrize("concurrency", [1, 2])
-def test_nonretryable_error_aborts_local_batch_without_failed_scores(
+def test_nonretryable_error_aborts_local_batch_after_retries_without_failed_scores(
     tmp_path, monkeypatch, concurrency
 ):
     calls = []
@@ -123,7 +177,7 @@ def test_nonretryable_error_aborts_local_batch_without_failed_scores(
         raise NonRetryableError("incompatible server protocol")
 
     monkeypatch.setattr(batch_mod, "run_single_task", fail)
-    config = _make_config(max_concurrency=concurrency)
+    config = _make_config(max_concurrency=concurrency, max_retries=1, retry_delay=0)
     tasks = get_tasks("gaia2", task_ids=config.task_ids)
     save_path = tmp_path / "results.json"
     with pytest.raises(NonRetryableError, match="incompatible server protocol"):
@@ -131,5 +185,5 @@ def test_nonretryable_error_aborts_local_batch_without_failed_scores(
             config, tasks, save_path=save_path, save_dir=tmp_path, console_display=False
         )
 
-    assert 1 <= len(calls) <= concurrency
+    assert 2 <= len(calls) <= concurrency * 2
     assert json.loads(save_path.read_text())["simulations"] == []

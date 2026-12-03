@@ -16,6 +16,12 @@ from tau2.utils.display import ConsoleDisplay, Text
 from tau2.utils.errors import NonRetryableError
 from tau2.utils.utils import get_now
 
+RETRYABLE_TERMINATIONS = {
+    TerminationReason.INFRASTRUCTURE_ERROR,
+    TerminationReason.USER_ERROR,
+    TerminationReason.UNEXPECTED_ERROR,
+}
+
 
 def run_with_retry(
     run_fn: Callable[[], SimulationRun],
@@ -32,9 +38,9 @@ def run_with_retry(
 ) -> SimulationRun:
     """Run a simulation function with retry logic.
 
-    Retries transient exceptions. NonRetryableError aborts the run immediately.
-    If all retries are exhausted, returns a failed SimulationRun with
-    INFRASTRUCTURE_ERROR instead of raising.
+    Retries exceptions, failed evaluation, and returned runtime errors. On
+    exhaustion, preserve the final trajectory if available. A final
+    NonRetryableError still aborts the run.
 
     Args:
         run_fn: A callable that produces a SimulationRun.
@@ -49,7 +55,7 @@ def run_with_retry(
         shutdown_event: If set, aborts retries immediately.
 
     Returns:
-        SimulationRun (either successful or a failed placeholder).
+        The final SimulationRun, or a failed placeholder after an exception.
     """
     max_attempts = max_retries + 1
     last_exception = None
@@ -77,34 +83,49 @@ def run_with_retry(
             simulation = run_fn()
             simulation.trial = trial
 
-            if console_display:
-                ConsoleDisplay.display_simulation(simulation, show_details=False)
-            if save_fn:
-                save_fn(simulation)
+            failure_reason = None
+            if simulation.termination_reason in RETRYABLE_TERMINATIONS:
+                failure_reason = simulation.termination_reason.value
+            elif simulation.evaluation_status == "failed":
+                failure_reason = (simulation.evaluation_error or {}).get(
+                    "message"
+                ) or "evaluation failed"
 
-            if attempt > 0:
-                success_text = Text(
-                    text=f"  Task {task.id} succeeded on retry {attempt}",
-                    style="green",
-                )
-                ConsoleDisplay.console.print(success_text)
+            if failure_reason is None or attempt == max_attempts - 1:
+                if console_display:
+                    ConsoleDisplay.display_simulation(simulation, show_details=False)
+                if save_fn:
+                    save_fn(simulation)
 
-            return simulation
+                if failure_reason is not None:
+                    logger.error(
+                        f"Task {task.id} failed after {max_attempts} attempts: {failure_reason}"
+                    )
+                elif attempt > 0:
+                    success_text = Text(
+                        text=f"  Task {task.id} completed on retry {attempt}",
+                        style="green",
+                    )
+                    ConsoleDisplay.console.print(success_text)
 
-        except NonRetryableError:
-            raise
+                return simulation
+
+            last_error_reason = failure_reason
         except Exception as e:
+            if isinstance(e, NonRetryableError) and attempt == max_attempts - 1:
+                raise
             last_exception = e
             last_error_reason = str(e)
             last_traceback = traceback.format_exc()
-            if attempt < max_attempts - 1:
-                logger.warning(
-                    f"Task {task.id} failed (attempt {attempt + 1}/{max_attempts}): {e}"
-                )
-            else:
-                logger.error(
-                    f"Task {task.id} failed after {max_attempts} attempts: {e}"
-                )
+
+        if attempt < max_attempts - 1:
+            logger.warning(
+                f"Task {task.id} failed (attempt {attempt + 1}/{max_attempts}): {last_error_reason}"
+            )
+        else:
+            logger.error(
+                f"Task {task.id} failed after {max_attempts} attempts: {last_error_reason}"
+            )
 
     # All retries exhausted
     error_text = Text(

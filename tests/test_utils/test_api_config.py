@@ -316,6 +316,7 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
         domain="gaia2",
         seed=300,
         max_concurrency=1,
+        max_retries=3,
         max_seconds=100,
         realtime_generation=False,
         metrics_config=None,
@@ -335,6 +336,7 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
     assert "secret-" not in json.dumps(captured)
     assert "--judge-from-user-llm" in captured[0]
     assert "--no-realtime-generation" in captured[0]
+    assert captured[0][captured[0].index("--max-retries") + 1] == "3"
     assert captured[0][captured[0].index("--saasr-config") + 1] == str(
         args.saasr_config
     )

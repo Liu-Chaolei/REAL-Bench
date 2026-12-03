@@ -3,6 +3,7 @@
 import time
 from threading import Event
 
+import numpy as np
 import pytest
 
 from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
@@ -12,10 +13,10 @@ from tau2.data_model.dynamic_followup import (
     DynamicFollowupContext,
     DynamicFollowupVerification,
 )
-from tau2.data_model.message import AssistantMessage
+from tau2.data_model.message import AssistantMessage, UserMessage
 from tau2.data_model.voice import SynthesisConfig, VoiceSettings
 from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
-from tau2.voice.saasr import SaasrSession, SaasrStream
+from tau2.voice.saasr import SAASR_AUDIO_FORMAT, SaasrSession, SaasrStream
 from tau2.voice.saasr_worker import SaasrWorkerError
 
 
@@ -255,6 +256,60 @@ def test_saasr_foreground_can_use_standard_qwen_tts_callback(tmp_path):
     assert metadata["provider"] == "qwen"
     assert metadata["speech_samples"] == 160
     assert metadata["transport_gain"] == 1.0
+
+
+def test_saasr_mixes_ambience_only_during_caller_speech():
+    session = object.__new__(SaasrSession)
+    session.started = True
+    session.position = 0
+    session.background = np.arange(16) / 32
+    session.noise = np.arange(16) / 64
+    session.fade = 0
+    session.noise_gain = 0.5
+    session.target_peak = 1.0
+    session.tick_counter = iter(range(5))
+    session.pending_ticks = {}
+
+    silent, tick = session.mix_tick(None, count=4)
+    assert silent == bytes(8)
+    assert session.pending_ticks[tick]["sample"] == 0
+
+    rate = SAASR_AUDIO_FORMAT.sample_rate
+    speech = UserMessage(
+        role="user",
+        is_audio=True,
+        audio_content=audio_bytes_to_string(
+            np.array([0, 100, 200, 10], "<i2").tobytes()
+        ),
+        audio_format=SAASR_AUDIO_FORMAT,
+        contains_speech=True,
+        raw_data={"speech_range_seconds": [1 / rate, 3 / rate]},
+    )
+    mixed, tick = session.mix_tick(speech, count=4)
+    tracks = session.pending_ticks[tick]["tracks"]
+    np.testing.assert_array_equal(tracks["background"], [0, 5 / 32, 6 / 32, 0])
+    np.testing.assert_array_equal(tracks["noise"], [0, 5 / 128, 6 / 128, 0])
+    expected = np.array([0, 100, 200, 10]) + 32767 * (
+        tracks["background"] + tracks["noise"]
+    )
+    np.testing.assert_array_equal(np.frombuffer(mixed, "<i2"), np.rint(expected))
+
+    silent, tick = session.mix_tick(None, count=4)
+    assert silent == bytes(8)
+    assert session.pending_ticks[tick]["sample"] == 8
+
+    speech.audio_content = audio_bytes_to_string(bytes(8))
+    silent, tick = session.mix_tick(speech, count=4)
+    assert silent == bytes(8)
+    np.testing.assert_array_equal(session.pending_ticks[tick]["tracks"]["noise"], 0)
+
+    insert = np.full(4, 0.125)
+    mixed, tick = session.mix_tick(None, count=4, interaction_insert=insert)
+    np.testing.assert_array_equal(
+        session.pending_ticks[tick]["tracks"]["mixed"], insert
+    )
+    np.testing.assert_array_equal(np.frombuffer(mixed, "<i2"), np.full(4, 4096))
+    assert session.position == 20
 
 
 def test_no_realtime_saasr_consumes_following_segments(monkeypatch):

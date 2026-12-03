@@ -131,6 +131,12 @@ class QwenAgentConfig(BaseModel):
     tool_timeout_seconds: float = Field(
         default=DEFAULT_QWEN_AGENT_TOOL_TIMEOUT_SECONDS, gt=0
     )
+    media_stall_timeout_seconds: float = Field(
+        default=60.0,
+        gt=0,
+        allow_inf_nan=False,
+        description="Maximum time a media tick may go without making progress.",
+    )
     max_buffer_seconds: float = Field(
         default=DEFAULT_QWEN_AGENT_MAX_BUFFER_SECONDS, gt=0
     )

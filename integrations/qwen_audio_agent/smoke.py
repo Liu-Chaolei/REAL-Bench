@@ -16,7 +16,7 @@ DEFAULT_SMOKE_MAX_SECONDS = 1200
 def main():
     """Load evaluation credentials privately; keep model/key roles separate."""
     from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-    from tau2.config import DEFAULT_API_CONFIG_DIR, DEFAULT_SEED
+    from tau2.config import DEFAULT_API_CONFIG_DIR, DEFAULT_RETRY_ATTEMPTS, DEFAULT_SEED
 
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -30,6 +30,12 @@ def main():
     parser.add_argument("--task-split-name", default="base")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-concurrency", type=int, default=1)
+    parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=DEFAULT_RETRY_ATTEMPTS,
+        help=f"Retries per failed task. Default is {DEFAULT_RETRY_ATTEMPTS}.",
+    )
     parser.add_argument(
         "--realtime-generation",
         action=argparse.BooleanOptionalAction,
@@ -74,6 +80,8 @@ def main():
         parser.error("--max-seconds must be nonnegative; use 0 for no time limit")
     if args.max_concurrency < 1:
         parser.error("--max-concurrency must be positive")
+    if args.max_retries < 0:
+        parser.error("--max-retries must be nonnegative")
     config_value = json.loads(args.config.read_text())
     if args.api_config_dir is not None:
         config_value["api_config_dir"] = str(args.api_config_dir)
@@ -123,7 +131,7 @@ def run_shared(args, config):
         "--num-trials",
         "1",
         "--max-retries",
-        "0",
+        str(args.max_retries),
         "--seed",
         str(args.seed),
         "--max-concurrency",

@@ -293,13 +293,34 @@ class SaasrSession:
         return offset
 
     def mix_tick(self, chunk, count, interaction_insert=None):
-        """Mix every emitted tick, including an optional interaction insert."""
+        """Mix scene ambience only over caller speech, on the continuous clock."""
         main = np.zeros(count, dtype=np.float64)
+        speech_start = speech_end = 0
         if chunk is not None:
             pcm = np.frombuffer(chunk.get_audio_bytes(), dtype="<i2")
             main[: len(pcm)] = pcm / 32767
-            meta = (chunk.raw_data or {}).get("saasr_foreground", {})
+            raw = chunk.raw_data or {}
+            meta = raw.get("saasr_foreground", {})
             main /= meta.get("transport_gain", 1.0)
+            if chunk.contains_speech:
+                speech_end = len(pcm)
+                speech_range = raw.get("speech_range_seconds")
+                if speech_range is not None:
+                    start_seconds, end_seconds = speech_range
+                    speech_start = max(
+                        0, min(speech_end, round(start_seconds * PCM_SAMPLE_RATE))
+                    )
+                    speech_end = max(
+                        speech_start,
+                        min(speech_end, round(end_seconds * PCM_SAMPLE_RATE)),
+                    )
+                # TTS can include digital silence inside the nominal speech range.
+                nonzero = np.flatnonzero(pcm[speech_start:speech_end])
+                if nonzero.size:
+                    speech_end = speech_start + int(nonzero[-1]) + 1
+                    speech_start += int(nonzero[0])
+                else:
+                    speech_end = speech_start
         interaction = (
             np.asarray(interaction_insert, dtype=np.float64)
             if interaction_insert is not None
@@ -309,11 +330,15 @@ class SaasrSession:
             raise ValueError("SAASR interaction insert has an incompatible length")
         background = np.zeros(count)
         noise = np.zeros(count)
-        if self.started:
-            background = loop_audio(self.background, self.position, count, self.fade)
-            noise = (
-                loop_audio(self.noise, self.position, count, self.fade)
-                * self.noise_gain
+        if self.started and speech_start < speech_end:
+            speech = slice(speech_start, speech_end)
+            position = self.position + speech_start
+            length = speech_end - speech_start
+            background[speech] = loop_audio(
+                self.background, position, length, self.fade
+            )
+            noise[speech] = (
+                loop_audio(self.noise, position, length, self.fade) * self.noise_gain
             )
         mixed = main + background + noise + interaction
         gain = min(1.0, self.target_peak / max(float(np.max(np.abs(mixed))), 1e-12))

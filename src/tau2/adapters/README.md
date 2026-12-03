@@ -43,9 +43,9 @@ prompt。Qwen Audio Agent 通过 bridge 接收业务 policy，Avartha 使用托�
 
 ## 新增适配
 
-完整步骤和 Gaia2 单任务验证命令见 [新增语音 Agent provider](ADDING_A_PROVIDER.md)。
+完整步骤和 Gaia2 单任务验证命令见 [以 Qwen Audio Agent 为例接入新 provider](ADDING_A_PROVIDER.md)。
 
-1. 建立对应系统目录，提供 config、factory、adapter 和 README。
+1. 建立对应系统目录，提供 adapter 和 README，按需添加 config 和 factory。
 2. 实现已有通信协议，复用公共媒体和消息类型。
 3. 在 `registry.py` 登记 Adapter，按接入需要定义交互指令及观察准备。
 4. 如系统需要部署，将镜像和外部材料放在 integrations，运行客户端放在适配目录。

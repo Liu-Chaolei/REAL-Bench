@@ -3,7 +3,6 @@
 import asyncio
 import contextlib
 import json
-import os
 import time
 import uuid
 from pathlib import Path
@@ -11,6 +10,7 @@ from queue import Empty, Full, Queue
 
 import websockets
 
+from tau2.adapters.qwen_audio_agent.protocol_trace import ProtocolTrace
 from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
 from tau2.config import DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE
 
@@ -98,8 +98,7 @@ class QwenAgentProvider:
             content = json.dumps({"time": time.monotonic(), **safe})
             if isinstance(self.runtime, DockerRuntime):
                 content = self.runtime.redact(content)
-            self._trace.write(content + "\n")
-            self._trace.flush()
+            self._trace.record(content)
 
     async def connect(self, system_prompt, tools):
         """Boot one isolated system with public policy and tool schemas only."""
@@ -113,12 +112,7 @@ class QwenAgentProvider:
         self.backend_observer_ready = False
         self.session_id = str(uuid.uuid4())
         if self.trace_path:
-            self.trace_path.parent.mkdir(parents=True, exist_ok=True)
-            descriptor = os.open(
-                self.trace_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600
-            )
-            os.fchmod(descriptor, 0o600)
-            self._trace = os.fdopen(descriptor, "w")
+            self._trace = ProtocolTrace(self.trace_path)
         try:
             url = await asyncio.to_thread(self.runtime.start)
             deadline = (
@@ -277,5 +271,5 @@ class QwenAgentProvider:
                 await asyncio.to_thread(self.runtime.close)
             finally:
                 if self._trace:
-                    self._trace.close()
-                    self._trace = None
+                    trace, self._trace = self._trace, None
+                    await asyncio.to_thread(trace.close)

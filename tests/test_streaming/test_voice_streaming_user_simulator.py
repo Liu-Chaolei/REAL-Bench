@@ -29,6 +29,10 @@ from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
 def offline_voice_boundaries(monkeypatch):
     """Interface tests exercise scheduling without live LLM or TTS requests."""
     monkeypatch.setattr(
+        "tau2.voice.synthesis.audio_effects.speech_generator.OutOfTurnSpeechGenerator.generate_all",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
         "tau2.user.user_simulator_streaming.generate",
         lambda **_: AssistantMessage(
             role="assistant", content="NO", cost=0, generation_time_seconds=0

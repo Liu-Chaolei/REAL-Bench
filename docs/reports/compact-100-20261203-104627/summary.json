@@ -41,7 +41,7 @@
     "wall_timeout_seconds": 1350,
     "agent_provider": "qwen_agent",
     "frontend_model": "qwen-audio-3.1-realtime-flash",
-    "backend_model": "deepseek-flash",
+    "backend_model": "qwen3.8-flash",
     "user_and_judge_model": "qwen3.8-flash",
     "observer_asr_model": "qwen-audio-3.1-asr-flash",
     "hotword_mode": "gaia2_stage_gt",
