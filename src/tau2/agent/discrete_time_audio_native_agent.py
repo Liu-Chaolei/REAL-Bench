@@ -86,7 +86,6 @@ from tau2.environment.tool import Tool
 from tau2.utils.transcript.linearization import has_meaningful_content
 from tau2.utils.utils import get_now
 from tau2.voice.audio_native.tick_result import TickResult
-from tau2.voice.pricing import compute_tick_cost
 
 # Provider type alias
 AudioNativeProvider = Literal[
@@ -706,13 +705,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         audio_content = base64.b64encode(agent_audio).decode("utf-8")
         content = transcript if transcript else None
 
-        # Per-message cost: priced from this tick's delta usage records (most
-        # ticks report none and cost 0.0). Cumulative meters (Nova, xAI audio
-        # minutes, STT) are priced once at session level, not per message, so
-        # SimulationRun.agent_cost — derived from the session usage ledger —
-        # is the authoritative total.
         usage_records = tick_result.usage_records
-        cost = compute_tick_cost(usage_records) if usage_records else 0.0
         usage = (
             {"records": [r.model_dump(exclude_none=True) for r in usage_records]}
             if usage_records
@@ -730,7 +723,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             contains_speech=has_speech,
             raw_data=tick_result.model_dump(serialize_as_any=True),
             utterance_ids=tick_result.item_ids if tick_result.item_ids else None,
-            cost=cost,
             usage=usage,
         )
         # Check if this is a stop message (done or transfer tool call)
@@ -752,7 +744,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             chunk_id=0,
             is_final_chunk=True,
             contains_speech=False,
-            cost=0.0,
         )
         # check if the message should be considered a stop message.
         message = self._check_if_stop_toolcall(message)
@@ -781,7 +772,6 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
             chunk_id=0,
             is_final_chunk=True,
             contains_speech=False,
-            cost=0.0,
         )
 
     def speech_detection(self, chunk: Optional[ValidAgentInputMessage]) -> bool:

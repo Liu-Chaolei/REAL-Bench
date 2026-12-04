@@ -43,6 +43,7 @@ class DialogueCapture:
             self.observe_live(LiveTranscriptTick.model_validate(live), ended)
             return
         action = chunk.turn_taking_action
+        # Saved trajectories can contain the former user yield action.
         if (action is not None and action.action == "stop_talking") or any(
             marker in (chunk.content or "") for marker in _CONTROL
         ):

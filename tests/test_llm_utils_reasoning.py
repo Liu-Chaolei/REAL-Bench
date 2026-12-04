@@ -41,7 +41,6 @@ def capture_completion(monkeypatch):
         return _fake_response()
 
     monkeypatch.setattr(llm_utils, "completion", fake_completion)
-    monkeypatch.setattr(llm_utils, "get_response_cost", lambda response: 0.0)
     return captured
 
 

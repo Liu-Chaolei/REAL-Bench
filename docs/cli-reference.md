@@ -244,8 +244,6 @@ usage: tau2 run [-h] [--played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG]
                 [--pcm-sample-rate PCM_SAMPLE_RATE] [--telephony-rate TELEPHONY_RATE]
                 [--wait-to-respond-other WAIT_TO_RESPOND_OTHER]
                 [--wait-to-respond-self WAIT_TO_RESPOND_SELF]
-                [--yield-when-interrupted YIELD_WHEN_INTERRUPTED]
-                [--yield-when-interrupting YIELD_WHEN_INTERRUPTING]
                 [--interruption-check-interval INTERRUPTION_CHECK_INTERVAL]
                 [--integration-duration INTEGRATION_DURATION]
                 [--silence-annotation-threshold SILENCE_ANNOTATION_THRESHOLD]
@@ -427,12 +425,6 @@ options:
   --wait-to-respond-self WAIT_TO_RESPOND_SELF
                         Min time since SELF (user) spoke before responding (seconds).
                         Default is 5.0.
-  --yield-when-interrupted YIELD_WHEN_INTERRUPTED
-                        How long user keeps speaking when agent interrupts (seconds).
-                        Default is 1.0.
-  --yield-when-interrupting YIELD_WHEN_INTERRUPTING
-                        How long user keeps speaking when user interrupts agent
-                        (seconds). Default is 5.0.
   --interruption-check-interval INTERRUPTION_CHECK_INTERVAL
                         Interval for checking interruptions (seconds). Default is 2.0.
   --integration-duration INTEGRATION_DURATION
@@ -497,8 +489,6 @@ usage: tau2 run-pass3 [-h] [--played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG]
                       [--telephony-rate TELEPHONY_RATE]
                       [--wait-to-respond-other WAIT_TO_RESPOND_OTHER]
                       [--wait-to-respond-self WAIT_TO_RESPOND_SELF]
-                      [--yield-when-interrupted YIELD_WHEN_INTERRUPTED]
-                      [--yield-when-interrupting YIELD_WHEN_INTERRUPTING]
                       [--interruption-check-interval INTERRUPTION_CHECK_INTERVAL]
                       [--integration-duration INTEGRATION_DURATION]
                       [--silence-annotation-threshold SILENCE_ANNOTATION_THRESHOLD]
@@ -680,12 +670,6 @@ options:
   --wait-to-respond-self WAIT_TO_RESPOND_SELF
                         Min time since SELF (user) spoke before responding (seconds).
                         Default is 5.0.
-  --yield-when-interrupted YIELD_WHEN_INTERRUPTED
-                        How long user keeps speaking when agent interrupts (seconds).
-                        Default is 1.0.
-  --yield-when-interrupting YIELD_WHEN_INTERRUPTING
-                        How long user keeps speaking when user interrupts agent
-                        (seconds). Default is 5.0.
   --interruption-check-interval INTERRUPTION_CHECK_INTERVAL
                         Interval for checking interruptions (seconds). Default is 2.0.
   --integration-duration INTEGRATION_DURATION

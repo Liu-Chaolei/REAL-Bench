@@ -31,6 +31,76 @@ def send(env, content, recipients, identifier="send"):
     )
 
 
+def test_email_search_null_folder_uses_default_and_preserves_historical_replay():
+    name = "Emails__search_emails"
+    env = environment()
+    replayed = get_environment(**env.evaluation_kwargs())
+    try:
+        tool = env.tools.get_tools(include=[name])[name]
+        parameters = tool.openai_schema["function"]["parameters"]
+        assert parameters["required"] == ["query"]
+        assert parameters["properties"]["folder_name"]["default"] == "INBOX"
+        assert {
+            entry["type"] for entry in parameters["properties"]["folder_name"]["anyOf"]
+        } == {
+            "string",
+            "null",
+        }
+
+        query = "tau2-null-folder-regression"
+        call = ToolCall(
+            id="null", name=name, arguments={"query": query, "folder_name": None}
+        )
+        result = env.get_response(call)
+        omitted = env.get_response(
+            ToolCall(id="omitted", name=name, arguments={"query": query})
+        )
+        sent = env.get_response(
+            ToolCall(
+                id="sent", name=name, arguments={"query": query, "folder_name": "SENT"}
+            )
+        )
+        invalid = env.get_response(
+            ToolCall(id="invalid", name=name, arguments={"query": None})
+        )
+        assert not result.error and result.content == omitted.content
+        assert not sent.error
+        assert invalid.error and "query" in invalid.content
+        assert call.arguments == {"query": query, "folder_name": None}
+
+        records = [
+            record.model_dump(mode="json") for record in env.scenario_runtime.records
+        ]
+        by_id = {
+            record["call_id"]: record for record in records if record["kind"] == "tool"
+        }
+        assert (
+            by_id["null"]["arguments"]
+            == by_id["omitted"]["arguments"]
+            == {
+                "query": query,
+                "folder_name": "INBOX",
+            }
+        )
+        assert by_id["sent"]["arguments"]["folder_name"] == "SENT"
+        records.append(
+            {
+                **by_id["null"],
+                "sequence": len(records),
+                "call_id": "historical-null",
+                "arguments": call.arguments,
+                "result": "Error: Argument 'folder_name' must be of type <class 'str'>, got <class 'NoneType'>",
+                "error": True,
+            }
+        )
+        replay_environment(replayed, records)
+        historical = replayed.scenario_runtime.records[-1]
+        assert historical.call_id == "historical-null" and historical.error
+    finally:
+        env.close()
+        replayed.close()
+
+
 def test_0867_replies_without_calendar_or_announcement_and_strict_replay():
     env = environment()
     rt = env.scenario_runtime

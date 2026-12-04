@@ -15,8 +15,10 @@ from tau2.environment.environment import EnvironmentInfo
 from tau2.metrics.agent_metrics import compute_metrics
 
 
-@pytest.mark.parametrize("invalid_reward", [0.0, 1.0])
-def test_simulator_errors_are_excluded_and_agent_failures_still_count(invalid_reward):
+@pytest.mark.parametrize("invalid_reward,saved_cost", [(0.0, None), (1.0, 0.25)])
+def test_simulator_errors_are_excluded_and_agent_failures_still_count(
+    invalid_reward, saved_cost
+):
     reasons = [
         TerminationReason.USER_STOP,
         TerminationReason.AGENT_ERROR,
@@ -33,7 +35,7 @@ def test_simulator_errors_are_excluded_and_agent_failures_still_count(invalid_re
             duration=60,
             termination_reason=reason,
             messages=[],
-            agent_cost=0,
+            agent_cost=saved_cost,
             reward_info=RewardInfo(
                 reward=[1.0, 0.0, invalid_reward, invalid_reward][i]
             ),
@@ -61,6 +63,7 @@ def test_simulator_errors_are_excluded_and_agent_failures_still_count(invalid_re
         simulations=simulations,
     )
     metrics = compute_metrics(results)
+    assert metrics.avg_agent_cost == saved_cost
     assert metrics.avg_reward == metrics.pass_hat_ks[1] == 0.5
     assert metrics.total_simulations == metrics.total_tasks == 2
     assert metrics.termination_error == 1

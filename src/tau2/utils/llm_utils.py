@@ -12,7 +12,7 @@ from typing import Any, Optional
 
 import httpx
 import litellm
-from litellm import completion, completion_cost
+from litellm import completion
 from litellm.caching.caching import Cache
 from litellm.main import ModelResponse, Usage
 from loguru import logger
@@ -108,54 +108,6 @@ if LLM_CACHE_ENABLED:
     litellm.enable_cache()
 else:
     litellm.disable_cache()
-
-
-def _parse_ft_model_name(model: str) -> str:
-    """
-    Parse the ft model name from the litellm model name.
-    e.g: "ft:gpt-4.1-mini-2025-04-14:sierra::BSQA2TFg" -> "gpt-4.1-mini-2025-04-14"
-    """
-    pattern = r"ft:(?P<model>[^:]+):(?P<provider>\w+)::(?P<id>\w+)"
-    match = re.match(pattern, model)
-    if match:
-        return match.group("model")
-    else:
-        return model
-
-
-def get_response_cost(response: ModelResponse) -> float:
-    """
-    Get the cost of the response from the litellm completion.
-    """
-    response.model = _parse_ft_model_name(
-        response.model
-    )  # FIXME: Check Litellm, passing the model to completion_cost doesn't work.
-    model = response.model.removeprefix("openai/").removeprefix("responses/")
-    if (
-        model in ("gpt-5.5", "gpt-5.5-2026-04-23")
-        and response.get("service_tier") in (None, "default")
-        and response.usage is not None
-    ):
-        # The pinned LiteLLM map lacks GPT-5.5 and its 272K pricing boundary.
-        # Standard rates: https://developers.openai.com/api/docs/models/gpt-5.5
-        usage = response.usage
-        cached = (
-            usage.prompt_tokens_details.cached_tokens or 0
-            if usage.prompt_tokens_details
-            else 0
-        )
-        input_cost = ((usage.prompt_tokens - cached) * 5 + cached * 0.5) / 1e6
-        output_cost = usage.completion_tokens * 30 / 1e6
-        if usage.prompt_tokens > 272_000:
-            input_cost *= 2
-            output_cost *= 1.5
-        return input_cost + output_cost
-    try:
-        cost = completion_cost(completion_response=response)
-    except Exception as e:
-        logger.error(e)
-        return 0.0
-    return cost
 
 
 def get_response_usage(response: ModelResponse) -> Optional[dict]:
@@ -546,8 +498,6 @@ def generate(
 
     attempt_messages = list(messages)
     raw_responses: list[str] = []
-    total_cost = 0.0
-    has_cost = False
     for attempt in range(response_validation_retries + 1):
         reply = _generate_once(
             model,
@@ -559,16 +509,11 @@ def generate(
         )
         if response_model is None:
             return reply
-        if reply.cost is not None:
-            total_cost += reply.cost
-            has_cost = True
         raw_responses.append(reply.content or "")
         try:
             response_model.model_validate_json(
                 extract_json_from_llm_response(reply.content or "")
             )
-            if has_cost:
-                reply.cost = total_cost
             return reply
         except (ValidationError, ValueError) as exc:
             logger.warning(
@@ -708,7 +653,6 @@ def _generate_once(
         logger.error(e)
         raise e
     generation_time_seconds = time.perf_counter() - start_time
-    cost = get_response_cost(response)
     usage = get_response_usage(response)
 
     response_choice = response.choices[0]
@@ -738,7 +682,6 @@ def _generate_once(
         role="assistant",
         content=content,
         tool_calls=tool_calls,
-        cost=cost,
         usage=usage,
         raw_data=response.to_dict(),
         generation_time_seconds=generation_time_seconds,
@@ -749,7 +692,6 @@ def _generate_once(
         "timestamp": datetime.now().isoformat(),
         "content": content,
         "tool_calls": [tc.model_dump() for tc in tool_calls] if tool_calls else None,
-        "cost": cost,
         "usage": usage,
         "generation_time_seconds": generation_time_seconds,
     }
@@ -758,35 +700,6 @@ def _generate_once(
     _write_llm_log(request_data, response_data, call_name=call_name)
 
     return message
-
-
-def get_cost(messages: list[Message]) -> tuple[float | None, float | None]:
-    """
-    Get the (agent_cost, user_cost) of the interaction.
-
-    Each side is computed independently: a side is None if any of its
-    messages has no cost. This way an uncosted agent message (e.g. an
-    audio-native provider without usage reporting) doesn't discard the
-    user side's cost, and vice versa.
-    """
-    agent_cost: float | None = 0.0
-    user_cost: float | None = 0.0
-    for message in messages:
-        if isinstance(message, ToolMessage):
-            continue
-        if isinstance(message, AssistantMessage):
-            if message.cost is None:
-                logger.warning(f"Agent message has no cost: {message.content}")
-                agent_cost = None
-            elif agent_cost is not None:
-                agent_cost += message.cost
-        elif isinstance(message, UserMessage):
-            if message.cost is None:
-                logger.warning(f"User message has no cost: {message.content}")
-                user_cost = None
-            elif user_cost is not None:
-                user_cost += message.cost
-    return agent_cost, user_cost
 
 
 def get_token_usage(messages: list[Message]) -> dict:

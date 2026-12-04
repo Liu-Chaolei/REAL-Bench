@@ -21,7 +21,7 @@ class AgentMetrics(BaseModel):
     # Core metrics
     avg_reward: float | None
     pass_hat_ks: dict[int, float]
-    avg_agent_cost: float
+    avg_agent_cost: float | None = None
 
     # Simulation counts
     total_simulations: int = 0
@@ -222,7 +222,6 @@ def compute_metrics(results: Results) -> AgentMetrics:
         return AgentMetrics(
             avg_reward=0.0,
             pass_hat_ks={},
-            avg_agent_cost=0.0,
         )
 
     infra_error_count = sum(
@@ -250,7 +249,6 @@ def compute_metrics(results: Results) -> AgentMetrics:
         return AgentMetrics(
             avg_reward=0.0,
             pass_hat_ks={},
-            avg_agent_cost=0.0,
             total_simulations=0,
             total_tasks=0,
             infra_error_count=infra_error_count,
@@ -265,7 +263,8 @@ def compute_metrics(results: Results) -> AgentMetrics:
         if match := re.match(r"pass\^(\d+)", column):
             k = int(match.group(1))
             pass_hat_ks[k] = df_pass_hat_k[column].mean()
-    avg_agent_cost = df.agent_cost.mean()
+    saved_costs = df.agent_cost.dropna()
+    avg_agent_cost = saved_costs.mean() if not saved_costs.empty else None
 
     # Counts exclude infrastructure errors
     total_simulations = len(evaluated_sims)
@@ -519,7 +518,7 @@ def compute_metrics_from_path(path: str | Path) -> AgentMetrics:
     task_rewards: dict[str | int, list[float]] = defaultdict(list)
     task_successes: dict[str | int, list[bool]] = defaultdict(list)
     costs: list[float] = []
-    aggregate = AgentMetrics(avg_reward=0.0, pass_hat_ks={}, avg_agent_cost=0.0)
+    aggregate = AgentMetrics(avg_reward=0.0, pass_hat_ks={})
 
     # Every scalar count and nested diagnostic map is additive across one-sim
     # metric results. The three score fields are computed from the collected
@@ -560,7 +559,10 @@ def compute_metrics_from_path(path: str | Path) -> AgentMetrics:
 
         valid = (
             simulation.termination_reason
-            not in {TerminationReason.INFRASTRUCTURE_ERROR, TerminationReason.USER_ERROR}
+            not in {
+                TerminationReason.INFRASTRUCTURE_ERROR,
+                TerminationReason.USER_ERROR,
+            }
             and simulation.evaluation_status not in {"pending", "failed"}
             and simulation.reward_info is not None
             and simulation.reward_info.reward is not None

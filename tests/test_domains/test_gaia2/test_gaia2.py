@@ -1,5 +1,7 @@
 """Native Gaia2 conversion, isolated application state and business scoring."""
 
+import json
+
 import pytest
 
 pytest.importorskip("termcolor")
@@ -389,3 +391,89 @@ def test_real_application_tools_mutate_only_the_selected_trial(tmp_path):
     finally:
         first.close()
         second.close()
+
+
+def test_conversation_tools_expose_attachment_names_and_preserve_downloads():
+    from tau2.domains.gaia2.environment import get_environment, get_tasks
+
+    task = next(
+        task
+        for task in get_tasks(include_interaction_variants=False)
+        if task.id == "0117_21kzyhlzscui6zvrqouyc1n2xuyhkbal"
+    )
+    environment = get_environment(task=task)
+    try:
+        filesystem = environment.tools.apps["Files"]
+        filename = "attachment-tool-test.pdf"
+        attachment = b"%PDF-1.7\n\xff\n%%EOF\n"
+        with filesystem.open(f"/Downloads/{filename}", "wb") as stream:
+            stream.write(attachment)
+
+        def call(app, operation, **arguments):
+            name = f"{app}__{operation}"
+            result = environment.get_response(
+                ToolCall(
+                    name=name,
+                    arguments=arguments,
+                    requestor="assistant",
+                )
+            )
+            assert not result.error, result.content
+            return result.content
+
+        recipients = {
+            "Messages": "+32435123456",
+            "Chats": "0e7c0fe1-22b1-4dfa-966a-c24075de1428",
+        }
+        for app, user_id in recipients.items():
+            conversation_id = call(
+                app,
+                "send_message",
+                user_id=user_id,
+                content="Here is the attachment.",
+                attachment_path=f"/Downloads/{filename}",
+            )
+            recent = json.loads(call(app, "list_recent_conversations", limit=1))
+            by_participant = json.loads(
+                call(
+                    app, "list_conversations_by_participant", user_id=user_id, offset=5
+                )
+            )
+            conversation = json.loads(
+                call(app, "read_conversation", conversation_id=conversation_id, limit=1)
+            )
+            message = conversation["messages"][0]
+            assert message["content"] == "Here is the attachment."
+            assert message["attachment_name"] == filename
+            assert "attachment" not in message
+            for results in (recent, by_participant):
+                matching = next(
+                    entry
+                    for entry in results
+                    if entry["conversation_id"] == conversation_id
+                )
+                assert matching["messages"][0] == message
+
+            saved_result = {
+                **conversation,
+                "messages": [{**message, "attachment": "historical base64 payload"}],
+            }
+            assert environment.tools.replay_result_equal(
+                f"{app}__read_conversation", conversation, saved_result
+            )
+            saved_result["messages"][0]["attachment_name"] = "other.pdf"
+            assert not environment.tools.replay_result_equal(
+                f"{app}__read_conversation", conversation, saved_result
+            )
+
+            downloaded = call(
+                app,
+                "download_attachment",
+                conversation_id=conversation_id,
+                message_id=message["message_id"],
+                download_path="/Documents/",
+            )
+            with filesystem.open(downloaded, "rb") as stream:
+                assert stream.read() == attachment
+    finally:
+        environment.close()

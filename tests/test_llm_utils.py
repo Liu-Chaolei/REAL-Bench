@@ -102,7 +102,6 @@ def test_gpt_5_5_xhigh_uses_responses_api_and_preserves_system_turns(
         )
 
     monkeypatch.setattr(llm_utils, "completion", fake_completion)
-    monkeypatch.setattr(llm_utils, "get_response_cost", lambda response: 0.0)
     monkeypatch.setattr(
         llm_utils,
         "get_response_usage",
@@ -123,6 +122,8 @@ def test_gpt_5_5_xhigh_uses_responses_api_and_preserves_system_turns(
     )
 
     assert response.content == "Done"
+    assert response.cost is None
+    assert response.usage == {"prompt_tokens": 1, "completion_tokens": 1}
     assert captured["model"] == "openai/responses/gpt-5.5"
     assert captured["extra_body"] == {
         "metadata": {"source": "test"},

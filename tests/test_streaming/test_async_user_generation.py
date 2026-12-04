@@ -6,6 +6,7 @@ from threading import Event
 import pytest
 
 from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
+from tau2.data_model.audio_effects import SpeechEffectsConfig
 from tau2.data_model.message import (
     AssistantMessage,
     ToolCall,
@@ -89,7 +90,12 @@ def caller(monkeypatch):
         instructions="Ask for help in the mock domain.",
         llm="unused",
         voice_settings=VoiceSettings(
-            transcription_config=None, synthesis_config=SynthesisConfig()
+            transcription_config=None,
+            synthesis_config=SynthesisConfig(
+                speech_effects_config=SpeechEffectsConfig(
+                    enable_vocal_tics=False, enable_non_directed_phrases=False
+                )
+            ),
         ),
         chunk_size=1600,
         tick_duration_seconds=0.2,
@@ -215,12 +221,11 @@ def test_uncommitted_saasr_request_keeps_live_stage_context(caller, outcome):
 
 
 @pytest.mark.parametrize("realtime", [False, True])
-@pytest.mark.parametrize("silent_ticks", [26, 150, 6000, 12000])
-def test_silence_never_triggers_another_user_turn(
-    caller, monkeypatch, realtime, silent_ticks
+def test_silence_checkin_uses_both_thresholds_and_retries_after_wait(
+    caller, monkeypatch, realtime
 ):
-    """After the request, elapsed silence cannot create another model call."""
-    user, state, _ = caller
+    """Use 30 seconds of caller silence and one second of agent silence."""
+    user, state, executor = caller
     monkeypatch.setattr(
         user,
         "_compute_turn_taking_action",
@@ -228,11 +233,41 @@ def test_silence_never_triggers_another_user_turn(
     )
     user.realtime_generation = realtime
     state.user_utterance_count = 1
-    state.tick_count = silent_ticks
-    state.time_since_last_talk = silent_ticks
-    state.time_since_last_other_talk = silent_ticks
+    state.tick_count = 150
+    state.time_since_last_talk = 149
+    state.time_since_last_other_talk = 5
+    assert user._next_turn_taking_action(state).action == "wait"
+    state.time_since_last_talk = 150
+    state.time_since_last_other_talk = 4
+    assert user._next_turn_taking_action(state).action == "wait"
+    state.time_since_last_other_talk = 5
     action = user._next_turn_taking_action(state)
-    assert action.action == "wait"
+    assert action.action == "generate_message"
+    assert action.generation_origin == "silence_checkin"
+
+    prompts = []
+
+    def respond(*, messages, **_):
+        prompts.append(messages)
+        return AssistantMessage(
+            role="assistant", content="###WAIT###", cost=0, generation_time_seconds=0
+        )
+
+    monkeypatch.setattr("tau2.user.user_simulator_streaming.generate", respond)
+    chunk, state = user._perform_turn_taking_action(state, action)
+    if realtime:
+        assert not chunk.contains_speech
+        executor.finish()
+        chunk, state = user._perform_turn_taking_action(
+            state, user._next_turn_taking_action(state)
+        )
+    assert chunk.turn_taking_action.info == "User model chose to wait"
+    assert any("scheduled check-in" in (msg.content or "") for msg in prompts[0])
+    assert user._next_turn_taking_action(state).action == "wait"
+    state.tick_count = 299
+    assert user._next_turn_taking_action(state).action == "wait"
+    state.tick_count = 300
+    assert user._next_turn_taking_action(state).generation_origin == "silence_checkin"
 
 
 @pytest.mark.parametrize("speech", [False, True])
@@ -261,7 +296,7 @@ def test_fresh_agent_input_allows_a_user_reply(caller, monkeypatch, speech, real
 def test_expected_user_input_keeps_normal_response_timing(
     caller, monkeypatch, trigger, realtime
 ):
-    """Removing unsolicited turns must not block released requests or tool replies."""
+    """Released requests and tool replies bypass the check-in delay."""
     user, state, _ = caller
     monkeypatch.setattr(
         user,
@@ -318,7 +353,6 @@ def test_reply_arriving_during_preparation_invalidates_all_kinds_of_output(
     assert "New answer" in "".join(
         c.content or "" for c in state.input_turn_taking_buffer
     )
-    assert user.get_generation_diagnostics()["additional_llm_cost"] == 0.3
 
 
 @pytest.mark.parametrize(
@@ -353,7 +387,6 @@ def test_silence_does_not_invalidate_an_unchanged_candidate(caller, result):
     assert chunk.contains_speech or chunk.content == "###STOP###"
     events = user.get_generation_diagnostics()["events"]
     assert len([event for event in events if event["event"] == "committed"]) == 1
-    assert user.get_generation_diagnostics()["additional_llm_cost"] == 0
 
 
 def test_repeated_asr_fragment_does_not_invalidate_twice(caller):
@@ -440,7 +473,6 @@ def test_stale_listener_is_reaped_without_being_applied(caller):
     )
     chunk, state = user.get_next_chunk(state, agent())
     assert not chunk.contains_speech and user._generation is None
-    assert user.get_generation_diagnostics()["additional_llm_cost"] == 0.1
 
 
 def test_current_listener_authorization_is_preserved(caller):
@@ -504,16 +536,14 @@ def test_tool_result_survives_discarded_speech_and_is_not_reexecuted(caller):
     assert chunk.turn_taking_action.generation_origin == "tool_result"
 
 
-@pytest.mark.parametrize("cost", [None, 0.5])
-def test_discarded_work_is_accounted_once_and_unknown_cost_stays_unknown(caller, cost):
+def test_discarded_work_is_recorded_once(caller):
     user, state, executor = caller
     start(user, state)
     user.get_next_chunk(state, agent("new answer", True))
-    executor.finish(utterance(cost=cost))
+    executor.finish(utterance())
     for _ in range(3):
         user.get_next_chunk(state, agent())
     diagnostics = user.get_generation_diagnostics()
-    assert diagnostics["additional_llm_cost"] == cost
     assert len([e for e in diagnostics["events"] if e["event"] == "settled"]) == 1
 
 
@@ -543,7 +573,9 @@ def test_replacement_uses_latest_input_instead_of_delaying_the_old_question(call
     user.get_next_chunk(state, agent())
     user.get_next_chunk(state, agent())
     start(user, state)
-    snapshot = executor.calls[-1][2][-1]
+    snapshot = next(
+        arg for arg in executor.calls[-1][2] if isinstance(arg, UserAudioStreamingState)
+    )
     assert "The requested work is complete" in "".join(
         c.content or "" for c in snapshot.input_turn_taking_buffer
     )
@@ -555,14 +587,13 @@ def test_replacement_uses_latest_input_instead_of_delaying_the_old_question(call
     assert spoken == "Thank you" and state.user_utterance_count == 1
 
 
-def test_not_yet_started_request_is_cancelled_without_charging_an_api_call(caller):
+def test_not_yet_started_request_is_cancelled(caller):
     user, state, executor = caller
     executor.mark_running = False
     start(user, state)
     user.get_next_chunk(state, agent("new", True))
     assert executor.calls[0][0].cancelled()
     assert user._generation is None
-    assert user.get_generation_diagnostics()["additional_llm_cost"] == 0
 
 
 def test_listener_failure_is_not_hidden_after_its_decision_expires(caller):
@@ -613,19 +644,30 @@ def test_background_synthesis_never_commits_spelling_events(
     assert result.contains_speech == (not new_reply)
 
 
-@pytest.mark.parametrize("additional, expected", [(0.3, 0.5), (None, None)])
-def test_final_simulation_includes_unplayed_cost_and_diagnostics(additional, expected):
+def test_final_simulation_includes_usage_and_diagnostics():
     from time import perf_counter
     from types import SimpleNamespace
 
     from tau2.data_model.simulation import TerminationReason
+    from tau2.data_model.usage import UsageRecord
     from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
     from tau2.orchestrator.modes import CommunicationMode
 
-    diagnostics = {"version": "v1.2", "additional_llm_cost": additional, "events": []}
+    diagnostics = {"version": "v1.2", "events": []}
+    records = [
+        UsageRecord(
+            provider="test", model="unknown-model", component="realtime", input_tokens=5
+        ),
+        UsageRecord(
+            provider="test", model="unknown-model", component="realtime", input_tokens=7
+        ),
+    ]
     shutdown_order = []
     run = SimpleNamespace(
-        agent=SimpleNamespace(stop=lambda *a, **kw: shutdown_order.append("agent")),
+        agent=SimpleNamespace(
+            stop=lambda *a, **kw: shutdown_order.append("agent"),
+            get_usage_records=lambda: records,
+        ),
         user=SimpleNamespace(
             stop=lambda *a, **kw: shutdown_order.append("user"),
             cancel_pending_generation=lambda: shutdown_order.append("cancel"),
@@ -635,12 +677,12 @@ def test_final_simulation_includes_unplayed_cost_and_diagnostics(additional, exp
         user_state=None,
         environment=SimpleNamespace(),
         watchdog=None,
+        _tool_executor=None,
         pending_agent_tool_results=[],
         pending_user_tool_results=[],
         _run_start_perf=perf_counter(),
         _run_start_time="2026-01-01T00:00:00",
         get_trajectory=lambda: [],
-        get_messages=lambda: [UserMessage(role="user", content="spoken", cost=0.2)],
         simulation_id="fixture",
         task=SimpleNamespace(id="mock"),
         termination_reason=TerminationReason.USER_STOP,
@@ -648,6 +690,10 @@ def test_final_simulation_includes_unplayed_cost_and_diagnostics(additional, exp
         mode=CommunicationMode.FULL_DUPLEX,
     )
     result = FullDuplexOrchestrator._finalize(run)
-    assert result.user_cost == expected
+    assert result.agent_cost is None and result.user_cost is None
+    assert result.agent_usage is not None
+    assert result.agent_usage.cost is None
+    assert result.agent_usage.num_raw_records == 2
+    assert [record.input_tokens for record in result.agent_usage.records] == [12]
     assert result.info["user_generation"] == diagnostics
     assert shutdown_order == ["cancel", "agent", "user"]

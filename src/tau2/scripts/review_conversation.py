@@ -124,7 +124,9 @@ class FullReviewOutput(BaseModel):
         description="Number of simulations where authentication was not needed.",
         default=0,
     )
-    total_cost: float = Field(description="Total cost of all reviews.")
+    total_cost: float | None = Field(
+        default=None, description="Estimated cost from a saved review."
+    )
     reviews: list[SimulationReviewFull] = Field(
         description="List of review results for each simulation."
     )
@@ -144,7 +146,9 @@ class UserReviewOutput(BaseModel):
     total_errors: int = Field(
         description="Total number of errors across all simulations."
     )
-    total_cost: float = Field(description="Total cost of all reviews.")
+    total_cost: float | None = Field(
+        default=None, description="Estimated cost from a saved review."
+    )
     reviews: list[SimulationReviewUser] = Field(
         description="List of review results for each simulation."
     )
@@ -283,7 +287,6 @@ def run_full_review(
     auth_succeeded = 0
     auth_failed = 0
     auth_not_needed = 0
-    total_cost = 0.0
 
     console.print(
         f"\n🔍 Reviewing {len(results.simulations)} simulation(s) [mode: full, model: {review_model}, concurrency: {max_concurrency}]...",
@@ -400,9 +403,6 @@ def run_full_review(
                         total_user_errors += 1
                         total_errors += 1
 
-                if review.cost:
-                    total_cost += review.cost
-
                 # Update auth classification stats
                 if auth_class:
                     if auth_class.status == "succeeded":
@@ -411,8 +411,6 @@ def run_full_review(
                         auth_failed += 1
                     else:
                         auth_not_needed += 1
-                    if auth_class.cost:
-                        total_cost += auth_class.cost
 
                 if show_details:
                     console.print(
@@ -437,7 +435,6 @@ def run_full_review(
         auth_succeeded=auth_succeeded,
         auth_failed=auth_failed,
         auth_not_needed=auth_not_needed,
-        total_cost=total_cost,
         reviews=reviews,
     )
 
@@ -504,7 +501,6 @@ def run_user_review(
     reviews: list[SimulationReviewUser] = []
     total_errors = 0
     simulations_with_errors = 0
-    total_cost = 0.0
 
     console.print(
         f"\n🔍 Reviewing {len(results.simulations)} simulation(s) [mode: user, model: {review_model}, concurrency: {max_concurrency}]...",
@@ -605,9 +601,6 @@ def run_user_review(
                     simulations_with_errors += 1
                 total_errors += len(review.errors)
 
-                if review.cost:
-                    total_cost += review.cost
-
                 if show_details:
                     console.print(
                         f"\n[bold]Simulation: {sim_review.simulation_id} (Task: {sim_review.task_id})[/bold]"
@@ -624,7 +617,6 @@ def run_user_review(
         total_simulations=len(reviews),
         simulations_with_errors=simulations_with_errors,
         total_errors=total_errors,
-        total_cost=total_cost,
         reviews=reviews,
     )
 
@@ -742,7 +734,6 @@ def review(
     console.print(
         f"\n💾 Saved reviewed results to: {reviewed_file}", style="bold green"
     )
-    console.print(f"  Review cost: ${output.total_cost:.4f}\n")
 
     # Display comprehensive agent metrics
     metrics = compute_metrics(results)

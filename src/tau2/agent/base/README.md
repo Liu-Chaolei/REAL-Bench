@@ -158,7 +158,7 @@ Abstract mixin that implements `get_next_chunk()`.
 ```python
 @abstractmethod
 def _next_turn_taking_action(self, state: StateType) -> TurnTakingAction:
-    """Decide next action: 'stop_talking', 'keep_talking', 'generate_message', 'wait', 'backchannel'"""
+    """Decide next action: 'keep_talking', 'generate_message', 'wait', 'backchannel'"""
 
 @abstractmethod
 def _perform_turn_taking_action(self, state: StateType, action: TurnTakingAction) 
@@ -205,8 +205,6 @@ def basic_turn_taking_policy(
     state: StateType,
     wait_to_respond_threshold_other: int = 2,
     wait_to_respond_threshold_self: int = 4,
-    yield_threshold_when_interrupted: Optional[int] = None,
-    yield_threshold_when_interrupting: Optional[int] = None,
     backchannel_min_threshold: Optional[int] = None,
     backchannel_max_threshold: Optional[int] = None,
     backchannel_poisson_rate: Optional[float] = None,
@@ -218,8 +216,8 @@ def basic_turn_taking_policy(
 **Parameters:**
 - `wait_to_respond_threshold_other`: Minimum time to wait since OTHER last spoke before generating a response. Both this AND `wait_to_respond_threshold_self` must be satisfied.
 - `wait_to_respond_threshold_self`: Minimum time to wait since SELF last spoke before generating a response. Both this AND `wait_to_respond_threshold_other` must be satisfied.
-- `yield_threshold_when_interrupted`: How long self keeps speaking when interrupted by other. If None, cannot be interrupted.
-- `yield_threshold_when_interrupting`: How long self keeps speaking when self interrupts other.
+
+Queued speech continues through overlapping input.
 
 **Returns:** Tuple of `(BasicActionType, str)` — action and info message.
 
@@ -394,10 +392,6 @@ class MyAudioStreamingAgent(
             
         elif action.action == "keep_talking":
             return state.output_streaming_queue.pop(0), state
-            
-        elif action.action == "stop_talking":
-            state.output_streaming_queue = []
-            return None, state
             
         else:  # wait
             return None, state

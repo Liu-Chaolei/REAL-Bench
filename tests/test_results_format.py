@@ -104,7 +104,10 @@ def test_load_voice_results_serialized_by_main(tmp_path, format, provider, prese
             assert audio.cascaded_request.preset == preset
         assert results.info.domain_tools_version is None
         assert results.info.voice_instruction_prompt_version is None
-        assert "cascaded_config_name" not in audio.model_dump()
+        serialized_audio = audio.model_dump()
+        assert "cascaded_config_name" not in serialized_audio
+        assert "yield_threshold_when_interrupted_seconds" not in serialized_audio
+        assert "yield_threshold_when_interrupting_seconds" not in serialized_audio
         assert Results.model_validate_json(results.model_dump_json()) == results
 
 

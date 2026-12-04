@@ -172,7 +172,14 @@ class TurnTakingAction(BaseModel):
         description="Additional information about the action.", default=None
     )
     generation_origin: Optional[
-        Literal["normal", "interrupt", "backchannel", "tool_result", "scripted"]
+        Literal[
+            "normal",
+            "interrupt",
+            "backchannel",
+            "tool_result",
+            "scripted",
+            "silence_checkin",
+        ]
     ] = Field(default=None, description="Authorization for a pending caller utterance.")
 
     @model_serializer(mode="wrap")

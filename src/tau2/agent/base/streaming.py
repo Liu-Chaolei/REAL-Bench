@@ -70,55 +70,10 @@ class StreamingState(BaseModel, Generic[InputMessageType, OutputMessageType]):
     # Backchannel timing - tracks ticks since we last backchanneled or agent speech started
     ticks_since_last_backchannel: int = 0
     backchannel_rng: Optional[random.Random] = None
-    is_backchanneling: bool = False
-
-    # Consecutive speaking duration tracking (for overlap detection)
-    # These track how many consecutive ticks each party has been speaking
-    # Reset to 0 when that party stops speaking
-    consecutive_self_speaking_ticks: int = 0
-    consecutive_other_speaking_ticks: int = 0
 
     # Tool result processing state
-    # waiting_for_tool_results: True after emitting a tool call, cleared when
-    # tool results arrive. While True, _get_next_chunk_core emits noise/silence
-    # instead of running normal turn-taking.
+    # While waiting, emit noise or silence instead of running turn-taking.
     waiting_for_tool_results: bool = False
-    # delivering_tool_result_speech: True while streaming speech generated from
-    # a tool result. Uses the higher yield_threshold_when_interrupting to make
-    # the participant harder to interrupt during tool-result delivery.
-    delivering_tool_result_speech: bool = False
-
-    @property
-    def overlap_initiator(self) -> Optional[Literal["self", "other"]]:
-        """
-        Derived property: who initiated the current overlap.
-
-        During an overlap (both parties speaking), we can determine who started first
-        by comparing consecutive speaking durations - the one with the longer duration
-        was speaking first and got interrupted.
-
-        Returns:
-            - "self": Self started speaking while other was already speaking (self initiated interruption)
-            - "other": Other started speaking while self was already speaking (other initiated interruption)
-            - None: No overlap currently happening (one or both parties not speaking)
-        """
-        # Both must be speaking for there to be an overlap
-        if (
-            self.consecutive_self_speaking_ticks == 0
-            or self.consecutive_other_speaking_ticks == 0
-        ):
-            return None
-
-        # Compare durations to determine who was speaking first
-        if (
-            self.consecutive_self_speaking_ticks
-            >= self.consecutive_other_speaking_ticks
-        ):
-            # Self was speaking first, other started speaking over self
-            return "other"
-        else:
-            # Other was speaking first (or started same tick), self started speaking over other
-            return "self"
 
     @property
     def info(self) -> str:
@@ -166,12 +121,6 @@ class StreamingState(BaseModel, Generic[InputMessageType, OutputMessageType]):
                 break
         logger.debug(f"Ongoing speech duration: {ongoing_speech_duration}")
         return ongoing_speech_duration
-
-    def input_interrupt(self) -> bool:
-        """
-        Check if the input is an interruption from the other participant.
-        """
-        return self.is_talking and self.input_ongoing_speech_duration() > 0
 
     def input_from_environment(self) -> bool:
         """
@@ -680,11 +629,9 @@ class StreamingMixin(ABC, Generic[InputMessageType, OutputMessageType, StateType
 
         if is_speech_chunk:
             state.time_since_last_other_talk = 0
-            state.consecutive_other_speaking_ticks += 1
             state.ticks_since_last_backchannel += 1
         else:
             state.time_since_last_other_talk += 1
-            state.consecutive_other_speaking_ticks = 0
 
         if agent_speech_just_started:
             state.ticks_since_last_backchannel = 1
@@ -711,12 +658,6 @@ class StreamingMixin(ABC, Generic[InputMessageType, OutputMessageType, StateType
                 state.waiting_for_tool_results = True
 
         # TODO: time_since_last_talk should also be updated here, instead of being updated separately in all the different subclasses in _perform_turn_taking_action.
-        # Update consecutive self speaking ticks based on whether self emitted speech
-        self_emitted_speech = has_meaningful_content(next_chunk)
-        if self_emitted_speech:
-            state.consecutive_self_speaking_ticks += 1
-        else:
-            state.consecutive_self_speaking_ticks = 0
 
         # Record this tick in the tick-based history.
         # Both channels are recorded separately: other_chunk for participant speech,
@@ -925,42 +866,7 @@ class AudioChunkingMixin(
         return chunks
 
 
-def check_threshold(
-    value: float,
-    threshold: float,
-    variance_factor: Optional[float] = None,
-) -> bool:
-    """
-    Check if a value is above a threshold.
-
-    If variance_factor is not provided, it is set to 0 and the system is deterministic.
-    Args:
-        value: The current value to evaluate
-        threshold: The minimum value below which the probability is always 0
-        variance_factor: The factor by which the threshold is varied.
-        deterministic: Whether to return a deterministic value or a stochastic value.
-    Returns:
-        True with probability that increases linearly from 0 to 1 as value goes from threshold to the threshold + variance_factor.
-        Always returns False if value < threshold.
-        Always returns True if value >= threshold + variance_factor.
-    """
-    if variance_factor is None:
-        variance_factor = 0
-
-    if value < threshold:
-        return False
-
-    max_value = threshold + variance_factor if variance_factor > 0 else threshold
-    if value >= max_value:
-        return True
-
-    # Linear interpolation between threshold and max_value
-    probability = (value - threshold) / (max_value - threshold)
-    return random.random() < probability
-
-
-BasicActionType = Literal[  #
-    "stop_talking",
+BasicActionType = Literal[
     "keep_talking",
     "generate_message",
     "wait",
@@ -1122,8 +1028,6 @@ def basic_turn_taking_policy(
     state: StateType,
     wait_to_respond_threshold_other: int = 2,
     wait_to_respond_threshold_self: int = 4,
-    yield_threshold_when_interrupted: Optional[int] = None,
-    yield_threshold_when_interrupting: Optional[int] = None,
     backchannel_min_threshold: Optional[int] = None,
     backchannel_max_threshold: Optional[int] = None,
     backchannel_poisson_rate: Optional[float] = None,
@@ -1132,14 +1036,11 @@ def basic_turn_taking_policy(
     should_backchannel_callback: Optional[ListenerReactionCallback] = None,
     use_llm_backchannel: bool = True,
     listener_reaction_check_interval: Optional[int] = None,
-    variance_factor: Optional[float] = None,
-    discard_overlapping_speech: bool = False,
 ) -> tuple[BasicActionType, str]:
     """
     Decide the next action to take in the turn-taking.
 
     Possible actions:
-        - stop_talking
         - keep_talking
         - generate_message
         - wait
@@ -1151,11 +1052,6 @@ def basic_turn_taking_policy(
             Both this AND wait_to_respond_threshold_self must be satisfied.
         wait_to_respond_threshold_self: Minimum time to wait since SELF last spoke before generating a response.
             Both this AND wait_to_respond_threshold_other must be satisfied.
-        yield_threshold_when_interrupted: How long self keeps speaking when OTHER initiated the interruption
-            (i.e., self was talking first, other started speaking over self). If None, cannot be interrupted.
-        yield_threshold_when_interrupting: How long self keeps speaking when SELF initiated the interruption
-            (i.e., other was talking first, self started speaking over other). Should be defaulted to
-            yield_threshold_when_interrupted at initialization if not explicitly set.
         backchannel_min_threshold: Minimum ticks before Poisson backchanneling is allowed.
             Used when use_llm_backchannel=False. If None, Poisson backchannel is disabled.
         backchannel_max_threshold: Maximum ticks - force Poisson backchannel at this point.
@@ -1174,19 +1070,10 @@ def basic_turn_taking_policy(
         listener_reaction_check_interval: If set, only check listener reaction callbacks every N ticks.
             When None (default), checks every tick. Useful to reduce callback frequency.
             Both interrupt and backchannel callbacks use the same interval.
-        variance_factor: The factor by which the threshold is varied.
-            If None, the system is deterministic.
-        discard_overlapping_speech: If True, clear the input buffer when self is talking
-            and other has stopped speaking (failed interruption attempt). This makes
-            total_speech_duration == 0 for turn-taking purposes, so self won't respond
-            to the interrupted speech. Note: the speech is still recorded in tick history
-            for analysis purposes, only the buffer used for turn-taking decisions is cleared.
-            Default is False.
 
     Returns:
         A tuple of the next action to take in the turn-taking and a message explaining the action.
     """
-    can_be_interrupted = yield_threshold_when_interrupted is not None
     can_use_interrupt_callback = should_interrupt_callback is not None
     can_use_backchannel_callback = (
         use_llm_backchannel and should_backchannel_callback is not None
@@ -1196,210 +1083,122 @@ def basic_turn_taking_policy(
     )
 
     if state.is_talking:
-        # Backchannels should not be interrupted - they're short acknowledgments
-        if state.is_backchanneling:
-            logger.debug(
-                "DECISION: keep_talking - delivering backchannel (not interruptible)"
+        return "keep_talking", "Queued speech in progress"
+
+    # Handle input from environment (e.g., tool results)
+    if state.input_from_environment():
+        logger.debug(
+            "DECISION: generate_message - input from environment (tool result)"
+        )
+        return "generate_message", "Input from environment"
+
+    # Check for listener reactions while other party is speaking (interrupt, backchannel, or keep listening)
+    ongoing_speech_duration = state.input_ongoing_speech_duration()
+    is_check_interval = (
+        listener_reaction_check_interval is None
+        or state.tick_count % listener_reaction_check_interval == 0
+    )
+
+    if ongoing_speech_duration > 0 and is_check_interval:
+        # Other party is currently speaking - check how we should react
+
+        # Determine which callbacks to run
+        interrupt_cb = should_interrupt_callback if can_use_interrupt_callback else None
+        backchannel_cb = (
+            should_backchannel_callback if can_use_backchannel_callback else None
+        )
+
+        # Run listener reaction callbacks in parallel (if any)
+        if interrupt_cb is not None or backchannel_cb is not None:
+            reaction_result = evaluate_listener_reactions(
+                state, interrupt_cb, backchannel_cb
             )
-            return "keep_talking", "Backchannel in progress"
 
-        # Handle interruption from other party
-        if state.input_interrupt():
-            interruption_length = state.input_ongoing_speech_duration()
+            # Store timing/cost info on state for later use when creating TurnTakingAction
+            # This allows the caller to access timing metadata
+            state._listener_reaction_timing = {
+                "interrupt_check_seconds": reaction_result.interrupt_check_seconds,
+                "interrupt_check_cost": reaction_result.interrupt_cost,
+                "interrupt_check_usage": reaction_result.interrupt_usage,
+                "backchannel_check_seconds": reaction_result.backchannel_check_seconds,
+                "backchannel_check_cost": reaction_result.backchannel_cost,
+                "backchannel_check_usage": reaction_result.backchannel_usage,
+            }
 
-            # Choose threshold based on context
-            overlap_initiator = state.overlap_initiator
-            if overlap_initiator is None:
-                return "keep_talking", "No current overlap"
-            if state.delivering_tool_result_speech:
-                # Tool result speech is assertive — always use the high
-                # "interrupting" threshold so the participant holds its ground
-                active_threshold = yield_threshold_when_interrupting
-                threshold_type = "when_interrupting (delivering_tool_result)"
+            # Priority: interrupt > backchannel > none
+            if reaction_result.should_interrupt:
+                logger.debug(
+                    f"DECISION: generate_message (interrupt) - "
+                    f"callback decided to interrupt, ongoing_speech={ongoing_speech_duration} chunks"
+                )
+                return "generate_message", "Callback decided to interrupt."
+            elif reaction_result.should_backchannel:
+                logger.debug(
+                    f"DECISION: backchannel - "
+                    f"callback decided to backchannel, ongoing_speech={ongoing_speech_duration} chunks"
+                )
+                return "backchannel", "Callback decided to backchannel."
             else:
-                # Normal overlap: choose based on who initiated
-                if overlap_initiator == "self":
-                    # Self initiated the interruption (self barged in on other)
-                    active_threshold = yield_threshold_when_interrupting
-                    threshold_type = "when_interrupting"
-                else:
-                    # Other initiated the interruption (other barged in on self)
-                    active_threshold = yield_threshold_when_interrupted
-                    threshold_type = "when_interrupted"
+                # Callbacks decided to keep listening
+                logger.debug(
+                    f"DECISION: wait (keep listening) - "
+                    f"callbacks decided to keep listening, ongoing_speech={ongoing_speech_duration} chunks"
+                )
+                # Fall through to wait/Poisson backchannel logic below
 
-            if (
-                can_be_interrupted
-                and active_threshold is not None
-                and check_threshold(
-                    value=interruption_length,
-                    threshold=active_threshold,
-                    variance_factor=variance_factor,
-                )
-            ):
-                logger.debug(
-                    f"DECISION: stop_talking - "
-                    f"interruption_length={interruption_length} >= threshold={active_threshold} ({threshold_type}), "
-                    f"overlap_initiator={overlap_initiator}, "
-                    f"self_speaking={state.consecutive_self_speaking_ticks}, "
-                    f"other_speaking={state.consecutive_other_speaking_ticks}"
-                )
-                return (
-                    "stop_talking",
-                    f"Interruption above threshold ({threshold_type}), stop.",
-                )
-            else:
-                logger.debug(
-                    f"DECISION: keep_talking - "
-                    f"interruption_length={interruption_length} < threshold={active_threshold} ({threshold_type}), "
-                    f"overlap_initiator={overlap_initiator}, "
-                    f"self_speaking={state.consecutive_self_speaking_ticks}, "
-                    f"other_speaking={state.consecutive_other_speaking_ticks}"
-                )
-                return (
-                    "keep_talking",
-                    f"Interruption below threshold ({threshold_type}), ignore",
-                )
-        else:
-            # No active interruption - self continues talking
-            # If discard_overlapping_speech is enabled and other has stopped speaking
-            # (but there was speech in the buffer), discard it as a failed interruption attempt
-            if (
-                discard_overlapping_speech
-                and state.time_since_last_other_talk > state.time_since_last_talk
-                and state.input_total_speech_duration() > 0
-            ):
-                discarded_chunks = state.input_total_speech_duration()
-                state.input_turn_taking_buffer = []
-                logger.debug(
-                    f"DECISION: keep_talking - "
-                    f"discarding {discarded_chunks} overlapping speech chunks (failed interruption), "
-                    f"time_since_other={state.time_since_last_other_talk}, "
-                    f"time_since_self={state.time_since_last_talk}"
-                )
-                return "keep_talking", "Ignoring overlapping speech."
-            else:
-                logger.debug(
-                    f"DECISION: keep_talking - "
-                    f"no interruption detected, continuing speech"
-                )
-                return "keep_talking", "No interruption"
+    # Poisson-based backchannel (when use_llm_backchannel=False)
+    if can_use_poisson_backchannel and ongoing_speech_duration > 0:
+        ticks_since_bc = state.ticks_since_last_backchannel
+        trigger, reason = should_backchannel(
+            ticks_since_last_backchannel=ticks_since_bc,
+            ongoing_speech_duration=ongoing_speech_duration,
+            min_threshold=backchannel_min_threshold,
+            max_threshold=backchannel_max_threshold,
+            poisson_rate=backchannel_poisson_rate,
+            tick_duration_seconds=tick_duration_seconds,
+            rng=state.backchannel_rng,
+        )
+        if trigger:
+            logger.debug(
+                f"DECISION: backchannel (Poisson) - "
+                f"{reason}, ongoing_speech={ongoing_speech_duration} chunks, "
+                f"ticks_since_bc={ticks_since_bc}"
+            )
+            return "backchannel", f"Poisson backchannel: {reason}"
+
+    # Wait for a long enough silence to generate a message
+    # Both thresholds must be satisfied:
+    # - time_since_last_other_talk > wait_to_respond_threshold_other
+    # - time_since_last_talk > wait_to_respond_threshold_self
+    other_threshold_met = (
+        state.time_since_last_other_talk > wait_to_respond_threshold_other
+    )
+    self_threshold_met = state.time_since_last_talk > wait_to_respond_threshold_self
+
+    if other_threshold_met and self_threshold_met:
+        logger.debug(
+            f"DECISION: generate_message - "
+            f"both silence thresholds met, "
+            f"time_since_other={state.time_since_last_other_talk} > {wait_to_respond_threshold_other}, "
+            f"time_since_self={state.time_since_last_talk} > {wait_to_respond_threshold_self}"
+        )
+        return "generate_message", "Both silence thresholds met."
+
+    # Neither generating nor reacting - wait
+    ongoing = state.input_ongoing_speech_duration()
+    if ongoing > 0:
+        logger.debug(
+            f"DECISION: wait - "
+            f"listening to ongoing speech ({ongoing} chunks), "
+            f"time_since_other={state.time_since_last_other_talk}, "
+            f"time_since_self={state.time_since_last_talk}"
+        )
+        return "wait", "Listening to ongoing speech."
     else:
-        # Handle input from environment (e.g., tool results)
-        if state.input_from_environment():
-            logger.debug(
-                "DECISION: generate_message - input from environment (tool result)"
-            )
-            return "generate_message", "Input from environment"
-
-        # Check for listener reactions while other party is speaking (interrupt, backchannel, or keep listening)
-        ongoing_speech_duration = state.input_ongoing_speech_duration()
-        is_check_interval = (
-            listener_reaction_check_interval is None
-            or state.tick_count % listener_reaction_check_interval == 0
+        logger.debug(
+            f"DECISION: wait - "
+            f"silence (no ongoing speech), "
+            f"time_since_other={state.time_since_last_other_talk}/{wait_to_respond_threshold_other}, "
+            f"time_since_self={state.time_since_last_talk}/{wait_to_respond_threshold_self}"
         )
-
-        if ongoing_speech_duration > 0 and is_check_interval:
-            # Other party is currently speaking - check how we should react
-
-            # Determine which callbacks to run
-            interrupt_cb = (
-                should_interrupt_callback if can_use_interrupt_callback else None
-            )
-            backchannel_cb = (
-                should_backchannel_callback if can_use_backchannel_callback else None
-            )
-
-            # Run listener reaction callbacks in parallel (if any)
-            if interrupt_cb is not None or backchannel_cb is not None:
-                reaction_result = evaluate_listener_reactions(
-                    state, interrupt_cb, backchannel_cb
-                )
-
-                # Store timing/cost info on state for later use when creating TurnTakingAction
-                # This allows the caller to access timing metadata
-                state._listener_reaction_timing = {
-                    "interrupt_check_seconds": reaction_result.interrupt_check_seconds,
-                    "interrupt_check_cost": reaction_result.interrupt_cost,
-                    "interrupt_check_usage": reaction_result.interrupt_usage,
-                    "backchannel_check_seconds": reaction_result.backchannel_check_seconds,
-                    "backchannel_check_cost": reaction_result.backchannel_cost,
-                    "backchannel_check_usage": reaction_result.backchannel_usage,
-                }
-
-                # Priority: interrupt > backchannel > none
-                if reaction_result.should_interrupt:
-                    logger.debug(
-                        f"DECISION: generate_message (interrupt) - "
-                        f"callback decided to interrupt, ongoing_speech={ongoing_speech_duration} chunks"
-                    )
-                    return "generate_message", "Callback decided to interrupt."
-                elif reaction_result.should_backchannel:
-                    logger.debug(
-                        f"DECISION: backchannel - "
-                        f"callback decided to backchannel, ongoing_speech={ongoing_speech_duration} chunks"
-                    )
-                    return "backchannel", "Callback decided to backchannel."
-                else:
-                    # Callbacks decided to keep listening
-                    logger.debug(
-                        f"DECISION: wait (keep listening) - "
-                        f"callbacks decided to keep listening, ongoing_speech={ongoing_speech_duration} chunks"
-                    )
-                    # Fall through to wait/Poisson backchannel logic below
-
-        # Poisson-based backchannel (when use_llm_backchannel=False)
-        if can_use_poisson_backchannel and ongoing_speech_duration > 0:
-            ticks_since_bc = state.ticks_since_last_backchannel
-            trigger, reason = should_backchannel(
-                ticks_since_last_backchannel=ticks_since_bc,
-                ongoing_speech_duration=ongoing_speech_duration,
-                min_threshold=backchannel_min_threshold,
-                max_threshold=backchannel_max_threshold,
-                poisson_rate=backchannel_poisson_rate,
-                tick_duration_seconds=tick_duration_seconds,
-                rng=state.backchannel_rng,
-            )
-            if trigger:
-                logger.debug(
-                    f"DECISION: backchannel (Poisson) - "
-                    f"{reason}, ongoing_speech={ongoing_speech_duration} chunks, "
-                    f"ticks_since_bc={ticks_since_bc}"
-                )
-                return "backchannel", f"Poisson backchannel: {reason}"
-
-        # Wait for a long enough silence to generate a message
-        # Both thresholds must be satisfied:
-        # - time_since_last_other_talk > wait_to_respond_threshold_other
-        # - time_since_last_talk > wait_to_respond_threshold_self
-        other_threshold_met = (
-            state.time_since_last_other_talk > wait_to_respond_threshold_other
-        )
-        self_threshold_met = state.time_since_last_talk > wait_to_respond_threshold_self
-
-        if other_threshold_met and self_threshold_met:
-            logger.debug(
-                f"DECISION: generate_message - "
-                f"both silence thresholds met, "
-                f"time_since_other={state.time_since_last_other_talk} > {wait_to_respond_threshold_other}, "
-                f"time_since_self={state.time_since_last_talk} > {wait_to_respond_threshold_self}"
-            )
-            return "generate_message", "Both silence thresholds met."
-
-        # Neither generating nor reacting - wait
-        ongoing = state.input_ongoing_speech_duration()
-        if ongoing > 0:
-            logger.debug(
-                f"DECISION: wait - "
-                f"listening to ongoing speech ({ongoing} chunks), "
-                f"time_since_other={state.time_since_last_other_talk}, "
-                f"time_since_self={state.time_since_last_talk}"
-            )
-            return "wait", "Listening to ongoing speech."
-        else:
-            logger.debug(
-                f"DECISION: wait - "
-                f"silence (no ongoing speech), "
-                f"time_since_other={state.time_since_last_other_talk}/{wait_to_respond_threshold_other}, "
-                f"time_since_self={state.time_since_last_talk}/{wait_to_respond_threshold_self}"
-            )
-            return "wait", "Silence, waiting for thresholds."
+        return "wait", "Silence, waiting for thresholds."

@@ -83,7 +83,6 @@ def streaming_user(
         chunk_size=8000,  # Audio chunk size in samples
         wait_to_respond_threshold_other=2,
         wait_to_respond_threshold_self=4,
-        yield_threshold_when_interrupted=2,
         backchannel_min_threshold=None,
     )
 
@@ -98,11 +97,15 @@ def first_agent_message() -> AssistantMessage:
     )
 
 
-@pytest.mark.parametrize("agent_speaking_now", [False, True])
-def test_current_overlap_controls_user_queue_without_losing_pending_speech(
-    streaming_user, monkeypatch, agent_speaking_now
+@pytest.mark.parametrize(
+    ("agent_speech_ticks", "agent_speaking_now"),
+    [(5, False), (5, True), (25, True)],
+    ids=["agent-speech-ended", "short-overlap", "sustained-overlap"],
+)
+def test_user_finishes_queued_speech_during_agent_overlap(
+    streaming_user, monkeypatch, agent_speech_ticks, agent_speaking_now
 ):
-    """A speech tail keeps the queue; a real new interruption still stops it."""
+    """Every queued chunk plays through ongoing agent speech."""
     state = streaming_user.get_init_state()
     chunks = [
         UserMessage(role="user", content=f"part {i}", contains_speech=True)
@@ -115,12 +118,8 @@ def test_current_overlap_controls_user_queue_without_losing_pending_speech(
             contains_speech=True,
             raw_data={"speaking_now": agent_speaking_now},
         )
-        for _ in range(5)
+        for _ in range(agent_speech_ticks)
     ]
-    state.consecutive_self_speaking_ticks = 10
-    state.consecutive_other_speaking_ticks = 5 if agent_speaking_now else 0
-    streaming_user.yield_threshold_when_interrupted = 5
-    streaming_user.yield_threshold_when_interrupting = 25
     # Exercise the existing queue actions without mixing effects or generating audio.
     monkeypatch.setattr(
         streaming_user,
@@ -128,16 +127,13 @@ def test_current_overlap_controls_user_queue_without_losing_pending_speech(
         lambda chunk, *_args, **_kwargs: chunk
         or UserMessage(role="user", contains_speech=False),
     )
-    action = streaming_user._compute_turn_taking_action(state)
-    message, state = streaming_user._perform_turn_taking_action(state, action)
-    if agent_speaking_now:
-        assert action.action == "stop_talking"
-        assert state.output_streaming_queue == []
-        assert not message.contains_speech
-    else:
+    for chunk in chunks:
+        action = streaming_user._next_turn_taking_action(state)
         assert action.action == "keep_talking"
-        assert message.content == "part 0"
-        assert state.output_streaming_queue == chunks[1:]
+        message, state = streaming_user._perform_turn_taking_action(state, action)
+        assert message is chunk
+        assert message.contains_speech
+    assert state.output_streaming_queue == []
 
 
 @pytest.fixture
@@ -345,7 +341,7 @@ def test_audio_ticks_continue_while_caller_generation_is_pending(
     )
     started, release = Event(), Event()
 
-    def generate(message, snapshot):
+    def generate(message, snapshot, scripted_input=None, silence_checkin=False):
         started.set()
         assert release.wait(5), "Caller generation blocked the audio tick loop"
         snapshot.user_utterance_count += 1
@@ -454,41 +450,6 @@ def test_voice_streaming_user_speech_detection_wrong_role(
     # User should only detect speech from agent messages
     user_chunk = UserMessage(role="user", content="Hello", contains_speech=True)
     assert streaming_user.speech_detection(user_chunk) is False
-
-
-# --- Interruption Parameter Tests ---
-
-
-def test_voice_streaming_user_yield_threshold_when_interrupted(
-    user_instructions, voice_settings
-):
-    """Test that yield_threshold_when_interrupted is properly set."""
-    user = VoiceStreamingUserSimulator(
-        llm="gpt-4o-mini",
-        instructions=user_instructions,
-        tools=None,
-        voice_settings=voice_settings,
-        chunk_size=8000,
-        yield_threshold_when_interrupted=5,
-    )
-
-    assert user.yield_threshold_when_interrupted == 5
-
-
-def test_voice_streaming_user_yield_threshold_when_interrupted_none_disables(
-    user_instructions, voice_settings
-):
-    """Test that yield_threshold_when_interrupted=None disables interruption."""
-    user = VoiceStreamingUserSimulator(
-        llm="gpt-4o-mini",
-        instructions=user_instructions,
-        tools=None,
-        voice_settings=voice_settings,
-        chunk_size=8000,
-        yield_threshold_when_interrupted=None,
-    )
-
-    assert user.yield_threshold_when_interrupted is None
 
 
 # --- Backchanneling Parameter Tests ---

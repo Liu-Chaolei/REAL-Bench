@@ -38,8 +38,6 @@ from tau2.config import (
     DEFAULT_USE_LLM_BACKCHANNEL,
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS,
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
-    DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTED_SECONDS,
-    DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTING_SECONDS,
 )
 from tau2.data_model.cascaded import CascadedConfig, CascadedConfigRequest
 from tau2.data_model.live_config import LiveConfig
@@ -66,12 +64,14 @@ class AudioNativeConfig(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def migrate_cascaded_preset(cls, value):
-        """Read main's saved preset field without inventing effective settings."""
-        if not isinstance(value, dict) or "cascaded_config_name" not in value:
+    def migrate_saved_audio_config(cls, value):
+        """Read historical audio configuration fields."""
+        if not isinstance(value, dict):
             return value
         value = dict(value)
-        preset = value.pop("cascaded_config_name")
+        value.pop("yield_threshold_when_interrupted_seconds", None)
+        value.pop("yield_threshold_when_interrupting_seconds", None)
+        preset = value.pop("cascaded_config_name", None)
         if preset is not None:
             request = CascadedConfigRequest(preset=preset)
             supplied = value.get("cascaded_request")
@@ -251,14 +251,6 @@ class AudioNativeConfig(BaseModel):
         default=DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
         description="Min time to wait since SELF (user) last spoke before responding",
     )
-    yield_threshold_when_interrupted_seconds: float = Field(
-        default=DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTED_SECONDS,
-        description="How long user keeps speaking when agent interrupts user",
-    )
-    yield_threshold_when_interrupting_seconds: float = Field(
-        default=DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTING_SECONDS,
-        description="How long user keeps speaking when user interrupts agent",
-    )
     interruption_check_interval_seconds: float = Field(
         default=DEFAULT_INTERRUPTION_CHECK_INTERVAL_SECONDS,
         description="Interval for checking interruptions",
@@ -321,20 +313,6 @@ class AudioNativeConfig(BaseModel):
         """Wait to respond threshold (self) in ticks."""
         return int(
             self.wait_to_respond_threshold_self_seconds / self.tick_duration_seconds
-        )
-
-    @property
-    def yield_threshold_when_interrupted_ticks(self) -> int:
-        """Yield threshold when interrupted (agent interrupts user) in ticks."""
-        return int(
-            self.yield_threshold_when_interrupted_seconds / self.tick_duration_seconds
-        )
-
-    @property
-    def yield_threshold_when_interrupting_ticks(self) -> int:
-        """Yield threshold when interrupting (user interrupts agent) in ticks."""
-        return int(
-            self.yield_threshold_when_interrupting_seconds / self.tick_duration_seconds
         )
 
     @property

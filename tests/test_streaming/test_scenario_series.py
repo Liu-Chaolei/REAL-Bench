@@ -377,39 +377,6 @@ def test_missing_last_request_is_logged_without_overriding_business_score(
     assert result.info["evaluation_log"]["missing_requests"]
 
 
-def test_cancelled_script_is_requeued_in_the_same_stage():
-    from tau2.data_model.message import TurnTakingAction
-
-    scene = spec()
-    runtime = ScenarioRuntime(scene, lambda *args: None)
-    controller = ScenarioStages(scene)
-    controller.delivered("user0", runtime, 0)
-    queued = []
-    orchestrator = object.__new__(FullDuplexOrchestrator)
-    orchestrator.scenario_stages = controller
-    orchestrator.user = SimpleNamespace(
-        queue_scenario_input=lambda *args: queued.append(args)
-    )
-    orchestrator.ticks = []
-    orchestrator.tick_duration_seconds = 0.2
-    orchestrator._scenario_user_input = "user0"
-    orchestrator._scenario_user_text = "Request"
-    orchestrator._scenario_user_utterance = ("partial",)
-    orchestrator._scenario_last_user_time = 1000
-    orchestrator._scenario_audio_ms = [0]
-    orchestrator._scenario_audio_times = [1000]
-    chunk = UserMessage(
-        role="user",
-        content=None,
-        contains_speech=False,
-        turn_taking_action=TurnTakingAction(action="stop_talking"),
-    )
-    orchestrator._observe_scenario_delivery(runtime, chunk, None)
-    assert queued == [("user0", "Request 0")]
-    assert controller.current == 0
-    assert controller.rows[0]["interruptions"]
-
-
 def test_scenario_transcript_uses_actual_playback_clock():
     """One snapshot may contain more audio than its nominal 200 ms tick."""
     orchestrator = object.__new__(FullDuplexOrchestrator)

@@ -26,6 +26,7 @@ from tau2.data_model.message import (
 )
 from tau2.data_model.simulation import SimulationRun, TerminationReason
 from tau2.data_model.tasks import Task
+from tau2.data_model.usage import SessionUsage, aggregate_usage
 from tau2.environment.environment import Environment
 from tau2.orchestrator.modes import CommunicationMode
 from tau2.orchestrator.orchestrator import DEFAULT_FIRST_AGENT_MESSAGE, BaseOrchestrator
@@ -36,10 +37,8 @@ from tau2.orchestrator.watchdog import (
 )
 from tau2.user.user_simulator import UserSimulator
 from tau2.user.user_simulator_base import FullDuplexUser, UserError
-from tau2.utils.llm_utils import get_cost
 from tau2.utils.utils import get_now
 from tau2.voice.audio_activity import is_speaking
-from tau2.voice.pricing import build_session_usage
 from tau2.voice.saasr_worker import SaasrWorkerError
 from tau2.voice.utils.transcript_utils import compute_proportional_user_transcripts
 
@@ -866,21 +865,6 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         """Journal transported user input and actual playback, preserving both clocks."""
         if user_chunk is not None:
             utterance = tuple(user_chunk.utterance_ids or [])
-            action = user_chunk.turn_taking_action
-            if (
-                self.scenario_stages is not None
-                and self._scenario_user_input
-                and action is not None
-                and action.action == "stop_talking"
-            ):
-                retry = self.scenario_stages.interrupted(
-                    self._scenario_user_input, runtime, len(self.ticks)
-                )
-                if retry is not None:
-                    self.user.queue_scenario_input(retry.id, retry.arguments["content"])
-                self._scenario_user_input = None
-                self._scenario_user_text = ""
-                self._scenario_user_utterance = None
             if (
                 utterance
                 and self._scenario_user_utterance
@@ -1088,7 +1072,7 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         """
         Finalize the full-duplex simulation and create the SimulationRun result.
 
-        Sends stop signals to agent and user, calculates costs, and builds the result.
+        Sends stop signals to agent and user and builds the result.
 
         Returns:
             SimulationRun with all simulation data.
@@ -1135,7 +1119,6 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         # Calculate duration
         duration = time.perf_counter() - self._run_start_perf
 
-        # Derive messages for cost computation (not stored in SimulationRun)
         ticks = self.get_trajectory()
         final_live_transcript = None
         final_live_transcript_error = None
@@ -1154,25 +1137,13 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                 diagnostic_recorder.media_ticks, final_live_transcript, final_media
             )
             diagnostic_recorder.finish_dialogue(final_live_transcript)
-        agent_cost, user_cost = get_cost(self.get_messages())
-
-        # Provider usage ledger (audio-native agents). The session-level
-        # aggregation is the authoritative agent cost: it correctly handles
-        # cumulative meters (Nova running totals, xAI audio-minutes, STT)
-        # that per-message costs cannot represent.
         agent_usage = None
         if hasattr(self.agent, "get_usage_records"):
             usage_records = self.agent.get_usage_records()
             if usage_records:
-                agent_usage = build_session_usage(usage_records)
-                # Authoritative even when None: per-message sums exclude
-                # cumulative meters, so falling back to them would report a
-                # misleading $0 (xAI) or partial sum (LiveKit) for a session
-                # that is actually unpriced.
-                agent_cost = agent_usage.cost
-                logger.info(
-                    f"Agent usage: {agent_usage.num_raw_records} records, "
-                    f"cost={agent_usage.cost} ({agent_usage.cost_breakdown})"
+                agent_usage = SessionUsage(
+                    records=aggregate_usage(usage_records),
+                    num_raw_records=len(usage_records),
                 )
 
         # Get speech_environment from user's voice_settings if available
@@ -1200,12 +1171,6 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             diagnostics = self.user.get_generation_diagnostics()
             if diagnostics is not None:
                 info["user_generation"] = diagnostics
-                additional = diagnostics["additional_llm_cost"]
-                user_cost = (
-                    user_cost + additional
-                    if user_cost is not None and additional is not None
-                    else None
-                )
 
         hidden_intent = None
         if hasattr(self.user, "get_hidden_intent_metrics"):
@@ -1236,8 +1201,6 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             duration=duration,
             termination_reason=self.termination_reason.value,
             reward_info=None,
-            user_cost=user_cost,
-            agent_cost=agent_cost,
             agent_usage=agent_usage,
             ticks=ticks,
             seed=self.seed,

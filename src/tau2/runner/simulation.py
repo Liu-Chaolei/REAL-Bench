@@ -255,6 +255,13 @@ def run_simulation(
 
     # Extract context from the orchestrator -- no external params needed
     domain = orchestrator.environment.get_domain_name()
+    if domain == "gaia2":
+        from tau2.domains.gaia2.tools import TOOL_ARGUMENT_POLICY_VERSION
+
+        simulation.info = {
+            **(simulation.info or {}),
+            "tool_argument_policy": TOOL_ARGUMENT_POLICY_VERSION,
+        }
     task = orchestrator.task
     is_full_duplex = isinstance(orchestrator, FullDuplexOrchestrator)
     mode = (

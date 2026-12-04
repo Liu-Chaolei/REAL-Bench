@@ -9,7 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from tau2.data_model.message import TurnTakingAction
 
 VoiceTaskOrigin = Literal[
-    "normal", "interrupt", "backchannel", "tool_result", "listener", "scripted"
+    "normal",
+    "interrupt",
+    "backchannel",
+    "tool_result",
+    "listener",
+    "scripted",
+    "silence_checkin",
 ]
 
 

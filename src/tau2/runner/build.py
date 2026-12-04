@@ -438,8 +438,6 @@ def build_voice_user(
         chunk_size=audio_native_config.user_chunk_size,
         wait_to_respond_threshold_other=audio_native_config.wait_to_respond_threshold_other_ticks,
         wait_to_respond_threshold_self=audio_native_config.wait_to_respond_threshold_self_ticks,
-        yield_threshold_when_interrupted=audio_native_config.yield_threshold_when_interrupted_ticks,
-        yield_threshold_when_interrupting=audio_native_config.yield_threshold_when_interrupting_ticks,
         backchannel_min_threshold=(
             int(
                 sampled_voice_config.backchannel_min_threshold

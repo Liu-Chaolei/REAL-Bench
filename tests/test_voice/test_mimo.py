@@ -223,7 +223,6 @@ def test_minimax_initial_customer_request_keeps_prompt_text_and_has_conversation
         )
 
     monkeypatch.setattr(llm_utils, "completion", complete)
-    monkeypatch.setattr(llm_utils, "get_response_cost", lambda response: 0)
     messages = [
         SystemMessage(role="system", content="Customer scenario and constraints."),
         SystemMessage(role="system", content="Respond as the customer."),

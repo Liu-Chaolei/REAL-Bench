@@ -273,16 +273,10 @@ class ConsoleDisplay:
                 "",
             )
             audio_table.add_row(
-                "Yield (interrupted):",
-                f"{anc.yield_threshold_when_interrupted_seconds}s",
+                "",
+                "",
                 "Send Audio Instant:",
                 f"{anc.send_audio_instant}",
-            )
-            audio_table.add_row(
-                "Yield (interrupting):",
-                f"{anc.yield_threshold_when_interrupting_seconds}s",
-                "",
-                "",
             )
             audio_table.add_row(
                 "Interruption Check:",
@@ -1099,16 +1093,10 @@ class ConsoleDisplay:
                 "",
             )
             audio_table.add_row(
-                "Yield (interrupted):",
-                f"{anc.yield_threshold_when_interrupted_seconds}s",
+                "",
+                "",
                 "Send Audio Instant:",
                 f"{anc.send_audio_instant}",
-            )
-            audio_table.add_row(
-                "Yield (interrupting):",
-                f"{anc.yield_threshold_when_interrupting_seconds}s",
-                "",
-                "",
             )
             audio_table.add_row(
                 "Interruption Check:",

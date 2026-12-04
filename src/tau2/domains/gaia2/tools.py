@@ -18,6 +18,11 @@ from tau2.domains.gaia2.data_model import Gaia2DB
 from tau2.environment.tool import Tool
 from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
 
+TOOL_ARGUMENT_POLICY_VERSION = "gaia2-tool-arguments-v1"
+
+# These optional fields accept null as another spelling of omission.
+_NULL_USES_DEFAULT = {"Emails__search_emails": ("folder_name",)}
+
 
 def json_value(value):
     """Store application results as replayable JSON, not Python object handles."""
@@ -186,28 +191,40 @@ class Gaia2Tools(ToolKitBase):
 
     @staticmethod
     def replay_result_equal(name, actual, recorded):
-        """Compare set-valued participants without changing conversation/message order.
-
-        Upstream ConversationV2 stores participant_ids as a set; its serialization
-        order varies across Python processes. Membership and every other value
-        must still agree exactly.
-        """
-        if name != "Messages__list_recent_conversations":
+        """Compare conversation results from current and historical journals."""
+        app, _, operation = name.partition("__")
+        if app not in {"Messages", "Chats"} or operation not in {
+            "list_recent_conversations",
+            "list_conversations_by_participant",
+            "read_conversation",
+        }:
             return actual == recorded
 
-        def normalize(value):
-            if isinstance(value, dict):
-                return {
-                    k: sorted(v)
-                    if k == "participant_ids" and isinstance(v, list)
-                    else normalize(v)
-                    for k, v in value.items()
-                }
-            if isinstance(value, list):
-                return [normalize(v) for v in value]
-            return value
+        def normalize_conversation(value):
+            if not isinstance(value, dict):
+                return value
+            result = value.copy()
+            if isinstance(participants := result.get("participant_ids"), list):
+                result["participant_ids"] = sorted(participants)
+            if isinstance(messages := result.get("messages"), list):
+                # Older results also exposed the attachment payload.
+                result["messages"] = [
+                    {
+                        key: field
+                        for key, field in message.items()
+                        if key != "attachment"
+                    }
+                    if isinstance(message, dict)
+                    else message
+                    for message in messages
+                ]
+            return result
 
-        return normalize(actual) == normalize(recorded)
+        if isinstance(actual, list) and isinstance(recorded, list):
+            return [normalize_conversation(item) for item in actual] == [
+                normalize_conversation(item) for item in recorded
+            ]
+        return normalize_conversation(actual) == normalize_conversation(recorded)
 
     def get_user_asr_materials(self, task):
         """Expose initial personal entity names to the private listener only."""
@@ -217,17 +234,24 @@ class Gaia2Tools(ToolKitBase):
 
     def _wrap(self, name, tool):
         def call(**arguments):
-            return self.execute(name, arguments)
+            return self.execute(name, self.prepare_tool_arguments(name, arguments))
 
+        nullable = _NULL_USES_DEFAULT.get(name, ())
         call.__name__ = name
         call.__doc__ = tool._public_description or tool.function_description or name
+        if nullable:
+            call.__doc__ += (
+                f"\n\nOmit {', '.join(nullable)} or pass null to use the default value."
+            )
         call.__signature__ = inspect.Signature(
             [
                 inspect.Parameter(
                     a.name,
                     inspect.Parameter.KEYWORD_ONLY,
                     default=a.default if a.has_default else inspect.Parameter.empty,
-                    annotation=a.type_obj or Any,
+                    annotation=(a.type_obj or Any) | None
+                    if a.name in nullable
+                    else a.type_obj or Any,
                 )
                 for a in tool.args
             ],
@@ -235,6 +259,19 @@ class Gaia2Tools(ToolKitBase):
         )
         kind = ToolType.WRITE if tool.write_operation else ToolType.READ
         return is_tool(kind, mutates_state=True)(call)
+
+    def prepare_tool_arguments(self, name: str, arguments: dict) -> dict:
+        """Omit explicitly nullable defaults before executing a public tool."""
+        if self.runtime is not None and self.runtime.replaying:
+            return arguments  # The journal already contains the executed arguments.
+        omitted = _NULL_USES_DEFAULT.get(name, ())
+        if not any(key in arguments and arguments[key] is None for key in omitted):
+            return arguments
+        return {
+            key: value
+            for key, value in arguments.items()
+            if key not in omitted or value is not None
+        }
 
     @property
     def tools(self):

@@ -507,19 +507,27 @@ class Environment:
                 token = observer.before(message, message.arguments)
                 observer.after(token, message, message.arguments, rejected)
             return rejected
+        arguments = message.arguments
+        prepare = getattr(self.tools, "prepare_tool_arguments", None)
+        if prepare is not None and message.requestor == "assistant":
+            arguments = prepare(message.name, arguments)
+        execution = (
+            message
+            if arguments is message.arguments
+            else message.model_copy(update={"arguments": arguments})
+        )
         if runtime is None:
-            token = observer.before(message, message.arguments) if observer else None
-            response = self._get_response(message)
+            token = observer.before(message, arguments) if observer else None
+            response = self._get_response(execution)
             if observer:
-                observer.after(token, message, message.arguments, response)
+                observer.after(token, message, arguments, response)
             return response
         function = self.tools.tools.get(message.name) if self.tools else None
-        arguments = message.arguments
         if function is not None:
             import inspect
 
             try:
-                bound = inspect.signature(function).bind(**message.arguments)
+                bound = inspect.signature(function).bind(**arguments)
                 bound.apply_defaults()
                 arguments = dict(bound.arguments)
             except TypeError:
@@ -531,10 +539,10 @@ class Environment:
             token = observer.before(message, arguments) if observer else None
             started = runtime.time()
             if waiting:
-                result = self._get_response(message)
+                result = self._get_response(execution)
             else:
                 with runtime.operation() as started:
-                    result = self._get_response(message)
+                    result = self._get_response(execution)
             try:
                 content = json.loads(result.content)
             except (TypeError, json.JSONDecodeError):

@@ -1,11 +1,8 @@
 """Provider-agnostic usage records for audio-native / voice agents.
 
-Voice providers bill on heterogeneous meters: realtime models bill per
-audio/text/cached token (with different rates per modality), while cascaded
-pipelines bill per STT audio-minute, LLM token, and TTS character. This module
-defines a single normalized record type that every provider adapter emits,
-so that dollar costs can be derived (and re-derived when prices change) from
-a pricing table at aggregation time.
+Voice providers report measures such as audio and text tokens, transcription
+duration, and synthesized characters. This module normalizes those measures
+and aggregates them across a session.
 
 Key semantics:
 - ``semantics="delta"``: the record covers one billable unit of work (e.g. one
@@ -223,7 +220,7 @@ class UsageRecord(BaseModel):
 
 
 class SessionUsage(BaseModel):
-    """Aggregated usage (and derived cost) for one simulation session."""
+    """Aggregated usage for a session, with cost fields for saved results."""
 
     records: List[UsageRecord] = Field(
         default_factory=list,
@@ -231,7 +228,7 @@ class SessionUsage(BaseModel):
     )
     cost: Optional[float] = Field(
         default=None,
-        description="Total cost in USD. None if any record could not be priced.",
+        description="Estimated USD cost from a saved result, if available.",
     )
     cost_breakdown: Optional[Dict[str, float]] = Field(
         default=None,

@@ -7,6 +7,7 @@ import uuid
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
 from contextvars import copy_context
 from copy import deepcopy
+from math import ceil
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
@@ -24,6 +25,8 @@ from tau2.agent.base.streaming import (
 from tau2.agent.base.voice import VoiceMixin, VoiceState
 from tau2.backchannel import BackchannelSettings, default_backchannel_settings
 from tau2.config import (
+    DEFAULT_USER_SILENCE_CHECKIN_SECONDS,
+    DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS,
     VOICE_USER_SIMULATOR_DECISION_MODEL,
     VOICE_USER_SIMULATOR_DECISION_MODEL_ARGS,
     VOICE_USER_SIMULATOR_VERSION,
@@ -398,8 +401,6 @@ class VoiceStreamingUserSimulator(
         voice_settings: VoiceSettings = VoiceSettings(),
         wait_to_respond_threshold_other: int = 2,
         wait_to_respond_threshold_self: int = 4,
-        yield_threshold_when_interrupted: Optional[int] = 2,
-        yield_threshold_when_interrupting: Optional[int] = None,
         backchannel_min_threshold: Optional[int] = None,
         backchannel_max_threshold: Optional[int] = None,
         backchannel_poisson_rate: Optional[float] = None,
@@ -436,8 +437,6 @@ class VoiceStreamingUserSimulator(
                 Both this AND wait_to_respond_threshold_self must be satisfied.
             wait_to_respond_threshold_self: Minimum time to wait since SELF (user) last spoke before generating a response.
                 Both this AND wait_to_respond_threshold_other must be satisfied.
-            yield_threshold_when_interrupted: How long user keeps speaking when agent interrupts user. If None, cannot be interrupted.
-            yield_threshold_when_interrupting: How long user keeps speaking when user interrupts agent. If None, uses yield_threshold_when_interrupted.
             backchannel_min_threshold: Min threshold for backchanneling (ticks). If None and using Poisson, cannot backchannel.
             backchannel_max_threshold: Max threshold for backchanneling (ticks). Used with Poisson policy.
             backchannel_poisson_rate: Poisson rate for backchanneling (events/second). Used with Poisson policy.
@@ -477,8 +476,12 @@ class VoiceStreamingUserSimulator(
         self.validate_voice_settings()
         self.wait_to_respond_threshold_other = wait_to_respond_threshold_other
         self.wait_to_respond_threshold_self = wait_to_respond_threshold_self
-        self.yield_threshold_when_interrupted = yield_threshold_when_interrupted
-        self.yield_threshold_when_interrupting = yield_threshold_when_interrupting
+        self._silence_checkin_ticks = ceil(
+            DEFAULT_USER_SILENCE_CHECKIN_SECONDS / tick_duration_seconds
+        )
+        self._silence_checkin_agent_ticks = ceil(
+            DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS / tick_duration_seconds
+        )
         self.backchannel_min_threshold = backchannel_min_threshold
         self.backchannel_max_threshold = backchannel_max_threshold
         self.backchannel_poisson_rate = backchannel_poisson_rate
@@ -524,7 +527,6 @@ class VoiceStreamingUserSimulator(
         self._needs_tool_reply = False
         self._voice_task_sequence = 0
         self._generation_events: list[dict] = []
-        self._additional_llm_cost: float | None = 0.0
         self._latest_state: UserAudioStreamingState | None = None
         self._last_generation_tick = 0
         self._user_executor = (
@@ -537,17 +539,6 @@ class VoiceStreamingUserSimulator(
         # around the first-audio gate, never around the whole user turn.
         self._saasr_scenario_runtime = None
 
-        # Default yield_threshold_when_interrupting to yield_threshold_when_interrupted if not set
-        if (
-            self.yield_threshold_when_interrupting is None
-            and self.yield_threshold_when_interrupted is not None
-        ):
-            self.yield_threshold_when_interrupting = (
-                self.yield_threshold_when_interrupted
-            )
-            logger.info(
-                f"yield_threshold_when_interrupting not set, defaulting to yield_threshold_when_interrupted={self.yield_threshold_when_interrupted}"
-            )
         # Enable user-initiated interruption based on persona config
         if persona_config is not None and persona_config.interrupt_tendency is not None:
             # Enable user-initiated interruption for users with INTERRUPTS tendency
@@ -557,7 +548,6 @@ class VoiceStreamingUserSimulator(
         else:
             # No persona config or interrupt_tendency is None
             self.enable_user_initiated_interruption = False
-        self.validate_turn_taking_settings()
 
         # Effect timeline (always active, lightweight metadata)
         self._effect_timeline = EffectTimeline()
@@ -635,23 +625,6 @@ class VoiceStreamingUserSimulator(
                 ),
             }
             logger.info(f"Audio taps enabled, output dir: {audio_taps_dir}")
-
-    def validate_turn_taking_settings(self) -> None:
-        """Validate the turn-taking settings."""
-        if (
-            self.yield_threshold_when_interrupted is not None
-            and self.yield_threshold_when_interrupted < 2
-        ):
-            raise ValueError(
-                f"yield_threshold_when_interrupted must be at least 2. Got {self.yield_threshold_when_interrupted}. Setting it lower will result in unstable behavior."
-            )
-        if (
-            self.yield_threshold_when_interrupting is not None
-            and self.yield_threshold_when_interrupting < 2
-        ):
-            raise ValueError(
-                f"yield_threshold_when_interrupting must be at least 2. Got {self.yield_threshold_when_interrupting}. Setting it lower will result in unstable behavior."
-            )
 
     def validate_voice_settings(self) -> None:
         """Validate the voice settings."""
@@ -1033,7 +1006,7 @@ class VoiceStreamingUserSimulator(
     def _invalid_voice_task(task, state) -> str | None:
         if task.origin == "scripted":
             return None  # A released script stays valid; playback waits for silence.
-        if task.origin in {"normal", "tool_result"}:
+        if task.origin in {"normal", "tool_result", "silence_checkin"}:
             if state.agent_input_revision != task.revision:
                 return "new_agent_input"
             if state.agent_speech_active:
@@ -1058,12 +1031,6 @@ class VoiceStreamingUserSimulator(
         # handle until it settles, without queueing replacement requests.
         task.future.cancel()
 
-    def _add_unplayed_cost(self, cost) -> None:
-        if cost is None:
-            self._additional_llm_cost = None
-        elif self._additional_llm_cost is not None:
-            self._additional_llm_cost += cost
-
     def _record_generated_result(self, task, message, generated, state, discarded):
         self._voice_event(
             "settled",
@@ -1071,13 +1038,10 @@ class VoiceStreamingUserSimulator(
             state,
             discarded=discarded,
             reason=task.discard_reason,
-            llm_cost=message.cost,
             llm_usage=message.usage,
             llm_seconds=getattr(generated, "_llm_generation_seconds", None),
             tts_seconds=getattr(generated, "_tts_synthesis_seconds", None),
         )
-        if discarded:
-            self._add_unplayed_cost(message.cost)
 
     def _reap_generation(self, state) -> None:
         task = self._generation_task
@@ -1091,7 +1055,6 @@ class VoiceStreamingUserSimulator(
             self._voice_event("cancelled", task, state, reason=task.discard_reason)
             return
         except Exception:
-            self._add_unplayed_cost(None)
             self._voice_event("failed", task, state, reason=task.discard_reason)
             raise
         self._record_generated_result(task, message, generated, state, discarded=True)
@@ -1105,15 +1068,8 @@ class VoiceStreamingUserSimulator(
         try:
             action = task.future.result()
         except Exception:
-            self._add_unplayed_cost(None)
             self._voice_event("failed", task, state, reason=task.discard_reason)
             raise
-        # Listener costs are not part of message.cost, even when the resulting
-        # decision authorizes a later utterance. Count each decision once.
-        if self.enable_user_initiated_interruption:
-            self._add_unplayed_cost(action.interrupt_check_cost)
-        if self.use_llm_backchannel:
-            self._add_unplayed_cost(action.backchannel_check_cost)
         self._voice_event(
             "listener_applied" if apply else "listener_discarded",
             task,
@@ -1153,8 +1109,6 @@ class VoiceStreamingUserSimulator(
             return None
         return {
             "version": VOICE_USER_SIMULATOR_VERSION,
-            "additional_llm_cost": self._additional_llm_cost,
-            "tts_cost": None,
             "events": list(self._generation_events),
             "candidate_recovery": list(self._candidate_recovery_events),
             "candidate_max_retries": self.candidate_max_retries,
@@ -1277,11 +1231,10 @@ class VoiceStreamingUserSimulator(
             future = self._user_executor.submit(
                 copy_context().run,
                 self._generate_full_duplex_voice_message,
-                *(
-                    (message, snapshot, scripted)
-                    if scripted is not None
-                    else (message, snapshot)
-                ),
+                message,
+                snapshot,
+                scripted,
+                action.generation_origin == "silence_checkin",
             )
         origin = action.generation_origin or "normal"
         if action.action != "backchannel" and scripted is not None:
@@ -1317,7 +1270,6 @@ class VoiceStreamingUserSimulator(
             message, generated = task.future.result()
         except Exception:
             self._generation_task = None
-            self._add_unplayed_cost(None)
             self._voice_event("failed", task, state)
             raise
         if (
@@ -1356,7 +1308,6 @@ class VoiceStreamingUserSimulator(
         state.input_turn_taking_buffer = state.input_turn_taking_buffer[
             task.input_count :
         ]
-        state.delivering_tool_result_speech = task.from_tool_result
         if task.from_tool_result:
             self._needs_tool_reply = False
         for field, value in task.decision.model_dump().items():
@@ -1400,6 +1351,17 @@ class VoiceStreamingUserSimulator(
                 for chunk in state.input_turn_taking_buffer
             )
         ):
+            if (
+                state.time_since_last_other_talk >= self._silence_checkin_agent_ticks
+                and state.time_since_last_talk >= self._silence_checkin_ticks
+                and state.tick_count - self._last_generation_tick
+                >= self._silence_checkin_ticks
+            ):
+                return TurnTakingAction(
+                    action="generate_message",
+                    info="Silence check-in due",
+                    generation_origin="silence_checkin",
+                )
             return TurnTakingAction(action="wait", info="Waiting for new agent input")
 
         # Prepare listener reaction callbacks
@@ -1436,8 +1398,6 @@ class VoiceStreamingUserSimulator(
 
         action, info = basic_turn_taking_policy(
             state,
-            yield_threshold_when_interrupted=self.yield_threshold_when_interrupted,
-            yield_threshold_when_interrupting=self.yield_threshold_when_interrupting,
             wait_to_respond_threshold_other=self.wait_to_respond_threshold_other,
             wait_to_respond_threshold_self=self.wait_to_respond_threshold_self,
             backchannel_min_threshold=self.backchannel_min_threshold,
@@ -1716,21 +1676,6 @@ class VoiceStreamingUserSimulator(
             next_user_chunk = state.output_streaming_queue.pop(0)
             next_user_chunk.timestamp = get_now()
             is_speech_action = True
-            # Clear backchannel flag when queue is empty (backchannel complete)
-            if len(state.output_streaming_queue) == 0:
-                if state.is_backchanneling:
-                    state.is_backchanneling = False
-                    logger.debug("Backchannel complete")
-                if state.delivering_tool_result_speech:
-                    state.delivering_tool_result_speech = False
-                    logger.debug("Tool result speech delivery complete")
-        elif action.action == "stop_talking":
-            logger.debug("Stopping talking: Flushing output streaming queue")
-            state.output_streaming_queue = []
-            state.is_backchanneling = False
-            if self._saasr_stream is not None:
-                self._saasr_stream.cancel()
-                self._saasr_stream = None
         elif action.action == "generate_message":
             if self.realtime_generation:
                 generated = self._take_generation(state, action)
@@ -1738,11 +1683,15 @@ class VoiceStreamingUserSimulator(
                     return self._emit_waiting_chunk(state)
                 full_message, new_state = generated
             else:
-                merged_message = merge_homogeneous_chunks(
-                    state.input_turn_taking_buffer
+                silence_checkin = action.generation_origin == "silence_checkin"
+                merged_message = (
+                    None
+                    if silence_checkin
+                    else merge_homogeneous_chunks(state.input_turn_taking_buffer)
                 )
+                self._last_generation_tick = state.tick_count
                 full_message, new_state = self._generate_full_duplex_voice_message(
-                    merged_message, state
+                    merged_message, state, silence_checkin=silence_checkin
                 )
                 state.input_turn_taking_buffer = []
             if full_message.is_tool_call():
@@ -1809,8 +1758,6 @@ class VoiceStreamingUserSimulator(
             next_user_chunk = state.output_streaming_queue.pop(0)
             next_user_chunk.timestamp = get_now()
             is_speech_action = True
-            # Mark that we're delivering a backchannel (prevents interruption)
-            state.is_backchanneling = True
             # Reset backchannel cooldown timer after performing backchannel
             state.ticks_since_last_backchannel = 0
         else:
@@ -1870,6 +1817,7 @@ class VoiceStreamingUserSimulator(
         saved_buffer = state.input_turn_taking_buffer
         state.input_turn_taking_buffer = [tool_result]
 
+        self._last_generation_tick = state.tick_count
         full_message, state = self._generate_full_duplex_voice_message(
             tool_result, state
         )
@@ -1894,11 +1842,9 @@ class VoiceStreamingUserSimulator(
         else:
             # Queue chunks but DON'T start streaming yet.
             # Speech delivery is deferred to normal turn-taking on the next tick.
-            # This ensures overlap/interruption logic applies correctly.
             logger.debug("Tool result processing: queuing speech chunks")
             chunk_messages = self._create_chunk_messages(full_message)
             state.output_streaming_queue.extend(chunk_messages)
-            state.delivering_tool_result_speech = True
             waiting_chunk, state = self._emit_waiting_chunk(state)
             return waiting_chunk, state
 
@@ -1946,9 +1892,10 @@ class VoiceStreamingUserSimulator(
 
     def _generate_full_duplex_voice_message(
         self,
-        message: ValidUserInputMessage,
+        message: Optional[ValidUserInputMessage],
         state: UserAudioStreamingState,
         scripted_input=None,
+        silence_checkin: bool = False,
     ) -> Tuple[UserMessage, UserAudioStreamingState]:
         """
         Generate a voice message using tick-based history for LLM context.
@@ -1959,6 +1906,8 @@ class VoiceStreamingUserSimulator(
         Args:
             message: The incoming message to respond to.
             state: The current streaming state with tick history.
+            scripted_input: A released scenario request to deliver.
+            silence_checkin: Whether the caller may initiate a check-in after a pause.
 
         Returns:
             A tuple of the user message (with voice) and updated state.
@@ -2016,6 +1965,18 @@ class VoiceStreamingUserSimulator(
             or "REMINDER: You are the user who gave the agent the task. Respond as the user based on the scenario and conversation so far.",
         )
         messages = messages + [role_reminder]
+        if silence_checkin:
+            messages.append(
+                SystemMessage(
+                    role="system",
+                    content=(
+                        "This is a scheduled check-in after a pause. If the agent has "
+                        "already satisfied your current request, return exactly "
+                        f"{STOP}. Otherwise, you may briefly ask if the agent is "
+                        f"still there or has an update, or return {WAIT} to keep waiting."
+                    ),
+                )
+            )
 
         # Generate response (timing is captured in llm_utils.generate)
         if (

@@ -74,6 +74,19 @@ class FileMessageV2(MessageV2):
         )
 
 
+def _message_tool_result(message: MessageV2) -> dict[str, Any]:
+    """Expose message fields and the attachment name to conversation tools."""
+    result: dict[str, Any] = {
+        "sender_id": message.sender_id,
+        "message_id": message.message_id,
+        "timestamp": message.timestamp,
+        "content": message.content,
+    }
+    if isinstance(message, FileMessageV2):
+        result["attachment_name"] = message.attachment_name
+    return result
+
+
 @dataclass
 class ConversationV2:
     participant_ids: list[str]
@@ -566,7 +579,8 @@ class MessagingAppV2(App):
         conversations: list[ConversationV2],
         offset_recent_messages_per_conversation: int,
         limit_recent_messages_per_conversation: int,
-    ) -> list[ConversationV2]:
+    ) -> list[dict[str, Any]]:
+        """Return conversation summaries with a page of message fields."""
         if limit_recent_messages_per_conversation > self.messages_view_limit:
             raise ValueError(
                 f"Limit must be smaller than the view limit of {self.messages_view_limit} - Please use a smaller limit and use offset to navigate"
@@ -586,14 +600,21 @@ class MessagingAppV2(App):
                 offset_recent_messages_per_conversation
                 + limit_recent_messages_per_conversation,
             )
-            new_conversation = ConversationV2(
-                participant_ids=conversation.participant_ids,
-                messages=sorted_messages[start_index:end_index],
-                title=conversation.title,
-                conversation_id=conversation.conversation_id,
-                last_updated=conversation.last_updated,
+            new_conversations.append(
+                {
+                    "participant_ids": list(
+                        dict.fromkeys(conversation.participant_ids)
+                    ),
+                    "messages": [
+                        _message_tool_result(message)
+                        for message in sorted_messages[start_index:end_index]
+                    ],
+                    "title": conversation.title
+                    or ", ".join(conversation.participant_ids),
+                    "conversation_id": conversation.conversation_id,
+                    "last_updated": conversation.last_updated,
+                }
             )
-            new_conversations.append(new_conversation)
         return new_conversations
 
     @type_check
@@ -605,15 +626,16 @@ class MessagingAppV2(App):
         limit: int = 5,
         offset_recent_messages_per_conversation: int = 0,
         limit_recent_messages_per_conversation: int = 10,
-    ) -> list[ConversationV2]:
+    ) -> list[dict[str, Any]]:
         """
         List conversations ordered by the most recent modification, considering an offset and view limit.
         e.g. list_recent_conversations(0, 5) will list the 5 most recent conversations.
+        Use the conversation ID and message ID with download_attachment to retrieve a file.
         :param offset: The starting index from which to list conversations
         :param limit: The number of conversations to list, this number needs to be small otherwise an error will be raised
         :param offset_recent_messages_per_conversation: The starting index from which to list messages per conversation
         :param limit_recent_messages_per_conversation: The number of messages to list per conversation, this number needs to be small otherwise an error will be raised
-        :returns: List of Conversation details
+        :returns: Conversation details and recent messages with attachment names.
 
         :example:
             list_recent_conversations(0, 5)
@@ -656,15 +678,16 @@ class MessagingAppV2(App):
         limit: int = 5,
         offset_recent_messages_per_conversation: int = 0,
         limit_recent_messages_per_conversation: int = 5,
-    ) -> list[ConversationV2]:
+    ) -> list[dict[str, Any]]:
         """
         List all the conversations with the given participant.
+        Use the conversation ID and message ID with download_attachment to retrieve a file.
         :param user_id: User Id of the participant in the conversation
         :param offset: The starting index from which to list conversations
         :param limit: The number of conversations to list, this number needs to be small otherwise an error will be raised
         :param offset_recent_messages_per_conversation: The starting index from which to list messages per conversation
         :param limit_recent_messages_per_conversation: The number of messages to list per conversation, this number needs to be small otherwise an error will be raised
-        :returns: List of Conversation details
+        :returns: Conversation details and recent messages with attachment names.
 
         :example:
             list_conversations_by_participant("1234-abcde", 0, 5)
@@ -823,12 +846,13 @@ class MessagingAppV2(App):
         Read the conversation with the given conversation_id.
         Shows the last 'limit' messages after offset. Which means messages between offset and offset + limit will be shown.
         Messages are sorted by timestamp, most recent first.
+        Use the conversation ID and message ID with download_attachment to retrieve a file.
         :param conversation_id: Conversation id
         :param offset: Offset to shift the view window
         :param limit: Number of messages to show
         :param min_date: Minimum date of the messages to be shown (YYYY-MM-DD %H:%M:%S format). Default is None, which means no minimum date.
         :param max_date: Maximum date of the messages to be shown (YYYY-MM-DD %H:%M:%S format). Default is None, which means no maximum date.
-        :returns: Dict with messages and additional info
+        :returns: Messages and conversation metadata, including attachment names.
 
         :example:
             read_conversation("1234567890abcdef", 0, 10)
@@ -852,9 +876,9 @@ class MessagingAppV2(App):
         messages = messages[start_index:end_index]  # type: ignore
         return {
             "messages": [
-                message
+                _message_tool_result(message)
                 for message in messages
-                if isinstance(message, MessageV2)  # TODO: handle attachments
+                if isinstance(message, MessageV2)
             ],
             "metadata": {
                 "message_range": (start_index, end_index),

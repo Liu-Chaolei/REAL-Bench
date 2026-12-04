@@ -32,8 +32,6 @@ from tau2.config import (
     DEFAULT_USER_IMPLEMENTATION,
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS,
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
-    DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTED_SECONDS,
-    DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTING_SECONDS,
 )
 from tau2.data_model.cascaded import CascadedConfigRequest
 from tau2.data_model.persona import PersonaConfig
@@ -402,18 +400,6 @@ def add_run_args(parser):
         help=f"Min time since SELF (user) spoke before responding (seconds). Default is {DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS}.",
     )
     parser.add_argument(
-        "--yield-when-interrupted",
-        type=float,
-        default=DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTED_SECONDS,
-        help=f"How long user keeps speaking when agent interrupts (seconds). Default is {DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTED_SECONDS}.",
-    )
-    parser.add_argument(
-        "--yield-when-interrupting",
-        type=float,
-        default=DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTING_SECONDS,
-        help=f"How long user keeps speaking when user interrupts agent (seconds). Default is {DEFAULT_YIELD_THRESHOLD_WHEN_INTERRUPTING_SECONDS}.",
-    )
-    parser.add_argument(
         "--interruption-check-interval",
         type=float,
         default=DEFAULT_INTERRUPTION_CHECK_INTERVAL_SECONDS,
@@ -779,8 +765,6 @@ def main():
                 # Turn-taking thresholds
                 wait_to_respond_threshold_other_seconds=args.wait_to_respond_other,
                 wait_to_respond_threshold_self_seconds=args.wait_to_respond_self,
-                yield_threshold_when_interrupted_seconds=args.yield_when_interrupted,
-                yield_threshold_when_interrupting_seconds=args.yield_when_interrupting,
                 interruption_check_interval_seconds=args.interruption_check_interval,
                 integration_duration_seconds=args.integration_duration,
                 silence_annotation_threshold_seconds=args.silence_annotation_threshold,

@@ -35,7 +35,6 @@ from tau2.user.user_simulator_base import (
     UserError,
     is_valid_user_history_message,
 )
-from tau2.utils.llm_utils import get_cost
 from tau2.utils.utils import format_time, get_now
 
 
@@ -989,7 +988,6 @@ class Orchestrator(BaseOrchestrator[AgentT, UserT, Message]):
         # Wrap up the simulation
         duration = time.perf_counter() - self._run_start_perf
         messages = self.get_trajectory()
-        agent_cost, user_cost = get_cost(messages)
         # Update voice metadata with final turn_idx values
         self._finalize_voice_metadata(messages)
 
@@ -1015,8 +1013,6 @@ class Orchestrator(BaseOrchestrator[AgentT, UserT, Message]):
             duration=duration,
             termination_reason=self.termination_reason.value,
             reward_info=None,
-            user_cost=user_cost,
-            agent_cost=agent_cost,
             messages=messages,
             seed=self.seed,
             mode=self.mode.value,

@@ -1185,14 +1185,13 @@ class SimulationRun(BaseModel):
         description="The reason for the termination of the simulation."
     )
     agent_cost: Optional[float] = Field(
-        description="The cost of the agent.", default=None
+        description="Estimated agent cost from a saved result.", default=None
     )
     user_cost: Optional[float] = Field(
-        description="The cost of the user.", default=None
+        description="Estimated user cost from a saved result.", default=None
     )
     agent_usage: Optional[SessionUsage] = Field(
-        description="Aggregated provider usage (and cost breakdown) for the "
-        "agent side. Populated for audio-native full-duplex runs.",
+        description="Aggregated provider usage for audio-native full-duplex runs.",
         default=None,
     )
     reward_info: Optional[RewardInfo] = Field(
