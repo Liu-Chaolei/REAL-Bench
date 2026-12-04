@@ -26,7 +26,6 @@ from tau2.agent.base.voice import VoiceMixin, VoiceState
 from tau2.backchannel import BackchannelSettings, default_backchannel_settings
 from tau2.config import (
     DEFAULT_USER_SILENCE_CHECKIN_SECONDS,
-    DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS,
     VOICE_USER_SIMULATOR_DECISION_MODEL,
     VOICE_USER_SIMULATOR_DECISION_MODEL_ARGS,
     VOICE_USER_SIMULATOR_VERSION,
@@ -130,6 +129,8 @@ _PROGRESS_UPDATE_PATTERN = re.compile(
     r"pull up|investigat\w*|work on|process\w*|retrieve\w*|take a look|see what)\b",
     re.IGNORECASE,
 )
+_WAIT_RESPONSE = re.compile(rf"{re.escape(WAIT)}(?: ([0-9]{{1,4}}))?")
+_SILENCE_CHECKIN_QUESTION = "Are you still there? Do you have an update?"
 
 
 def _is_progress_only_agent_text(text: str | None) -> bool:
@@ -172,6 +173,8 @@ class UserAudioStreamingState(
     agent_speech_active: bool = False
     agent_silent_ticks: int = 0
     agent_transcript_contents: dict[str, str] = Field(default_factory=dict)
+    silence_checkin_wait_until_tick: int | None = None
+    silence_checkin_spoken: bool = False
     elapsed_samples: int = 0
     effect_scheduler: Optional[EffectScheduler] = None
     out_of_turn_speech_generator: Optional[OutOfTurnSpeechGenerator] = None
@@ -478,9 +481,6 @@ class VoiceStreamingUserSimulator(
         self.wait_to_respond_threshold_self = wait_to_respond_threshold_self
         self._silence_checkin_ticks = ceil(
             DEFAULT_USER_SILENCE_CHECKIN_SECONDS / tick_duration_seconds
-        )
-        self._silence_checkin_agent_ticks = ceil(
-            DEFAULT_WAIT_TO_RESPOND_THRESHOLD_OTHER_SECONDS / tick_duration_seconds
         )
         self.backchannel_min_threshold = backchannel_min_threshold
         self.backchannel_max_threshold = backchannel_max_threshold
@@ -964,6 +964,8 @@ class VoiceStreamingUserSimulator(
                     state.agent_transcript_contents[event_id] = content
         if speech or text:
             state.agent_input_revision += 1
+            state.silence_checkin_wait_until_tick = None
+            state.silence_checkin_spoken = False
 
     def _voice_event(self, event, task, state, **details) -> None:
         record = {
@@ -1246,6 +1248,8 @@ class VoiceStreamingUserSimulator(
 
     def _record_released_scenario_input(self, state, event_id, full_request):
         """Make the complete released request the caller's current goal."""
+        state.silence_checkin_wait_until_tick = None
+        state.silence_checkin_spoken = False
         self._released_scenario_facts.append(full_request)
         reminder = UserSimulator.scenario_stage_context(self, event_id, full_request)
         if reminder is not None:
@@ -1284,6 +1288,10 @@ class VoiceStreamingUserSimulator(
         self._voice_event("committed", task, state)
         self._generation_task = None
         self._sync_hidden_intent_context(state)
+        if task.origin == "silence_checkin":
+            state.silence_checkin_wait_until_tick = (
+                generated.silence_checkin_wait_until_tick
+            )
         if task.origin == "scripted":
             key = (message.raw_data or {}).get("scenario_input_id")
             if not self._scenario_inputs or self._scenario_inputs[0][0] != key:
@@ -1352,7 +1360,9 @@ class VoiceStreamingUserSimulator(
             )
         ):
             if (
-                state.time_since_last_other_talk >= self._silence_checkin_agent_ticks
+                not state.silence_checkin_spoken
+                and state.tick_count >= (state.silence_checkin_wait_until_tick or 0)
+                and state.time_since_last_other_talk >= self._silence_checkin_ticks
                 and state.time_since_last_talk >= self._silence_checkin_ticks
                 and state.tick_count - self._last_generation_tick
                 >= self._silence_checkin_ticks
@@ -1732,6 +1742,8 @@ class VoiceStreamingUserSimulator(
                 return waiting, state
             else:
                 logger.debug("Generating message: Creating chunk messages")
+                if action.generation_origin == "silence_checkin":
+                    new_state.silence_checkin_spoken = full_message.has_audio_content()
                 self._record_spelling_events(full_message, state)
                 chunk_messages = self._create_chunk_messages(full_message)
                 logger.debug(
@@ -1966,14 +1978,24 @@ class VoiceStreamingUserSimulator(
         )
         messages = messages + [role_reminder]
         if silence_checkin:
+            agent_silence = (
+                state.time_since_last_other_talk * self.tick_duration_seconds
+            )
             messages.append(
                 SystemMessage(
                     role="system",
                     content=(
-                        "This is a scheduled check-in after a pause. If the agent has "
-                        "already satisfied your current request, return exactly "
-                        f"{STOP}. Otherwise, you may briefly ask if the agent is "
-                        f"still there or has an update, or return {WAIT} to keep waiting."
+                        "This is a scheduled check-in after a pause. "
+                        f"The agent has been quiet for {agent_silence:g} seconds. "
+                        f"If the request is satisfied, return exactly {STOP}. "
+                        "If the agent needs an answer from you, answer or clarify. "
+                        "Otherwise, briefly ask if the agent is still there or has an update. "
+                        "Ask for an update after a generic promise to keep working. "
+                        "If the request or conversation calls for a specific timed wait "
+                        "that has not elapsed, you may defer once by returning "
+                        f"{WAIT} followed by a space and the total wait in whole seconds "
+                        "from when the agent last spoke. Do not invent a wait duration. "
+                        "If you already deferred and heard nothing new, ask for an update."
                     ),
                 )
             )
@@ -2190,7 +2212,24 @@ class VoiceStreamingUserSimulator(
                 )
                 # Grounding only reviews speech. Consume the control signal
                 # before the candidate reaches it.
-                if not reply.tool_calls and (reply.content or "").strip() == WAIT:
+                wait = _WAIT_RESPONSE.fullmatch((reply.content or "").strip())
+                if not reply.tool_calls and wait:
+                    if silence_checkin:
+                        wait_ticks = (
+                            ceil(int(wait[1]) / self.tick_duration_seconds)
+                            if wait[1]
+                            else 0
+                        )
+                        remaining_ticks = wait_ticks - state.time_since_last_other_talk
+                        if (
+                            state.silence_checkin_wait_until_tick is not None
+                            or remaining_ticks <= 0
+                        ):
+                            reply.content = _SILENCE_CHECKIN_QUESTION
+                            return reply
+                        state.silence_checkin_wait_until_tick = (
+                            state.tick_count + remaining_ticks
+                        )
                     logger.debug("User model returned semantic wait signal")
                     reply.content = None
                     reply.raw_data = {

@@ -105,7 +105,7 @@ def binding_revision(loaded: "LoadedLanguage") -> str:
 
     content = {
         "mode": loaded.mode,
-        "pack_revision": loaded.pack.revision,
+        "pack_revision": loaded.pack_revision,
         "domain_revision": loaded.binding.revision,
         **loaded.artifact_pins.model_dump(mode="json"),
         "prompt_version": LANGUAGE_PROMPT_VERSION,

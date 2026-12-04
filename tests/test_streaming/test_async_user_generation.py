@@ -221,10 +221,11 @@ def test_uncommitted_saasr_request_keeps_live_stage_context(caller, outcome):
 
 
 @pytest.mark.parametrize("realtime", [False, True])
-def test_silence_checkin_uses_both_thresholds_and_retries_after_wait(
-    caller, monkeypatch, realtime
+@pytest.mark.parametrize("first_reply", ["###WAIT###", "###WAIT### 180"])
+def test_silence_checkin_asks_once_after_the_wait(
+    caller, monkeypatch, realtime, first_reply
 ):
-    """Use 30 seconds of caller silence and one second of agent silence."""
+    """A quiet caller asks once, with room for a specific planned wait."""
     user, state, executor = caller
     monkeypatch.setattr(
         user,
@@ -235,38 +236,65 @@ def test_silence_checkin_uses_both_thresholds_and_retries_after_wait(
     state.user_utterance_count = 1
     state.tick_count = 150
     state.time_since_last_talk = 149
-    state.time_since_last_other_talk = 5
+    state.time_since_last_other_talk = 150
     assert user._next_turn_taking_action(state).action == "wait"
     state.time_since_last_talk = 150
-    state.time_since_last_other_talk = 4
+    state.time_since_last_other_talk = 149
     assert user._next_turn_taking_action(state).action == "wait"
-    state.time_since_last_other_talk = 5
+    state.time_since_last_other_talk = 150
     action = user._next_turn_taking_action(state)
     assert action.action == "generate_message"
     assert action.generation_origin == "silence_checkin"
 
     prompts = []
+    spoken = []
+    replies = iter([first_reply, "###WAIT### 600"])
 
     def respond(*, messages, **_):
         prompts.append(messages)
         return AssistantMessage(
-            role="assistant", content="###WAIT###", cost=0, generation_time_seconds=0
+            role="assistant", content=next(replies), cost=0, generation_time_seconds=0
         )
 
     monkeypatch.setattr("tau2.user.user_simulator_streaming.generate", respond)
-    chunk, state = user._perform_turn_taking_action(state, action)
-    if realtime:
-        assert not chunk.contains_speech
-        executor.finish()
-        chunk, state = user._perform_turn_taking_action(
-            state, user._next_turn_taking_action(state)
-        )
-    assert chunk.turn_taking_action.info == "User model chose to wait"
+
+    def synthesize(message, *_args, **_kwargs):
+        spoken.append(message.content)
+        return utterance(message.content)
+
+    monkeypatch.setattr(user, "synthesize_voice", synthesize)
+
+    def check_in(state):
+        action = user._next_turn_taking_action(state)
+        assert action.generation_origin == "silence_checkin"
+        chunk, state = user._perform_turn_taking_action(state, action)
+        if realtime:
+            assert not chunk.contains_speech
+            executor.finish()
+            chunk, state = user._perform_turn_taking_action(
+                state, user._next_turn_taking_action(state)
+            )
+        return chunk, state
+
+    chunk, state = check_in(state)
     assert any("scheduled check-in" in (msg.content or "") for msg in prompts[0])
+    if first_reply.endswith("180"):
+        assert chunk.turn_taking_action.info == "User model chose to wait"
+        state.tick_count = state.time_since_last_other_talk = 899
+        assert user._next_turn_taking_action(state).action == "wait"
+        state.tick_count = state.time_since_last_other_talk = 900
+        chunk, state = check_in(state)
+    assert chunk.contains_speech
+    assert spoken == ["Are you still there? Do you have an update?"]
+    state.output_streaming_queue.clear()
+    state.tick_count += 300
+    state.time_since_last_other_talk += 300
+    state.time_since_last_talk += 300
     assert user._next_turn_taking_action(state).action == "wait"
-    state.tick_count = 299
-    assert user._next_turn_taking_action(state).action == "wait"
-    state.tick_count = 300
+
+    user._observe_agent_input(state, agent("I found the file."))
+    state.tick_count += 150
+    state.time_since_last_other_talk = 150
     assert user._next_turn_taking_action(state).generation_origin == "silence_checkin"
 
 

@@ -161,7 +161,7 @@ DEFAULT_TEXT_STREAMING_CONFIG = {
 # =============================================================================
 # VOICE USER SIMULATOR (fixed versioning + overridable model)
 # =============================================================================
-VOICE_USER_SIMULATOR_VERSION = "v1.11"  # fixed, bump on changes
+VOICE_USER_SIMULATOR_VERSION = "v1.12"  # fixed, bump on changes
 DEFAULT_USER_CANDIDATE_RETRIES = 2
 DEFAULT_ASR_RECHECK_BUFFER_SECONDS = 60.0
 DEFAULT_ASR_RECHECK_MAX_SECONDS = 20.0

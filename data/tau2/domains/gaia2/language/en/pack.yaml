@@ -20,7 +20,7 @@ personas:
       voice_id: ET3963lBcRmodt3ZaTBS
       interrupt_tendency: waits
       backchannel_phrases:
-      - mm-hm
+      - Uh-huh.
       non_directed_phrases: []
       vocal_tics: []
       voice_examples: &id001
@@ -64,7 +64,7 @@ personas:
       interrupt_tendency: waits
       pragmatics_clauses: []
       backchannel_phrases:
-      - mm-hm
+      - Uh-huh.
       non_directed_phrases: []
       vocal_tics: []
       voice_examples: *id001

@@ -1,0 +1,3 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+LABEL org.tau.qwen-agent.domains="retail,gaia2,workbench"

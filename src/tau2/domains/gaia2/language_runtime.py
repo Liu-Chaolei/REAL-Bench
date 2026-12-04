@@ -37,7 +37,9 @@ class LoadedLanguage(PackModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    pack: LanguagePack = Field(description="Validated published pack.")
+    pack: LanguagePack | None = Field(
+        description="Published pack for pack-configured domains."
+    )
     pack_extension: None = Field(
         default=None, description="Compatibility field; Gaia2 has no extensions."
     )
@@ -67,6 +69,11 @@ class LoadedLanguage(PackModel):
     def task_index(self) -> dict[str, Task]:
         """Bound tasks by ID."""
         return {task.id: task for task in self.tasks}
+
+    @property
+    def pack_revision(self) -> str:
+        """Identify the language settings recorded in results."""
+        return self.pack.revision if self.pack is not None else self.binding.revision
 
     @cached_property
     def artifact_pins(self) -> LanguageArtifactPins:
@@ -216,17 +223,30 @@ def load_language(
     selection: Optional[TaskSelection] = None,
 ) -> LoadedLanguage:
     """Validate every task/metadata mapping and persona before any provider work."""
-    if language != "en" or domain != "gaia2":
-        raise ValueError("Gaia2 language runtime supports only en/gaia2")
+    if language != "en" or domain not in {"gaia2", "workbench"}:
+        raise ValueError("The language runtime supports Gaia2 and WorkBench in English")
     selection = selection or TaskSelection()
-    pack, pack_bytes = load_pack_bytes(language)
-    pack_sha256 = hashlib.sha256(pack_bytes).hexdigest()
-    binding = pack.binding(domain)
-    if mode == "voice" and pack.voice is None:
-        raise ValueError(
-            f"language {language} publishes no voice sections; it supports text runs only"
+    if domain == "workbench":
+        from tau2.domains.workbench import CALL_LANGUAGE, REVISION
+
+        if selection.task_set_name not in {None, domain} or selection.task_kwargs:
+            raise ValueError("WorkBench uses its prepared task set")
+        pack = None
+        pack_bytes = _canonical_json(CALL_LANGUAGE)
+        binding = DomainBinding(
+            revision=REVISION, source=TaskSource.REGISTRY, caller=CallerSource.DOMAIN
         )
-    tasks, metadata = _binding_tasks(selection)
+        tasks = _registry_tasks(domain, selection.task_split_name, {})
+        metadata = {task.id: TaskMetadata(canonical_task_id=task.id) for task in tasks}
+    else:
+        pack, pack_bytes = load_pack_bytes(language)
+        binding = pack.binding(domain)
+        if mode == "voice" and pack.voice is None:
+            raise ValueError(
+                f"language {language} publishes no voice sections; it supports text runs only"
+            )
+        tasks, metadata = _binding_tasks(selection)
+    pack_sha256 = hashlib.sha256(pack_bytes).hexdigest()
     scenario = None
     scenario_mode = "pack"
     map_digest = None
@@ -242,7 +262,7 @@ def load_language(
     canonical_ids = [m.canonical_task_id for m in metadata.values()]
     if len(set(canonical_ids)) != len(canonical_ids):
         raise ValueError("duplicate canonical task mapping")
-    if binding.caller == CallerSource.PACK:
+    if pack is not None and binding.caller == CallerSource.PACK:
         for entry in metadata.values():
             if not any(
                 entry.caller_gender is None or p.gender == entry.caller_gender
@@ -358,6 +378,28 @@ def resolve_task(loaded: LoadedLanguage, task: Task, seed: int) -> LanguageTaskI
     else:
         entry = loaded.metadata[task.id]
     pack = loaded.pack
+    if pack is None:
+        from tau2.domains.workbench import CALL_LANGUAGE
+
+        return LanguageTaskInfo(
+            **CALL_LANGUAGE,
+            mode=loaded.mode,
+            cross_lingual=False,
+            pack_revision=loaded.pack_revision,
+            domain_revision=loaded.binding.revision,
+            **loaded.artifact_pins.model_dump(),
+            task_selection=loaded.selection,
+            task_sha256=task_digest(task),
+            canonical_task_id=entry.canonical_task_id,
+            caller_gender=entry.caller_gender,
+            persona=None,
+            speech_insert_events_per_minute=0.0 if loaded.mode == "voice" else None,
+            backchannel_level="low" if loaded.mode == "voice" else None,
+            backchannel_prompt_version=BACKCHANNEL_PROMPT_VERSION
+            if loaded.mode == "voice"
+            else None,
+            guideline_template_version=GUIDELINE_TEMPLATE_VERSION,
+        )
     persona = None
     if loaded.binding.caller == CallerSource.PACK:
         persona = resolve_persona(

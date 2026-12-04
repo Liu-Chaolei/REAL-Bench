@@ -454,7 +454,12 @@ def build_voice_user(
         silence_annotation_threshold_ticks=audio_native_config.silence_annotation_threshold_ticks,
         tick_duration_seconds=audio_native_config.tick_duration_seconds,
         persona_config=persona_config,
-        backchannel=backchannel_settings(language_context),
+        backchannel=backchannel_settings(
+            language_context,
+            domain_phrases=registry.get_domain_capabilities(domain).get(
+                "caller_backchannels"
+            ),
+        ),
         audio_taps_dir=audio_taps_dir,
         realtime_generation=audio_native_config.realtime_generation_enabled,
         saasr_session=saasr_session,
@@ -470,13 +475,21 @@ def build_voice_user(
 # =============================================================================
 
 
-def backchannel_settings(context: LanguageTaskInfo) -> BackchannelSettings:
+def backchannel_settings(
+    context: LanguageTaskInfo, *, domain_phrases: list[str] | None = None
+) -> BackchannelSettings:
     """The call's backchannel density and continuers from its language pack."""
     if context.persona is not None:
         return BackchannelSettings(
             level=context.backchannel_level,
             language_name=context.persona.display_language,
             phrases=context.persona.voice.backchannel_phrases,
+        )
+    if domain_phrases is not None:
+        return BackchannelSettings(
+            level=context.backchannel_level,
+            language_name="English",
+            phrases=domain_phrases,
         )
     # Domain-owned callers use the pack's canonical persona continuers.
     return default_backchannel_settings(
@@ -866,6 +879,8 @@ def _build_voice_orchestrator(
         dynamic_followup_config=dynamic_followup_config,
         hidden_intent_graph=hidden_intent_graph,
     )
+    if registry.get_domain_capabilities(domain).get("scripted_opening"):
+        user.queue_scenario_input("opening", task.user_scenario.instructions)
 
     orchestrator = FullDuplexOrchestrator(
         domain=domain,

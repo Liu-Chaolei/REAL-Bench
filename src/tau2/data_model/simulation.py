@@ -77,8 +77,8 @@ class BaseRunConfig(RunSettings):
     @model_validator(mode="after")
     def _gaia2_runtime_scope(self):
         """Select the installed Gaia2 execution contract before provider setup."""
-        if self.domain != "gaia2" or self.language != "en":
-            raise ValueError("New runs support only domain gaia2 and language en")
+        if self.domain not in {"gaia2", "workbench"} or self.language != "en":
+            raise ValueError("New runs support Gaia2 and WorkBench in English")
         if self.pack_extension is not None or self.localize_db is False:
             raise ValueError(
                 "Gaia2 does not use language extensions or regional databases"

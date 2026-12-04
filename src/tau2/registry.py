@@ -294,6 +294,21 @@ try:
     registry.register_tasks(
         gaia2_get_tasks, "gaia2", get_task_splits=gaia2_get_tasks_split
     )
+    from tau2.domains import workbench
+
+    registry.register_domain(
+        workbench.get_environment,
+        "workbench",
+        capabilities={
+            "qwen_agent_languages": ["en"],
+            "task_environment": True,
+            "scripted_opening": True,
+            "caller_backchannels": ["Uh-huh."],
+        },
+    )
+    registry.register_tasks(
+        workbench.get_tasks, "workbench", get_task_splits=workbench.get_tasks_split
+    )
     from tau2.domains.gaia2_hidden.loader import get_tasks as gaia2_hidden_get_tasks
     from tau2.domains.gaia2_hidden.loader import (
         get_tasks_split as gaia2_hidden_get_tasks_split,
