@@ -1,0 +1,49 @@
+{
+  "run": "compact-100-stage1-qwen38-flash-20261203-220529",
+  "dataset": "Compact 100 first stage",
+  "domain": "gaia2",
+  "language": "en",
+  "stages_per_task": 1,
+  "started_at": "2026-12-03T22:05:58+08:00",
+  "finished_at": "2026-12-04T04:44:32+08:00",
+  "tasks": 100,
+  "completed": 100,
+  "scored": 100,
+  "passed": 42,
+  "failed": 58,
+  "pass_at_1": 0.42,
+  "termination": {
+    "timeout": {
+      "total": 33,
+      "passed": 8
+    },
+    "too_many_errors": {
+      "total": 1,
+      "passed": 0
+    },
+    "user_stop": {
+      "total": 66,
+      "passed": 34
+    }
+  },
+  "configuration": {
+    "agent_provider": "qwen_agent",
+    "agent_backend": "qwen3.8-flash",
+    "agent_audio_frontend": "qwen-audio-3.1-realtime-flash",
+    "user_simulator_model": "openai/qwen3.8-flash",
+    "reply_judge_model": "openai/qwen3.8-flash",
+    "played_audio_asr_model": "qwen-audio-3.1-asr-flash",
+    "asr_hotword_mode": "gaia2_stage_gt",
+    "caller_audio_renderer": "saasr-continuous-v2",
+    "num_trials": 1,
+    "max_concurrency": 4,
+    "seed": 300,
+    "tick_seconds": 0.2,
+    "max_conversation_seconds": 1200
+  },
+  "provenance": {
+    "recorded_git_commit": "0c3860349c7b587831b5092cc8822576496caadc",
+    "results_sha256": "8801e8f949c5cfddf32fdb3586eef8a35d1e5391b32b5ed60d0e51bc593de8d9",
+    "dataset_sha256": "703d244a7437235ab7814a4993f4147847b881ce253ddaaf48520eed593c1810"
+  }
+}
