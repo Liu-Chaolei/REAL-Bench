@@ -24,3 +24,10 @@ dialogue JSON and used speaker/noise recordings are published under
 [`integrations/saasr/`](../integrations/saasr/README.md). Follow that guide to
 install the independent worker environment and generate `runtime.local.json`.
 Text runs do not need SAASR. Qwen3-TTS model weights are downloaded separately.
+
+## Three-stage experiment
+
+The required single-stage input is included as
+[`data/releases/compact-100-stage1.tar.gz`](../data/releases/compact-100-stage1.tar.gz).
+Follow the [input installation guide](../data/releases/README.md) to verify and
+extract it, install the shared attachments, and build the three-stage dataset.
