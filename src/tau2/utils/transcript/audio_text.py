@@ -103,9 +103,10 @@ def extract_delivered_text(script_gold: str) -> tuple[str, bool]:
 def merge_audio_script_gold(script_golds: list[str | None]) -> str | None:
     """Merge multiple audio_script_gold strings, handling multiple messages.
 
-    For each message UUID, combines the 'active' values from all inputs into
-    a single comma-separated list. The template (with all chunks tagged) is
-    preserved from the first input.
+    Combine active chunk IDs only within the same UUID and text template.
+    Older SAASR recordings reuse a playback UUID across sentence templates,
+    each with its own chunk IDs. Keep these as separate message blocks, in
+    first-delivery order. Already-merged inputs are parsed block by block.
 
     Format:
         <message uuid="..." active="0,1,2"><chunk id=0>A</chunk><chunk id=1>B</chunk><chunk id=2>C</chunk></message>
@@ -121,54 +122,34 @@ def merge_audio_script_gold(script_golds: list[str | None]) -> str | None:
     Returns:
         Merged audio_script_gold with combined active list, or None if empty.
     """
-    # Group by message UUID: collect all active chunk_ids and first template
-    message_data: dict[str, dict] = {}  # uuid -> {script_gold, active_ids}
-    message_order: list[str] = []  # preserve order of first appearance
+    message_data: dict[tuple[str, str], dict] = {}
 
     for script_gold in script_golds:
         if not script_gold:
             continue
 
-        msg_uuid = extract_message_uuid(script_gold)
-        if msg_uuid is None:
-            continue
-
-        if msg_uuid not in message_data:
-            message_data[msg_uuid] = {
-                "script_gold": script_gold,
-                "active_ids": set(),
-            }
-            message_order.append(msg_uuid)
-
-        # Union the active chunk IDs from this string
-        message_data[msg_uuid]["active_ids"] |= extract_active_chunk_ids(script_gold)
+        for block in re.findall(
+            r"<message\b[^>]*>.*?</message>", script_gold, re.DOTALL
+        ):
+            msg_uuid = extract_message_uuid(block)
+            if msg_uuid is None:
+                continue
+            header, body = block.split(">", 1)
+            key = (msg_uuid, body)
+            data = message_data.setdefault(
+                key, {"header": header, "body": body, "active_ids": set()}
+            )
+            data["active_ids"] |= extract_active_chunk_ids(block)
 
     # Build merged output
     result_parts: list[str] = []
 
-    for msg_uuid in message_order:
-        data = message_data[msg_uuid]
-        script_gold = data["script_gold"]
-        active_ids = data["active_ids"]
-
-        # Extract message content (between <message ...> and </message>)
-        message_match = re.search(
-            r'<message uuid="[^"]+" active="[^"]+">(.+)</message>',
-            script_gold,
-            re.DOTALL,
+    for data in message_data.values():
+        active_str = ",".join(str(x) for x in sorted(data["active_ids"]))
+        header = re.sub(
+            r'\bactive="[^"]*"', f'active="{active_str}"', data["header"], count=1
         )
-        if not message_match:
-            # Fallback: use script_gold as-is if format doesn't match
-            result_parts.append(script_gold)
-            continue
-
-        message_content = message_match.group(1)
-
-        # Build merged message with combined active list (sorted for consistency)
-        active_str = ",".join(str(x) for x in sorted(active_ids))
-        result_parts.append(
-            f'<message uuid="{msg_uuid}" active="{active_str}">{message_content}</message>'
-        )
+        result_parts.append(header + ">" + data["body"])
 
     return "".join(result_parts) if result_parts else None
 

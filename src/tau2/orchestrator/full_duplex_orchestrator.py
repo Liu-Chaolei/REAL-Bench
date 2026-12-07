@@ -769,12 +769,16 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             if is_agent:
                 raise
             self.done = True
+            from tau2.utils.errors import error_detail
+
             if isinstance(error, SaasrWorkerError):
                 self.termination_reason = TerminationReason.INFRASTRUCTURE_ERROR
                 self._audio_renderer_error = str(error)
+                self._audio_renderer_error_detail = error_detail(error)
             else:
                 self.termination_reason = TerminationReason.USER_ERROR
                 self._user_error = str(error)
+                self._user_error_detail = error_detail(error)
             return (
                 UserMessage(role="user", content=None, contains_speech=False),
                 new_state,
@@ -803,6 +807,7 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                 role="user",
                 content=None,
                 contains_speech=False,
+                raw_data={"user_event_kind": "control"},
                 cost=new_chunk.cost,
                 usage=new_chunk.usage,
             )
@@ -1163,8 +1168,12 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             info["user_audio_renderer"] = scene_audio.record()
         if getattr(self, "_audio_renderer_error", None):
             info["audio_renderer_error"] = self._audio_renderer_error
+            if getattr(self, "_audio_renderer_error_detail", None):
+                info["audio_renderer_error_detail"] = self._audio_renderer_error_detail
         if getattr(self, "_user_error", None):
             info["user_simulator_error"] = self._user_error
+            if getattr(self, "_user_error_detail", None):
+                info["user_simulator_error_detail"] = self._user_error_detail
         if final_live_transcript_error:
             info["final_live_transcript_error"] = final_live_transcript_error
         if hasattr(self.user, "get_generation_diagnostics"):

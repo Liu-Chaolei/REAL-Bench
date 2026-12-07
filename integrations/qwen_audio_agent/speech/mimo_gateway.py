@@ -12,6 +12,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
+from provider_errors import AudioProviderError
 
 
 def wav_pcm(data: bytes, target_rate: int = 24000) -> bytes:
@@ -110,6 +111,7 @@ def create_app(
     *,
     asr_key: str | None = None,
     asr_base_url: str | None = None,
+    on_error=None,
 ) -> FastAPI:
     """Build only the two native audio endpoints; never proxy arbitrary URLs."""
     qwen_asr = settings["asr_model"] == "qwen-audio-3.1-asr-flash"
@@ -128,50 +130,113 @@ def create_app(
             yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.failure = None
+
+    @app.exception_handler(AudioProviderError)
+    async def provider_failure(_request, error):
+        # Latch the first failure: native SDK retries must not start a second
+        # upstream retry budget while the bridge is shutting this call down.
+        if app.state.failure is None:
+            app.state.failure = error
+            if on_error is not None:
+                on_error(dict(error.detail))
+        failure = app.state.failure
+        status = failure.detail.get(
+            "status_code", 504 if failure.detail["category"] == "timeout" else 502
+        )
+        if not 400 <= status <= 599:
+            status = 502
+        return JSONResponse(
+            {"error": failure.detail},
+            status_code=status,
+            headers={"x-should-retry": "false"},
+        )
 
     async def call(request, payload, *, use_qwen=False):
         supplied = request.headers.get("authorization", "")
         if not secrets.compare_digest(supplied, "Bearer " + token):
             raise HTTPException(403, "Local audio authorization required")
+        if app.state.failure is not None:
+            raise app.state.failure
 
-        provider = "Qwen ASR" if use_qwen else "MiMo audio"
+        provider = "Qwen" if use_qwen else "MiMo"
+        operation = "tts_synthesis" if "audio" in payload else "asr_transcription"
 
         async def post():
             try:
-                response = await app.state.client.post(
-                    qwen_url
-                    if use_qwen
-                    else settings["mimo_base_url"].rstrip("/") + "/chat/completions",
-                    headers={
-                        "Authorization": "Bearer " + asr_key,
-                        "X-DashScope-SSE": "disable",
-                    }
-                    if use_qwen
-                    else {"api-key": key},
-                    json=payload,
-                )
-            except httpx.TimeoutException:
-                raise HTTPException(504, f"{provider} request timed out") from None
-            except httpx.HTTPError:
-                raise HTTPException(502, f"{provider} connection failed") from None
+                async with asyncio.timeout(settings["request_timeout_seconds"]):
+                    response = await app.state.client.post(
+                        qwen_url
+                        if use_qwen
+                        else settings["mimo_base_url"].rstrip("/")
+                        + "/chat/completions",
+                        headers={
+                            "Authorization": "Bearer " + asr_key,
+                            "X-DashScope-SSE": "disable",
+                        }
+                        if use_qwen
+                        else {"api-key": key},
+                        json=payload,
+                    )
+            except (httpx.TimeoutException, TimeoutError) as error:
+                raise AudioProviderError(
+                    provider,
+                    operation,
+                    "timeout",
+                    cause={"error_type": type(error).__name__},
+                ) from None
+            except httpx.HTTPError as error:
+                raise AudioProviderError(
+                    provider,
+                    operation,
+                    "request"
+                    if isinstance(
+                        error, (httpx.UnsupportedProtocol, httpx.LocalProtocolError)
+                    )
+                    else "connection",
+                    retryable=False
+                    if isinstance(
+                        error, (httpx.UnsupportedProtocol, httpx.LocalProtocolError)
+                    )
+                    else None,
+                    cause={"error_type": type(error).__name__},
+                ) from None
             if not response.is_success:
-                raise HTTPException(
-                    502, f"{provider} returned HTTP {response.status_code}"
+                raise AudioProviderError.from_response(
+                    response, provider, operation, (key, asr_key, token)
                 )
             try:
                 body = response.json()
+                if isinstance(body, dict) and body.get("error"):
+                    raise AudioProviderError.from_response(
+                        response, provider, operation, (key, asr_key, token)
+                    )
                 if use_qwen:
                     text = body["output"]["text"]
                     if not isinstance(text, str):
                         raise ValueError
                     return {"content": text}
-                return body["choices"][0]["message"]
+                message = body["choices"][0]["message"]
+                if not isinstance(message, dict):
+                    raise ValueError
+                return message
             except (ValueError, KeyError, IndexError, TypeError):
-                raise HTTPException(
-                    502, f"{provider} returned an invalid response"
+                raise AudioProviderError(
+                    provider, operation, "invalid_response"
                 ) from None
 
-        return await until_disconnected(request, post())
+        async def retried_post():
+            max_attempts = settings.get("audio_max_retries", 1) + 1
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    return await post()
+                except AudioProviderError as error:
+                    error.detail.update(attempt=attempt, max_attempts=max_attempts)
+                    if attempt == max_attempts or not error.can_retry():
+                        raise
+                    await asyncio.sleep(error.wait_seconds(attempt))
+
+        return await until_disconnected(request, retried_post())
 
     @app.get("/health")
     async def health():
@@ -242,7 +307,7 @@ def create_app(
         message = await call(request, payload, use_qwen=qwen_asr)
         text = message.get("content")
         if not isinstance(text, str):
-            raise HTTPException(502, "MiMo ASR returned an invalid transcript")
+            raise AudioProviderError("MiMo", "asr_transcription", "invalid_response")
         return JSONResponse({"text": text.strip(), "language": language})
 
     @app.post("/v1/audio/speech")
@@ -278,7 +343,9 @@ def create_app(
             data = base64.b64decode(message["audio"]["data"], validate=True)
             pcm = wav_pcm(data)
         except (KeyError, TypeError, ValueError, HTTPException):
-            raise HTTPException(502, "MiMo TTS returned invalid WAV audio") from None
+            raise AudioProviderError(
+                "MiMo", "tts_synthesis", "invalid_response"
+            ) from None
         return Response(pcm, media_type="audio/pcm")
 
     return app

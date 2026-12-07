@@ -13,7 +13,12 @@ from loguru import logger
 from tau2.data_model.simulation import Results, SimulationRun, TerminationReason
 from tau2.data_model.tasks import Task
 from tau2.utils.display import ConsoleDisplay, Text
-from tau2.utils.errors import NonRetryableError
+from tau2.utils.errors import (
+    NonRetryableError,
+    error_detail,
+    is_permanent_provider_error,
+    safe_error_text,
+)
 from tau2.utils.utils import get_now
 
 RETRYABLE_TERMINATIONS = {
@@ -61,6 +66,8 @@ def run_with_retry(
     last_exception = None
     last_error_reason = ""
     last_traceback = ""
+    attempt_errors = []
+    attempts_started = 0
 
     for attempt in range(max_attempts):
         if shutdown_event is not None and shutdown_event.is_set():
@@ -80,6 +87,7 @@ def run_with_retry(
                     on_retry()
                 time.sleep(retry_delay)
 
+            attempts_started += 1
             simulation = run_fn()
             simulation.trial = trial
 
@@ -91,7 +99,27 @@ def run_with_retry(
                     "message"
                 ) or "evaluation failed"
 
-            if failure_reason is None or attempt == max_attempts - 1:
+            if failure_reason is not None:
+                attempt_errors.append(
+                    {
+                        "attempt": attempt + 1,
+                        "simulation_attempts_started": attempts_started,
+                        "timestamp": get_now(),
+                        "termination_reason": simulation.termination_reason.value,
+                        "evaluation_error": simulation.evaluation_error,
+                        "error_detail": (simulation.info or {}).get("error_detail")
+                        or (simulation.info or {}).get("audio_renderer_error_detail"),
+                    }
+                )
+            if attempt_errors:
+                simulation.info = dict(simulation.info or {}) | {
+                    "simulation_retry_errors": list(attempt_errors),
+                    "simulation_attempts": attempts_started,
+                }
+            permanent = is_permanent_provider_error(
+                (simulation.info or {}).get("error_detail")
+            )
+            if failure_reason is None or permanent or attempt == max_attempts - 1:
                 if console_display:
                     ConsoleDisplay.display_simulation(simulation, show_details=False)
                 if save_fn:
@@ -99,7 +127,7 @@ def run_with_retry(
 
                 if failure_reason is not None:
                     logger.error(
-                        f"Task {task.id} failed after {max_attempts} attempts: {failure_reason}"
+                        f"Task {task.id} failed after {attempts_started} attempts: {failure_reason}"
                     )
                 elif attempt > 0:
                     success_text = Text(
@@ -110,13 +138,26 @@ def run_with_retry(
 
                 return simulation
 
-            last_error_reason = failure_reason
+            last_error_reason = safe_error_text(failure_reason) or "simulation failed"
         except Exception as e:
             if isinstance(e, NonRetryableError) and attempt == max_attempts - 1:
                 raise
             last_exception = e
-            last_error_reason = str(e)
-            last_traceback = traceback.format_exc()
+            last_error_reason = safe_error_text(str(e)) or type(e).__name__
+            last_traceback = "\n".join(
+                safe_error_text(line) or ""
+                for line in traceback.format_exc().splitlines()
+            )[-16000:]
+            attempt_errors.append(
+                {
+                    "attempt": attempt + 1,
+                    "simulation_attempts_started": attempts_started,
+                    "timestamp": get_now(),
+                    "error_detail": error_detail(e, include_message=True),
+                }
+            )
+            if is_permanent_provider_error(e):
+                break
 
         if attempt < max_attempts - 1:
             logger.warning(
@@ -124,12 +165,12 @@ def run_with_retry(
             )
         else:
             logger.error(
-                f"Task {task.id} failed after {max_attempts} attempts: {last_error_reason}"
+                f"Task {task.id} failed after {attempts_started} attempts: {last_error_reason}"
             )
 
     # All retries exhausted
     error_text = Text(
-        text=f"  Task {task.id} failed permanently after {max_attempts} attempts: {last_error_reason}",
+        text=f"  Task {task.id} failed permanently after {attempts_started} attempts: {last_error_reason}",
         style="bold red",
     )
     ConsoleDisplay.console.print(error_text)
@@ -147,10 +188,12 @@ def run_with_retry(
         trial=trial,
         seed=seed,
         info={
-            "error": str(last_exception),
+            "error": last_error_reason,
             "error_type": type(last_exception).__name__,
             "error_traceback": last_traceback,
-            "failed_after_attempts": max_attempts,
+            "failed_after_attempts": attempts_started,
+            "simulation_retry_errors": attempt_errors,
+            "error_detail": error_detail(last_exception, include_message=True),
         },
     )
     if save_fn:

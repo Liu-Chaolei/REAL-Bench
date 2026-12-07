@@ -1,6 +1,8 @@
 """Turn the evaluator's actual playback into the simulated caller's text."""
 
 import base64
+import sys
+import threading
 from uuid import uuid4
 
 from loguru import logger
@@ -8,6 +10,7 @@ from loguru import logger
 from tau2.config import DEFAULT_QWEN_ASR_STREAMING_MODEL, TELEPHONY_ULAW_SILENCE
 from tau2.data_model.audio import AudioData, AudioFormat
 from tau2.data_model.transcript import LiveTranscriptTick
+from tau2.utils.errors import async_cleanup_steps, cleanup_steps, error_detail
 from tau2.voice.audio_native.async_loop import BackgroundAsyncLoop
 from tau2.voice.utils.audio_preprocessing import (
     convert_to_mono,
@@ -51,7 +54,10 @@ class PlaybackObserver:
         self.session_id = str(uuid4())
         self.final_transcript = None
         self.final_error = None
+        self.final_error_detail = None
         self._last_end = None
+        self.cleanup_errors = []
+        self._close_lock = threading.RLock()
         self._sent_samples = 0
 
     @property
@@ -68,8 +74,12 @@ class PlaybackObserver:
         self._loop.start()
         try:
             self._loop.run_coroutine(self.transcriber.connect(), timeout=30)
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            cleanup_steps(
+                [("observer_startup", self.close)],
+                primary=error,
+                records=self.cleanup_errors,
+            )
             raise
 
     def observe(self, result, audio_format):
@@ -114,9 +124,11 @@ class PlaybackObserver:
     def summary(self):
         """Return recognition metadata after the session closes."""
         return {
+            "observer_final_error_detail": self.final_error_detail,
             "observer_asr": self.config.asr_model,
             "transcript_origin": "recorded_audio",
             "observer_finalization_latency": self.transcriber.summary(),
+            "observer_cleanup_errors": list(self.cleanup_errors),
         }
 
     def activate_stage(self, stage):
@@ -133,10 +145,17 @@ class PlaybackObserver:
                 recheck(evidence, fragments),
                 timeout=self.config.asr_recheck_timeout_seconds + 1,
             )
-        except Exception:
-            return {"status": "error"}
+        except Exception as error:
+            return {
+                "status": "error",
+                "error_detail": error_detail(error, include_message=True),
+            }
 
     def close(self, tail=None):
+        with self._close_lock:
+            self._close(tail)
+
+    def _close(self, tail):
         """Transcribe any final presented samples before closing the recognizer."""
         if not self._loop.is_running:
             return
@@ -147,11 +166,16 @@ class PlaybackObserver:
             )
         except Exception as error:
             self.final_error = type(error).__name__
+            self.final_error_detail = error_detail(error)
             logger.warning(
                 "Playback transcription finalization failed ({})", self.final_error
             )
         finally:
-            self._loop.stop()
+            cleanup_steps(
+                [("observer_event_loop", self._loop.stop)],
+                primary=sys.exception(),
+                records=self.cleanup_errors,
+            )
 
     async def _finish(self, tail):
         try:
@@ -183,4 +207,8 @@ class PlaybackObserver:
                     fragments=fragments,
                 )
         finally:
-            await self.transcriber.close()
+            await async_cleanup_steps(
+                [("observer_transcriber", self.transcriber.close)],
+                primary=sys.exception(),
+                records=self.cleanup_errors,
+            )

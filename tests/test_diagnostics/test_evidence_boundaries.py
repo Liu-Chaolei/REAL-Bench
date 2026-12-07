@@ -23,6 +23,41 @@ from tau2.metrics.active.persistent_task.variant_evaluator import (
 )
 
 
+def test_delivered_request_keeps_legacy_saasr_sentence_templates_without_future_text():
+    scripts = [
+        '<message uuid="turn" active="0"><chunk id=0>Find the physics sender.</chunk></message>',
+        '<message uuid="turn" active="0"><chunk id=0>Preserve the biography.</chunk><chunk id=1> Unplayed request.</chunk></message>',
+    ]
+    ticks = [
+        Tick(
+            tick_id=i,
+            timestamp="now",
+            tick_duration_seconds=0.2,
+            user_chunk=UserMessage(
+                role="user",
+                content="ignored caption",
+                contains_speech=True,
+                utterance_ids=["turn"],
+                audio_script_gold=script,
+                is_final_chunk=i == 1,
+            ),
+        )
+        for i, script in enumerate(scripts)
+    ]
+    rows = delivered_inputs(
+        SimpleNamespace(
+            ticks=ticks,
+            messages=[],
+            info={},
+            environment_trace=[],
+        ),
+        None,
+    )
+    assert len(rows) == 1
+    assert rows[0].text == "Find the physics sender. Preserve the biography."
+    assert not rows[0].complete
+
+
 @pytest.mark.parametrize("voice", [False, True])
 def test_delivery_source_survives_partial_delivery_and_retry(voice):
     messages = [

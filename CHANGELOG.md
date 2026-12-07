@@ -37,6 +37,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collide. voice-v2 and text-v1 names are unchanged.
 
 ### Changed
+- Delivered scenario requests use their unique recorded event ID to determine
+  stage membership, so leading silence cannot detach a request from its stage.
+  Feedback normalizes historical request provenance before splitting management
+  subwindows, retaining the original evidence and delivery completeness flags.
+- Execution order uses verified same-trial tool-journal sequences when scenario
+  timestamps are equal. New evidence seals the sequence for each matched WRITE;
+  saved-run rescoring can recover it from the original journal without rewriting
+  source evidence. Missing or ambiguous provenance remains uncertain.
+- Execution effects check every equally optimal operation candidate. Unanimous
+  successes or failures receive a definite verdict; disagreements and missing
+  evidence remain uncertain. Each candidate retains its own state checks and
+  cached semantic verdict, without choosing a pairing for other dimensions.
+- Cascaded audio calls and MiMo playback ASR retain sanitized provider status,
+  code, request ID and transport cause. Temporary failures use one bounded
+  retry budget; permanent failures and cancellation are not retried. The native
+  audio gateway reports exhausted failures to the bridge instead of hiding
+  them behind a generic 502, and prevents SDK retries multiplying that budget.
+- Caller foreground speech now honors MiMo API TTS when SAASR scene playback
+  is enabled, matching the existing Qwen API path. Runtime render metadata
+  records the selected provider and model; background preparation is unchanged.
+- Conciseness generation can repair invalid JSON, schema or hard citation
+  validation at most twice per nugget/alignment stage. Repairs retain the same
+  evidence and frozen inventory, keep auditable attempts and obey request
+  budgets; valid inventories continue to be reused.
+- Full-duplex recording export normalizes each recorded format run to PCM16
+  at the higher sample rate before stereo alignment. Audio concatenation uses
+  one bytes join, and padding retains the original recorded tail samples.
+  Native playback, observer audio and diagnostic scoring remain independent.
+- Shared voice evidence keeps independently delivered SAASR sentence templates,
+  including legacy templates sharing a playback UUID. New sentence gold IDs
+  preserve repeated text. Full-duplex recording export pads consumed stage
+  controls with caller-format silence while retaining errors for missing speech.
+  These fixes apply to both realtime and cascaded Agent frontends.
+- Gateway provider errors retain their safe original code, message and request
+  ID across the bridge and Python runner. Untyped DashScope billing errors are
+  recognized immediately; explicitly fatal provider failures stop one task's
+  retries without aborting the batch. Native transient recovery is preserved.
+  Build paths include the repair; existing image defaults remain unchanged.
+- Qwen bridge shutdown now shares one cleanup promise, attempts each owner after
+  cleanup errors, and retains the first failure and safe socket-close details.
+  Optional structured error events remain compatible with message-only hosts.
+  Rebuilt images include the repair; existing images remain available. Routing, permissions,
+  media processing, tool execution and grading rules are unchanged.
 - 2.0 scoring excludes infrastructure-errored calls from the denominator
   instead of blocking the cell. A cell is complete once every owed call is
   scored or errored and at least one is scored; its score averages the scored

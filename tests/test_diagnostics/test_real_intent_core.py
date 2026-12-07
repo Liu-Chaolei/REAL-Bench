@@ -91,6 +91,7 @@ async def test_generation_provider_error_is_not_retried():
     assert calls == 1
     assert captured.value.attempts == 0
     assert captured.value.last_error == "provider timeout"
+    assert isinstance(captured.value.__cause__, TimeoutError)
 
 
 class Fake:

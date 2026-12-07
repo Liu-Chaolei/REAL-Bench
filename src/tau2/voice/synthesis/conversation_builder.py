@@ -1,6 +1,7 @@
 import logging
 from copy import deepcopy
 from dataclasses import dataclass
+from itertools import groupby
 from pathlib import Path
 from typing import Optional
 
@@ -14,7 +15,14 @@ from tau2.data_model.message import (
 from tau2.data_model.simulation import SimulationRun
 from tau2.orchestrator.modes import CommunicationMode
 from tau2.voice.utils.audio_io import load_wav_file, save_wav_file
-from tau2.voice.utils.audio_preprocessing import convert_to_stereo, merge_audio_datas
+from tau2.voice.utils.audio_preprocessing import (
+    convert_to_mono,
+    convert_to_pcm16,
+    convert_to_stereo,
+    merge_audio_datas,
+    pad_audio_with_zeros,
+    resample_audio,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -422,8 +430,8 @@ def get_audio_datas_from_ticks(
     Get the audio datas from a list of ticks (for full-duplex mode).
 
     This extracts audio from ALL ticks, maintaining temporal alignment.
-    When a tick is missing audio content, silence is inserted to preserve
-    the time alignment between user and assistant tracks.
+    Final ticks and non-audio caller control placeholders receive silence to
+    preserve alignment. Missing recorded speech remains an error.
 
     Args:
         ticks: List of ticks from a full-duplex simulation.
@@ -505,6 +513,16 @@ def get_audio_datas_from_ticks(
             format=deepcopy(audio_format),
         )
 
+    user_reference_format = next(
+        (
+            tick.user_chunk.audio_format
+            for tick in ticks
+            if tick.user_chunk is not None
+            and tick.user_chunk.audio_content is not None
+            and tick.user_chunk.audio_format is not None
+        ),
+        reference_format,
+    )
     num_ticks = len(ticks)
     for i, tick in enumerate(ticks):
         is_last_tick = i == num_ticks - 1
@@ -549,6 +567,28 @@ def get_audio_datas_from_ticks(
             )
             audio_datas["user"].append(user_audio)
         elif (
+            tick.user_chunk is not None
+            and not tick.user_chunk.is_audio
+            and not tick.user_chunk.contains_speech
+            and not tick.user_chunk.is_tool_call()
+            and (
+                (tick.user_chunk.raw_data or {}).get("user_event_kind") == "control"
+                or not tick.user_chunk.content
+            )
+        ):
+            # A consumed intermediate-stage STOP is a legitimate silent tick.
+            # Older trajectories lack the control tag and keep an empty message.
+            seconds = tick.tick_duration_seconds or tick_duration_ms / 1000
+            num_bytes = (
+                round(seconds * user_reference_format.sample_rate)
+                * user_reference_format.bytes_per_sample
+                if user_reference_format is not None
+                else 0
+            )
+            audio_datas["user"].append(
+                _make_silence_for_format(user_reference_format, num_bytes)
+            )
+        elif (
             is_last_tick
             and reference_format is not None
             and reference_bytes_per_tick is not None
@@ -574,6 +614,44 @@ def get_audio_datas_from_ticks(
             )
 
     return audio_datas
+
+
+def _merge_recording_channel(chunks: list[AudioData], sample_rate: int) -> AudioData:
+    """Normalize constant-format runs once, preserving their recorded durations."""
+    parts = []
+    for _, group in groupby(
+        chunks,
+        key=lambda chunk: (
+            chunk.format.encoding,
+            chunk.format.sample_rate,
+            chunk.format.channels,
+        ),
+    ):
+        # Joining before resampling avoids a new filter boundary on every tick.
+        audio = convert_to_mono(
+            merge_audio_datas(list(group), silence_duration_ms=None)
+        )
+        parts.append(resample_audio(audio, sample_rate).data)
+    return AudioData(
+        data=b"".join(parts),
+        format=AudioFormat(encoding=AudioEncoding.PCM_S16LE, sample_rate=sample_rate),
+    )
+
+
+def combine_recording_tracks(user: AudioData, assistant: AudioData) -> AudioData:
+    """Export user left/Agent right at the higher recorded sample rate.
+
+    Normalize only export copies. Padding follows resampling so sample counts
+    measure the same duration; native playback and observer inputs are untouched.
+    """
+    rate = max(user.format.sample_rate, assistant.format.sample_rate)
+    user = resample_audio(convert_to_mono(convert_to_pcm16(user)), rate)
+    assistant = resample_audio(convert_to_mono(convert_to_pcm16(assistant)), rate)
+    samples = max(user.num_samples, assistant.num_samples)
+    return convert_to_stereo(
+        pad_audio_with_zeros(user, samples, apply_fade_out_flag=False),
+        pad_audio_with_zeros(assistant, samples, apply_fade_out_flag=False),
+    )
 
 
 def _generate_full_duplex_audio(
@@ -618,15 +696,18 @@ def _generate_full_duplex_audio(
         logger.warning("No audio data found in ticks")
         return merged_audio_datas
 
-    # Merge each role's audio (no silence between chunks for continuous stream)
+    # Native-rate playback may differ by role or change after the first tick.
+    export_rate = max(
+        audio.format.sample_rate for chunks in audio_datas.values() for audio in chunks
+    )
     if len(audio_datas["assistant"]) > 0:
-        merged_audio_datas["assistant"] = merge_audio_datas(
-            audio_datas["assistant"], silence_duration_ms=None
+        merged_audio_datas["assistant"] = _merge_recording_channel(
+            audio_datas["assistant"], export_rate
         )
 
     if len(audio_datas["user"]) > 0:
-        merged_audio_datas["user"] = merge_audio_datas(
-            audio_datas["user"], silence_duration_ms=None
+        merged_audio_datas["user"] = _merge_recording_channel(
+            audio_datas["user"], export_rate
         )
 
     # Create stereo "both" audio (user=left, assistant=right)
@@ -634,17 +715,9 @@ def _generate_full_duplex_audio(
         merged_audio_datas["user"] is not None
         and merged_audio_datas["assistant"] is not None
     ):
-        # Pad shorter audio to match longer one (handles edge cases where
-        # user and agent audio have slightly different lengths)
-        from tau2.voice.utils.audio_preprocessing import pad_audio_with_zeros
-
-        merged_user = merged_audio_datas["user"]
-        merged_assistant = merged_audio_datas["assistant"]
-        max_samples = max(merged_user.num_samples, merged_assistant.num_samples)
-        merged_user = pad_audio_with_zeros(merged_user, max_samples)
-        merged_assistant = pad_audio_with_zeros(merged_assistant, max_samples)
-
-        merged_audio_datas["both"] = convert_to_stereo(merged_user, merged_assistant)
+        merged_audio_datas["both"] = combine_recording_tracks(
+            merged_audio_datas["user"], merged_audio_datas["assistant"]
+        )
 
     # Only save the combined audio file (both.wav)
     if merged_audio_datas["both"] is not None:

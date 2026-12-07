@@ -5,7 +5,11 @@ import time
 import unicodedata
 from pathlib import Path
 
-from tau2.diagnostics.conciseness import VERSION
+from tau2.diagnostics.conciseness import (
+    FORMAT_REPAIR_VERSION,
+    MAX_FORMAT_REPAIRS,
+    VERSION,
+)
 from tau2.diagnostics.conciseness.evidence import build_windows, generation_input
 from tau2.diagnostics.conciseness.models import Alignment, NuggetInventory
 from tau2.diagnostics.conciseness.scoring import (
@@ -16,6 +20,7 @@ from tau2.diagnostics.conciseness.scoring import (
 )
 from tau2.diagnostics.intent.io import canonical, digest, write_json
 from tau2.diagnostics.model import TauJsonModel
+from tau2.utils.errors import error_detail
 
 
 def validate_inventory(raw, sources):
@@ -23,8 +28,11 @@ def validate_inventory(raw, sources):
     value = NuggetInventory.model_validate_json(raw).model_dump(mode="json")
     seen = {}
     for nugget in value["nuggets"]:
-        if not set(nugget["evidence_refs"]) <= sources.keys():
-            raise ValueError("Unknown nugget evidence reference")
+        unknown = set(nugget["evidence_refs"]) - sources.keys()
+        if unknown:
+            raise ValueError(
+                "Unknown nugget evidence reference: " + canonical(sorted(unknown))
+            )
         if not any(sources[r]["kind"] == "user" for r in nugget["evidence_refs"]):
             raise ValueError("Nugget must cite a user requirement")
         normalized = " ".join(
@@ -94,11 +102,98 @@ def _rubric(name):
     return (Path(__file__).parent / "rubrics" / (name + ".md")).read_text()
 
 
-def _stage(model, prompt, schema, validator, path):
-    """Keep successful semantic validation cached; failed requests remain retryable."""
-    raw = model.complete_sync(prompt, schema, validate=validator)
-    write_json(path, json.loads(raw))
-    return validator(raw)
+def _stage(model, prompt, schema, validator, path, *, repair_context, recovery):
+    """Repair invalid output twice; transport/budget failures keep their policy.
+
+    The original blind input and valid caches stay unchanged. Alignment repairs
+    receive the same frozen inventory; they cannot redraw its scoring standard.
+    """
+    path = Path(path)
+    attempts_path = path.with_name(path.stem + "-attempts.json")
+    attempts = []
+    request = prompt
+    recovery.update(attempts=0, repairs=0, recovered=False)
+    for index in range(MAX_FORMAT_REPAIRS + 1):
+        captured = {}
+
+        def check(raw):
+            try:
+                captured["value"] = validator(raw)
+                return captured["value"]
+            except ValueError as error:
+                captured.update(invalid_output=raw, error=error)
+                raise
+
+        try:
+            raw = model.complete_sync(request, schema, validate=check)
+            value = captured["value"] if "value" in captured else check(raw)
+        except Exception as error:
+            invalid = getattr(error, "_tau_feedback_invalid_output", None)
+            if invalid is None and captured.get("error") is error:
+                invalid = captured.get("invalid_output")
+            detail = getattr(
+                error, "_tau_feedback_validation_detail", None
+            ) or error_detail(error, include_message=True)
+            attempts.append(
+                {
+                    "attempt": index + 1,
+                    "status": "invalid_response"
+                    if invalid is not None
+                    else "request_error",
+                    "output": invalid,
+                    "error_detail": detail,
+                }
+            )
+            recovery.update(attempts=index + 1, repairs=index)
+            try:
+                write_json(
+                    attempts_path,
+                    {
+                        "version": FORMAT_REPAIR_VERSION,
+                        "max_repairs": MAX_FORMAT_REPAIRS,
+                        "repair_context": repair_context,
+                        "attempts": attempts,
+                    },
+                )
+            except OSError as audit_error:
+                error.add_note(
+                    "Feedback repair audit also failed: " + type(audit_error).__name__
+                )
+            if invalid is None or index == MAX_FORMAT_REPAIRS:
+                raise
+            request = (
+                prompt
+                + "\nFORMAT AND CITATION REPAIR ONLY. Preserve the answer points, "
+                "their necessity and meaning, and all valid decisions. Correct only "
+                "the JSON/schema, exact citation IDs and required coverage identified "
+                "below. Copy allowed IDs exactly, including every prefix; do not "
+                "abbreviate them. Use only the original supplied evidence. Never "
+                "invent evidence, add requirements, expose hidden state, or change "
+                "the frozen inventory. If evidence cannot support a decision, use "
+                "the original rubric's unavailable/uncertain result. Return only "
+                "the full corrected JSON.\nREPAIR:\n"
+                + canonical(
+                    {
+                        "previous_output": invalid,
+                        "validation_error": detail,
+                        "allowed_identifiers": repair_context,
+                    }
+                )
+            )
+            continue
+        attempts.append({"attempt": index + 1, "status": "completed", "output": raw})
+        recovery.update(attempts=index + 1, repairs=index, recovered=index > 0)
+        write_json(
+            attempts_path,
+            {
+                "version": FORMAT_REPAIR_VERSION,
+                "max_repairs": MAX_FORMAT_REPAIRS,
+                "repair_context": repair_context,
+                "attempts": attempts,
+            },
+        )
+        write_json(path, json.loads(raw))
+        return value
 
 
 def _audio_stats(evidence, directory, windows):
@@ -148,7 +243,11 @@ def _audio_stats(evidence, directory, windows):
         return result
     except Exception as exc:
         return {
-            w["id"]: {"status": "unavailable", "reason": type(exc).__name__}
+            w["id"]: {
+                "status": "unavailable",
+                "reason": type(exc).__name__,
+                "error_detail": error_detail(exc, include_message=True),
+            }
             for w in windows
         }
 
@@ -182,6 +281,7 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
         result["response_length_complete"] = all(r["text"] is not None for r in replies)
         result["stage_timing"] = {}
         result["cache"] = {"nuggets": False, "alignment": False}
+        result["generation_repairs"] = {}
         if window["status"] != "ready":
             results.append(result)
             continue
@@ -217,6 +317,8 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
                     inventory_schema,
                     validator,
                     target / "nuggets-raw.json",
+                    repair_context={"evidence_refs": sorted(window["sources"])},
+                    recovery=result["generation_repairs"].setdefault("nuggets", {}),
                 )
                 # Only successful inventories freeze. Explicit reruns can retry
                 # unavailable generations, but cannot redraw a valid standard.
@@ -280,6 +382,12 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
                     Alignment.model_json_schema(),
                     validator,
                     target / "alignment-raw.json",
+                    repair_context={
+                        "evidence_refs": sorted(window["sources"]),
+                        "nugget_ids": [n["id"] for n in inventory["nuggets"]],
+                        "utterance_ids": [r["id"] for r in window["replies"]],
+                    },
+                    recovery=result["generation_repairs"].setdefault("alignment", {}),
                 )
                 result["stage_timing"]["alignment_seconds"] = (
                     time.perf_counter() - alignment_started
@@ -291,10 +399,15 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
             )
             history.extend(delivered_history(inventory, alignment, window["id"]))
         except Exception as exc:
-            result.update(status="grader_error", reason=type(exc).__name__)
+            failure = {
+                "status": "grader_error",
+                "reason": type(exc).__name__,
+                "error_detail": error_detail(exc, include_message=True),
+            }
+            result.update(failure)
             write_json(
                 target / "error.json",
-                {"status": "grader_error", "reason": type(exc).__name__},
+                failure,
             )
         result["directory"] = str(target)
         write_json(target / "scores.json", result)
@@ -317,6 +430,10 @@ def evaluate_feedback(evidence, config, directory, output, budget, language=None
     )
     return {
         "version": VERSION,
+        "format_repair": {
+            "version": FORMAT_REPAIR_VERSION,
+            "max_repairs_per_stage": MAX_FORMAT_REPAIRS,
+        },
         "status": "measured"
         if complete
         else "evidence_incomplete"

@@ -1,0 +1,13 @@
+# Preserve the existing image; put the reviewed gateway patch in a new tag.
+ARG BASE_IMAGE=docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.4-bridge-errors-20261204
+FROM ${BASE_IMAGE}
+ARG BASE_IMAGE_ID
+USER root
+COPY bridge.mjs core.mjs errors.mjs lifecycle.mjs /opt/tau-bridge/
+COPY gateway-errors/ /opt/tau-bridge/gateway-errors/
+COPY test/gateway-errors.test.mjs test/verify-image.mjs /opt/tau-bridge/test/
+RUN node /opt/tau-bridge/gateway-errors/apply.mjs /opt/qwen-audio-agent
+LABEL org.tau.qwen-agent.gateway-errors="1" \
+      org.tau.qwen-agent.gateway-base-image-id=$BASE_IMAGE_ID
+USER node
+RUN TAU_QWEN_TEST_ROOT=/opt/qwen-audio-agent node --test --test-concurrency=1 /opt/tau-bridge/test/gateway-errors.test.mjs

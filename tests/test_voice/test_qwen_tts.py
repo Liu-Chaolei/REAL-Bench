@@ -140,8 +140,7 @@ def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
     assert error.value.status_code == 429
 
 
-def test_qwen_tts_retries_http_400_until_budget_exhausted(monkeypatch, tmp_path):
-    from tau2.utils.retry import TTS_RETRY_ATTEMPTS
+def test_qwen_tts_does_not_retry_identical_http_400(monkeypatch, tmp_path):
     from tau2.voice.qwen_tts import QwenTTSError
 
     (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
@@ -162,4 +161,4 @@ def test_qwen_tts_retries_http_400_until_budget_exhausted(monkeypatch, tmp_path)
     )
     with pytest.raises(QwenTTSError, match="InvalidParameter"):
         synthesize_voice.retry_with(wait=wait_none())("Hello.", "qwen", config)
-    assert len(requests) == TTS_RETRY_ATTEMPTS
+    assert len(requests) == 1

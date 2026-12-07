@@ -221,7 +221,8 @@ def test_partial_delivery_is_not_counted_as_silence(evidence):
     evidence.stages["stages"][0].pop("completed")
     report = preflight(evidence, FeedbackConfig())
     assert report["ready_windows"] == 1
-    assert report["max_new_model_requests"] == 2
+    assert report["initial_model_requests"] == 2
+    assert report["max_new_model_requests"] == 6
     assert report["reply_characters"] == len(evidence.user_inputs[1].text)
 
 
@@ -1003,3 +1004,288 @@ def test_no_reply_with_budget_and_optional_unknown_ranges():
     assert score["required_coverage"] == 1
     assert score["length_efficiency"] is score["feedback_score"] is None
     assert 0 < score["feedback_score_lower"] < score["feedback_score_upper"] <= 100
+
+
+@pytest.mark.parametrize("role", ["feedback_nuggets", "feedback_alignment"])
+def test_invalid_feedback_output_repairs_with_identifiers_and_keeps_frozen_standard(
+    evidence, tmp_path, monkeypatch, role
+):
+    evidence.task_id = "0082_ydvnfzlpi1maeeoui4pljydk6xvkq9xm"
+    evidence.user_inputs[0].id = "caller:2867"
+    valid = inventory()
+    for nugget in valid["nuggets"]:
+        nugget["evidence_refs"] = ["user:caller:2867"]
+    calls = []
+    counts = {}
+
+    class Model:
+        def __init__(self, config, role, directory, budget):
+            self.role = role
+
+        def complete_sync(self, prompt, schema, *, validate):
+            calls.append((self.role, prompt))
+            counts[self.role] = counts.get(self.role, 0) + 1
+            value = copy.deepcopy(
+                valid if self.role == "feedback_nuggets" else alignment(valid)
+            )
+            if self.role == role and counts[self.role] == 1:
+                if role == "feedback_nuggets":
+                    value["nuggets"][0]["evidence_refs"] = ["user:2867"]
+                else:
+                    value["matches"].pop()
+            raw = canonical(value)
+            validate(raw)
+            return raw
+
+    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    report = evaluate_feedback(
+        evidence,
+        MetricsConfig(),
+        tmp_path / "evidence",
+        tmp_path / "first",
+        RequestBudget(8),
+    )
+    window = report["windows"][0]
+    phase = "nuggets" if role == "feedback_nuggets" else "alignment"
+    assert window["status"] == "measured"
+    assert window["generation_repairs"][phase] == {
+        "attempts": 2,
+        "repairs": 1,
+        "recovered": True,
+    }
+    prompts = [prompt for current, prompt in calls if current == role]
+    assert "FORMAT AND CITATION REPAIR ONLY" not in prompts[0]
+    assert "FORMAT AND CITATION REPAIR ONLY" in prompts[1]
+    assert "user:caller:2867" in prompts[1]
+    if role == "feedback_nuggets":
+        assert "TARGET_SENTINEL" not in prompts[1]
+        assert "Unknown nugget evidence reference" in prompts[1]
+    else:
+        assert '"nugget_ids":["n0","n1"]' in prompts[1]
+    audit = json.loads(
+        (tmp_path / "first/stage_0" / f"{phase}-raw-attempts.json").read_text()
+    )
+    assert [row["status"] for row in audit["attempts"]] == [
+        "invalid_response",
+        "completed",
+    ]
+    frozen = list((tmp_path / "conciseness-cache/nuggets").glob("*.json"))
+    assert len(frozen) == 1
+    frozen_bytes = frozen[0].read_bytes()
+    evidence.user_inputs[1].text += " extra wording"
+    second = evaluate_feedback(
+        evidence,
+        MetricsConfig(),
+        tmp_path / "evidence",
+        tmp_path / "second",
+        RequestBudget(8),
+    )
+    assert frozen[0].read_bytes() == frozen_bytes
+    assert second["windows"][0]["cache"]["nuggets"] is True
+    assert counts["feedback_nuggets"] == (2 if role == "feedback_nuggets" else 1)
+
+
+@pytest.mark.parametrize("role", ["feedback_nuggets", "feedback_alignment"])
+def test_feedback_format_repairs_stop_after_two_and_keep_failure_evidence(
+    evidence, tmp_path, monkeypatch, role
+):
+    counts = {}
+
+    class Model:
+        def __init__(self, config, role, directory, budget):
+            self.role = role
+
+        def complete_sync(self, prompt, schema, *, validate):
+            counts[self.role] = counts.get(self.role, 0) + 1
+            value = (
+                inventory()
+                if self.role == "feedback_nuggets"
+                else alignment(inventory())
+            )
+            if self.role == role:
+                if role == "feedback_nuggets":
+                    value["nuggets"][0]["evidence_refs"] = ["absent"]
+                else:
+                    value["matches"] = []
+            raw = canonical(value)
+            validate(raw)
+            return raw
+
+    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    report = evaluate_feedback(
+        evidence,
+        MetricsConfig(),
+        tmp_path / "evidence",
+        tmp_path / "out",
+        RequestBudget(8),
+    )
+    phase = "nuggets" if role == "feedback_nuggets" else "alignment"
+    window = report["windows"][0]
+    assert counts[role] == 3
+    assert (
+        window["status"] == "grader_error" and report["trial"]["feedback_score"] is None
+    )
+    assert window["generation_repairs"][phase] == {
+        "attempts": 3,
+        "repairs": 2,
+        "recovered": False,
+    }
+    audit = json.loads(
+        (tmp_path / "out/stage_0" / f"{phase}-raw-attempts.json").read_text()
+    )
+    assert len(audit["attempts"]) == 3
+    assert all(row["output"] and row["error_detail"] for row in audit["attempts"])
+    if role == "feedback_nuggets":
+        assert "feedback_alignment" not in counts
+        assert not list((tmp_path / "conciseness-cache/nuggets").glob("*.json"))
+    else:
+        assert counts["feedback_nuggets"] == 1
+        assert len(list((tmp_path / "conciseness-cache/nuggets").glob("*.json"))) == 1
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        TimeoutError("pending"),
+        RuntimeError("Diagnostic request budget exhausted"),
+        ValueError("diagnostic_input_too_long"),
+    ],
+)
+def test_format_repair_does_not_retry_transport_budget_or_input_errors(
+    tmp_path, failure
+):
+    from tau2.diagnostics.conciseness.evaluator import _stage
+
+    calls = []
+
+    class Model:
+        def complete_sync(self, *args, **kwargs):
+            calls.append(1)
+            raise failure
+
+    with pytest.raises(type(failure)) as caught:
+        _stage(
+            Model(),
+            "input",
+            {},
+            json.loads,
+            tmp_path / "raw.json",
+            repair_context={},
+            recovery={},
+        )
+    assert caught.value is failure and calls == [1]
+    audit = json.loads((tmp_path / "raw-attempts.json").read_text())
+    assert audit["attempts"][0]["status"] == "request_error"
+
+
+def test_feedback_json_syntax_repair_uses_actual_model_boundary(tmp_path, monkeypatch):
+    from tau2.diagnostics.conciseness.evaluator import _stage
+    from tau2.diagnostics.conciseness.models import NuggetInventory
+    from tau2.diagnostics.model import TauJsonModel
+    from tau2.utils import llm_utils
+
+    replies = iter(["not JSON", canonical(inventory())])
+    calls = []
+
+    def generate(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(content=next(replies), usage={}, cost=0)
+
+    monkeypatch.setattr(llm_utils, "generate", generate)
+    budget = RequestBudget(2)
+    model = TauJsonModel(
+        MetricsConfig(), "feedback_nuggets", tmp_path / "requests", budget
+    )
+    recovery = {}
+    result = _stage(
+        model,
+        "evidence",
+        NuggetInventory.model_json_schema(),
+        lambda raw: validate_inventory(raw, {"user:u0": {"kind": "user"}}),
+        tmp_path / "raw.json",
+        repair_context={"evidence_refs": ["user:u0"]},
+        recovery=recovery,
+    )
+    assert result["status"] == "complete" and budget.used == 2
+    assert recovery["recovered"] and len(calls) == 2
+    assert "not JSON" in calls[1]["messages"][0].content
+    attempts = [
+        json.loads(p.read_text())
+        for p in (tmp_path / "requests/attempts").glob("*.json")
+    ]
+    assert {row["status"] for row in attempts} == {"invalid_response", "completed"}
+
+
+def test_feedback_repair_accepts_third_valid_output_and_accounts_for_budget(
+    tmp_path, monkeypatch
+):
+    from tau2.diagnostics.conciseness.evaluator import _stage
+    from tau2.diagnostics.conciseness.models import NuggetInventory
+    from tau2.diagnostics.model import TauJsonModel
+    from tau2.utils import llm_utils
+
+    invalid = inventory()
+    invalid["nuggets"][0]["evidence_refs"] = ["wrong-id"]
+    outputs = iter([canonical(invalid), canonical(invalid), canonical(inventory())])
+    monkeypatch.setattr(
+        llm_utils,
+        "generate",
+        lambda **kwargs: SimpleNamespace(content=next(outputs), usage={}, cost=0),
+    )
+    budget = RequestBudget(3)
+    recovery = {}
+    value = _stage(
+        TauJsonModel(
+            MetricsConfig(), "feedback_nuggets", tmp_path / "requests", budget
+        ),
+        "input",
+        NuggetInventory.model_json_schema(),
+        lambda raw: validate_inventory(raw, {"user:u0": {"kind": "user"}}),
+        tmp_path / "raw.json",
+        repair_context={"evidence_refs": ["user:u0"]},
+        recovery=recovery,
+    )
+    assert value["status"] == "complete" and budget.used == 3
+    assert recovery == {"attempts": 3, "repairs": 2, "recovered": True}
+
+
+def test_feedback_repair_audit_and_prompt_keep_provider_credential_redacted(
+    tmp_path, monkeypatch
+):
+    from tau2.diagnostics.conciseness.evaluator import _stage
+    from tau2.diagnostics.conciseness.models import NuggetInventory
+    from tau2.diagnostics.config import ModelProfile
+    from tau2.diagnostics.model import TauJsonModel
+    from tau2.utils import llm_utils
+
+    secret = "private-feedback-credential"
+    monkeypatch.setenv("TAU_TEST_FEEDBACK_KEY", secret)
+    profile = ModelProfile(api_key_env="TAU_TEST_FEEDBACK_KEY")
+    invalid = inventory()
+    invalid["nuggets"][0]["evidence_refs"] = [secret]
+    outputs = iter([canonical(invalid), canonical(inventory())])
+    prompts = []
+
+    def generate(**kwargs):
+        prompts.append(kwargs["messages"][0].content)
+        return SimpleNamespace(content=next(outputs), usage={}, cost=0)
+
+    monkeypatch.setattr(llm_utils, "generate", generate)
+    model = TauJsonModel(
+        MetricsConfig(model=profile),
+        "feedback_nuggets",
+        tmp_path / "requests",
+        RequestBudget(2),
+    )
+    _stage(
+        model,
+        "input",
+        NuggetInventory.model_json_schema(),
+        lambda raw: validate_inventory(raw, {"user:u0": {"kind": "user"}}),
+        tmp_path / "raw.json",
+        repair_context={"evidence_refs": ["user:u0"]},
+        recovery={},
+    )
+    assert secret not in prompts[1]
+    for path in tmp_path.rglob("*.json"):
+        assert secret not in path.read_text(), path

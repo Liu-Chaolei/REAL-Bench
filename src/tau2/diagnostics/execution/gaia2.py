@@ -5,13 +5,16 @@ import hashlib
 import os
 import re
 import tempfile
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 
+from tau2.diagnostics.execution.bindings import ReferenceBindings
 from tau2.diagnostics.execution.checks import canonical_tool, compare_args
 from tau2.diagnostics.execution.effects import EffectEvaluator
 from tau2.diagnostics.execution.matching import match_operations
+from tau2.diagnostics.execution.order import journal_scope
 from tau2.diagnostics.execution.scoring import (
     aggregate,
     dependency_edges,
@@ -20,6 +23,7 @@ from tau2.diagnostics.execution.scoring import (
     parameter_score,
     tool_score,
 )
+from tau2.utils.errors import error_detail
 
 METADATA_CACHE_VERSION = "tau-execution-metadata/1"
 
@@ -256,6 +260,10 @@ class Gaia2ExecutionAdapter:
 
     def evaluate(self, task, evidence, judge):
         refs = reference_operations(task, self.tools)
+        scope = journal_scope(evidence)
+        sequences = Counter(
+            getattr(op, "journal_sequence", None) for op in evidence.operations
+        )
         actual = [
             {
                 "id": op.call_id,
@@ -267,6 +275,10 @@ class Gaia2ExecutionAdapter:
                 },
                 "raw_args": op.raw_arguments,
                 "time": op.started,
+                "journal_sequence": getattr(op, "journal_sequence", None),
+                "journal_scope": scope
+                if sequences[getattr(op, "journal_sequence", None)] == 1
+                else None,
                 "succeeded": not op.error,
                 "return_value": op.result,
                 "evidence": op,
@@ -379,6 +391,7 @@ class Gaia2ExecutionAdapter:
                         row.update(
                             passed=None,
                             reason="semantic_unavailable:" + type(exc).__name__,
+                            error_detail=error_detail(exc, include_message=True),
                         )
             cache[key] = copy.deepcopy(rows)
             return rows
@@ -422,7 +435,8 @@ class Gaia2ExecutionAdapter:
                 initial=frame(initial, "initial"), final=frame(final, "final")
             )
         )
-        for index, checks in matching["checks"].items():
+
+        def review_bound_checks(index, checks):
             for check in checks:
                 if (
                     check.get("reason") == "bound_semantic_parameter_requires_review"
@@ -435,8 +449,27 @@ class Gaia2ExecutionAdapter:
                         check["reason"] = "native_bound_semantic_group"
                     except Exception as exc:
                         check["reason"] = "semantic_unavailable:" + type(exc).__name__
+                        check["error_detail"] = error_detail(exc, include_message=True)
+            return checks
+
+        for index, checks in matching["checks"].items():
+            review_bound_checks(index, checks)
+
+        bindings = ReferenceBindings(refs, actual, matching)
+
+        def candidate_checks(index, choice):
+            if matching["alternatives"].get(index) == [choice]:
+                return matching["checks"].get(index, [])
+            rows = bindings.checks(
+                refs[index],
+                actual[choice],
+                compare(refs[index], actual[choice]),
+                self.user_name,
+            )
+            return review_bound_checks(index, rows)
+
         effects = (
-            EffectEvaluator(self, refs, actual, matching).evaluate()
+            EffectEvaluator(self, refs, actual, matching, candidate_checks).evaluate()
             if refs
             else self.query(task, evidence, judge)
         )
@@ -520,6 +553,7 @@ class Gaia2ExecutionAdapter:
                 if r.complete and not r.unavailable_reason and r.text
             ]
             for fact in expected:
+                failure = None
                 if not messages:
                     passed, reason = (
                         (None, "delivered_answer_transcript_unavailable")
@@ -552,7 +586,15 @@ class Gaia2ExecutionAdapter:
                             )
                     except Exception as exc:
                         passed, reason = None, type(exc).__name__
-                units.append({"stage": stage.stage, "passed": passed, "reason": reason})
+                        failure = error_detail(exc, include_message=True)
+                units.append(
+                    {
+                        "stage": stage.stage,
+                        "passed": passed,
+                        "reason": reason,
+                        **({"error_detail": failure} if failure else {}),
+                    }
+                )
         if not units:
             return dimension([], "no_required_query_answer")
         values = [row["passed"] for row in units]

@@ -8,23 +8,32 @@ import io
 import wave
 
 import httpx
+from tenacity import Retrying, retry_if_exception, stop_after_attempt
 
-from tau2.config import DEFAULT_PCM_SAMPLE_RATE
+from tau2.config import DEFAULT_PCM_SAMPLE_RATE, DEFAULT_RETRY_ATTEMPTS
 from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
 from tau2.data_model.voice import QwenTTSConfig
 from tau2.utils.env_config import read_config_environment, resolve_env_reference
+from tau2.utils.errors import ProviderRequestError, safe_error_token
+from tau2.utils.retry import (
+    is_retryable_provider_error,
+    log_retry_attempt,
+    provider_retry_wait,
+)
 
 
-class QwenTTSConnectionError(ConnectionError):
+class QwenTTSConnectionError(ProviderRequestError, ConnectionError):
     """Retryable transport failure with provider details removed."""
 
 
-class QwenTTSError(RuntimeError):
-    """Qwen TTS request failure; ``status_code`` enables the shared retry policy."""
+class QwenTTSError(ProviderRequestError):
+    """Safe TTS error with the historical status-code constructor."""
 
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
-        super().__init__(message)
-        self.status_code = status_code
+    def __init__(self, message, *, status_code=None, **kwargs):
+        kwargs.setdefault("provider", "Qwen TTS")
+        kwargs.setdefault("operation", "tts_synthesis")
+        kwargs.setdefault("category", "http")
+        super().__init__(message, status_code=status_code, **kwargs)
 
 
 def _resolve_key(config: QwenTTSConfig) -> str:
@@ -48,11 +57,52 @@ def qwen_tts_url(config: QwenTTSConfig) -> str:
     return base + "/api/v1/services/audio/tts/SpeechSynthesizer"
 
 
+def _download_audio(client, url, key, metadata):
+    # Retry a GET independently; never repeat a successful synthesis POST.
+    for attempt in Retrying(
+        stop=stop_after_attempt(DEFAULT_RETRY_ATTEMPTS),
+        retry=retry_if_exception(is_retryable_provider_error),
+        wait=provider_retry_wait,
+        before_sleep=log_retry_attempt,
+        reraise=True,
+    ):
+        with attempt:
+            try:
+                response = client.get(url)
+            except httpx.RequestError as error:
+                raise QwenTTSConnectionError(
+                    "Qwen TTS audio download connection failed",
+                    provider="Qwen TTS",
+                    operation="tts_download",
+                    category="timeout"
+                    if isinstance(error, httpx.TimeoutException)
+                    else "connection",
+                    input_metadata=metadata,
+                ) from type(error)("Qwen TTS download transport failed")
+            if not response.is_success:
+                raise QwenTTSError.from_response(
+                    response,
+                    provider="Qwen TTS",
+                    operation="tts_download",
+                    secrets=(key, url),
+                    input_metadata=metadata,
+                )
+            return response.content
+
+
 def synthesize_qwen(text: str, config: QwenTTSConfig) -> AudioData:
     """Synthesize one utterance through Qwen Audio TTS HTTP API."""
     if not text.strip():
         raise ValueError("Qwen TTS text must not be empty")
     key = _resolve_key(config)
+    metadata = {
+        "model": safe_error_token(config.model_id, secrets=(key,)),
+        "voice": safe_error_token(config.voice_id, secrets=(key,)),
+        "text_length": len(text),
+        "format": "wav",
+        "sample_rate": config.sample_rate,
+    }
+    phase = "tts_synthesis"
     try:
         with httpx.Client(timeout=config.request_timeout_seconds) as client:
             payload = {
@@ -72,30 +122,40 @@ def synthesize_qwen(text: str, config: QwenTTSConfig) -> AudioData:
                 json=payload,
             )
             if not response.is_success:
-                try:
-                    error_body = response.json()
-                    code = error_body.get("code", "unknown")
-                except (ValueError, TypeError):
-                    code = "unknown"
-                raise QwenTTSError(
-                    f"Qwen TTS failed (HTTP {response.status_code}, code={code}, "
-                    f"model={config.model_id}, voice={config.voice_id})",
-                    status_code=response.status_code,
+                raise QwenTTSError.from_response(
+                    response,
+                    provider="Qwen TTS",
+                    operation=phase,
+                    secrets=(key, text),
+                    input_metadata=metadata,
                 )
+            phase = "tts_response_decode"
             output = (response.json().get("output") or {}).get("audio") or {}
             encoded = output.get("data")
             if encoded:
                 raw = base64.b64decode(encoded, validate=True)
             elif output.get("url"):
-                download = client.get(output["url"])
-                download.raise_for_status()
-                raw = download.content
+                raw = _download_audio(client, output["url"], key, metadata)
             else:
                 raise ValueError("Qwen TTS response has no audio")
-    except httpx.HTTPError:
-        raise QwenTTSConnectionError("Qwen TTS connection failed") from None
-    except (ValueError, TypeError):
-        raise RuntimeError("Qwen TTS returned invalid audio") from None
+    except httpx.RequestError as error:
+        raise QwenTTSConnectionError(
+            "Qwen TTS connection failed",
+            provider="Qwen TTS",
+            operation=phase,
+            category="timeout"
+            if isinstance(error, httpx.TimeoutException)
+            else "connection",
+            input_metadata=metadata,
+        ) from type(error)("Qwen TTS transport failed")
+    except (ValueError, TypeError, KeyError, AttributeError) as error:
+        raise ProviderRequestError(
+            "Qwen TTS returned invalid audio",
+            provider="Qwen TTS",
+            operation=phase,
+            category="invalid_response",
+            input_metadata=metadata,
+        ) from ValueError(f"Qwen TTS response decoding failed ({type(error).__name__})")
     try:
         with wave.open(io.BytesIO(raw)) as reader:
             channels = reader.getnchannels()
@@ -109,8 +169,14 @@ def synthesize_qwen(text: str, config: QwenTTSConfig) -> AudioData:
             raise ValueError
         if rate != DEFAULT_PCM_SAMPLE_RATE:
             audio, _ = audioop.ratecv(audio, 2, 1, rate, DEFAULT_PCM_SAMPLE_RATE, None)
-    except (ValueError, wave.Error, EOFError):
-        raise RuntimeError("Qwen TTS returned invalid PCM16 WAV audio") from None
+    except (ValueError, wave.Error, EOFError) as error:
+        raise ProviderRequestError(
+            "Qwen TTS returned invalid PCM16 WAV audio",
+            provider="Qwen TTS",
+            operation="tts_audio_decode",
+            category="invalid_response",
+            input_metadata=metadata,
+        ) from ValueError(f"Qwen TTS WAV decoding failed ({type(error).__name__})")
     return AudioData(
         data=audio,
         format=AudioFormat(

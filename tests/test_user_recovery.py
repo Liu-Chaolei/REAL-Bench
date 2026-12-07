@@ -331,3 +331,130 @@ def test_grounding_uses_its_fixed_snapshot_without_an_obsolete_callback(monkeypa
     assert len(calls) == 1
     assert events[0]["context_revision"] == 52
     assert "obsolete" not in events[0]
+
+
+@pytest.mark.parametrize("constraints", [None, "Preserve the requested recipient."])
+@pytest.mark.parametrize("empty", [None, "", "  \n"])
+def test_empty_text_regenerates_before_history_commit(monkeypatch, constraints, empty):
+    from tau2.user.user_simulator import UserSimulator
+
+    user = UserSimulator(llm="unused", instructions="Send the requested email.")
+    user.scenario_constraints = constraints
+    state = user.get_init_state()
+    outputs = iter([empty, "Please use the address already provided."])
+    prompts, checks = [], []
+
+    def generate(**kwargs):
+        prompts.append(list(kwargs["messages"]))
+        return reply(next(outputs))
+
+    def judge(**kwargs):
+        checks.append(kwargs["candidate"])
+        return reply('{"valid":true,"reason":"Grounded","issue_kind":"none"}')
+
+    monkeypatch.setattr("tau2.user.user_simulator.generate", generate)
+    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", judge)
+    result, state = user.generate_next_message(reply("Which address?"), state)
+    assert [m.content for m in state.messages] == ["Which address?", result.content]
+    assert all(sum(m.content == "Which address?" for m in p) == 1 for p in prompts)
+    assert len(prompts) == 2
+    assert checks == ([] if constraints is None else [result.content])
+    assert [e["valid"] for e in user._candidate_recovery_events] == [False, True]
+    assert user._candidate_recovery_events[0]["issue_kind"] == "empty_output"
+    assert result.cost == pytest.approx(0.2 if constraints is None else 0.3)
+    assert result.usage["prompt_tokens"] == (20 if constraints is None else 30)
+    assert all("UNPLAYED" not in str(m.content) for m in state.system_messages)
+
+
+def test_empty_text_exhaustion_is_bounded_and_leaves_history_untouched(monkeypatch):
+    from tau2.user.grounding import EmptyUserReplyError
+    from tau2.user.user_simulator import UserSimulator
+
+    user = UserSimulator(llm="unused", instructions="Keep the current task.")
+    state = user.get_init_state()
+    monkeypatch.setattr("tau2.user.user_simulator.generate", lambda **_: reply(None))
+    with pytest.raises(EmptyUserReplyError):
+        user.generate_next_message(reply("A question"), state)
+    assert state.messages == []
+    assert len(user._candidate_recovery_events) == 3
+    assert all(e["valid"] is False for e in user._candidate_recovery_events)
+    assert not issubclass(EmptyUserReplyError, UserError)
+    assert issubclass(EmptyUserReplyError, ValueError)
+
+
+def test_tool_only_text_reply_is_valid_on_first_attempt(monkeypatch):
+    from tau2.data_model.message import ToolCall
+    from tau2.user.user_simulator import UserSimulator
+
+    user = UserSimulator(llm="unused", instructions="Look up the requested contact.")
+    user.scenario_constraints = "Look up the requested contact."
+    call = ToolCall(id="contacts", name="Contacts__get_contacts", arguments={})
+    monkeypatch.setattr(
+        "tau2.user.user_simulator.generate",
+        lambda **_: reply(None).model_copy(update={"tool_calls": [call]}),
+    )
+    monkeypatch.setattr(
+        "tau2.user.grounding.validate_user_candidate",
+        lambda **_: pytest.fail("Tool-only replies should not enter text grounding"),
+    )
+    result, state = user.generate_next_message(
+        reply("Please check your contacts."), user.get_init_state()
+    )
+    result.validate()
+    assert result.tool_calls[0].requestor == "user"
+    assert state.messages[-1] is result
+    assert len(user._candidate_recovery_events) == 1
+
+
+def test_malformed_grounding_keeps_schema_cause_and_safe_failed_outputs(monkeypatch):
+    from tau2.user.grounding import GroundingCheckError
+    from tau2.utils.errors import error_detail
+
+    responses = []
+    events = []
+
+    def provider(*args, **kwargs):
+        responses.append(1)
+        return reply("not JSON synthetic-key https://private.invalid/?token=secret")
+
+    monkeypatch.setattr("tau2.utils.llm_utils._generate_once", provider)
+    with pytest.raises(GroundingCheckError) as caught:
+        generate_grounded_reply(
+            generate_reply=lambda _: reply("Please continue."),
+            allowed="Current task",
+            conversation="",
+            model="unused",
+            model_args={"api_key": "synthetic-key"},
+            is_stop=lambda _: False,
+            events=events,
+        )
+    assert len(responses) == 2 and len(events) == 1
+    assert events[0]["valid"] is False and "checker_error" in events[0]
+    assert events[0]["error_detail"]["operation"] == "grounding_schema"
+    assert error_detail(caught.value)["cause_type"] == "LLMResponseValidationError"
+    assert len(events[0]["failed_checker_responses"]) == 2
+    assert "synthetic-key" not in json.dumps(events)
+    assert "private.invalid" not in json.dumps(events)
+
+
+def test_grounding_transport_error_is_recorded_without_changing_its_type(monkeypatch):
+    events = []
+    original = TimeoutError("Synthetic judge timeout")
+
+    def fail(**kwargs):
+        raise original
+
+    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", fail)
+    with pytest.raises(TimeoutError) as caught:
+        generate_grounded_reply(
+            generate_reply=lambda _: reply("Please continue."),
+            allowed="Current task",
+            conversation="",
+            model="unused",
+            model_args={},
+            is_stop=lambda _: False,
+            events=events,
+        )
+    assert caught.value is original
+    assert len(events) == 1 and events[0]["phase"] == "grounding_request"
+    assert events[0]["error_detail"]["error_type"] == "TimeoutError"

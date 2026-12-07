@@ -13,6 +13,7 @@ import httpx
 import uvicorn
 from llm_fallback import install_llm_fallback
 from mimo_gateway import create_app
+from provider_errors import audio_request_timeout
 
 
 def pipeline_document(settings: dict, env: dict) -> dict:
@@ -43,7 +44,7 @@ def pipeline_document(settings: dict, env: dict) -> dict:
                     "openai_stt_api_key": env["TAU_S2S_AUDIO_TOKEN"],
                     "openai_stt_model": settings["asr_model"],
                     "openai_stt_language": settings["language"],
-                    "openai_stt_timeout": settings["request_timeout_seconds"],
+                    "openai_stt_timeout": audio_request_timeout(settings),
                 },
             },
             "llm": {
@@ -72,7 +73,7 @@ def pipeline_document(settings: dict, env: dict) -> dict:
                     "openai_tts_voice": settings["voice"],
                     "openai_tts_response_format": "pcm",
                     "openai_tts_sample_rate": 24000,
-                    "openai_tts_timeout": settings["request_timeout_seconds"],
+                    "openai_tts_timeout": audio_request_timeout(settings),
                 },
             },
         },
@@ -106,6 +107,9 @@ def main():
         os.environ["TAU_S2S_AUDIO_TOKEN"],
         asr_key=os.environ.get("TAU_S2S_ASR_API_KEY"),
         asr_base_url=os.environ.get("TAU_S2S_ASR_BASE_URL"),
+        on_error=lambda detail: print(
+            "TAU_S2S_PROVIDER_ERROR " + json.dumps(detail), flush=True
+        ),
     )
     if os.environ.get("TAU_S2S_LLM_FALLBACK_API_KEY"):
         install_llm_fallback(

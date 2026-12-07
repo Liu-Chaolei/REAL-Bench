@@ -11,6 +11,7 @@ from pathlib import Path
 from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence, UserInput
 from tau2.diagnostics.intent.io import digest, write_json, write_jsonl
 from tau2.diagnostics.state.capture import DialogueCapture
+from tau2.utils.errors import error_detail
 
 
 class EvidenceRecorder:
@@ -82,7 +83,11 @@ class EvidenceRecorder:
             self.dialogue_capture.finish(final_live, released=time.monotonic())
         except Exception as exc:
             self.errors.append(
-                {"kind": "state_dialogue_capture", "error": type(exc).__name__}
+                {
+                    "kind": "state_dialogue_capture",
+                    "error": type(exc).__name__,
+                    "error_detail": error_detail(exc, include_message=True),
+                }
             )
 
     def tool_delivered(self, call_id, viewer="agent"):
@@ -135,7 +140,12 @@ class EvidenceRecorder:
             return key
         except Exception as exc:
             self.errors.append(
-                {"kind": "state_capture", "label": label, "error": type(exc).__name__}
+                {
+                    "kind": "state_capture",
+                    "label": label,
+                    "error": type(exc).__name__,
+                    "error_detail": error_detail(exc, include_message=True),
+                }
             )
             return None
 
@@ -260,7 +270,11 @@ class EvidenceRecorder:
         except Exception as exc:
             # Optional diagnostics must not terminate the live interaction.
             self.errors.append(
-                {"kind": "state_dialogue_capture", "error": type(exc).__name__}
+                {
+                    "kind": "state_dialogue_capture",
+                    "error": type(exc).__name__,
+                    "error_detail": error_detail(exc, include_message=True),
+                }
             )
 
     def stage(self, label):
@@ -277,7 +291,13 @@ class EvidenceRecorder:
             try:
                 pending.result()
             except Exception as exc:
-                self.errors.append({"kind": "state_write", "error": type(exc).__name__})
+                self.errors.append(
+                    {
+                        "kind": "state_write",
+                        "error": type(exc).__name__,
+                        "error_detail": error_detail(exc, include_message=True),
+                    }
+                )
 
 
 def delivered_inputs(simulation, task, index_offset=0):
@@ -431,6 +451,9 @@ def delivered_inputs(simulation, task, index_offset=0):
         if row.role == "user" and row.event_id in provenance:
             row.source = provenance[row.event_id]["source"]
             row.purpose = provenance[row.event_id]["purpose"]
+    from tau2.diagnostics.request_changes import request_stage_inputs
+
+    result = request_stage_inputs(result, stages)
     return sorted(result, key=lambda row: (row.started, row.id))
 
 
@@ -605,10 +628,17 @@ def finalize_evidence(orchestrator, simulation, recorder, directory):
         complete=simulation.termination_reason.value
         not in {"infrastructure_error", "user_error", "unexpected_error"},
     )
+    from tau2.diagnostics.execution.order import with_journal_order
+
+    evidence = with_journal_order(evidence, simulation)
     try:
         evidence.audio = collect_audio(media_simulation, directory, orchestrator)
     except Exception as exc:
-        evidence.audio = {"status": "unavailable", "reason": type(exc).__name__}
+        evidence.audio = {
+            "status": "unavailable",
+            "reason": type(exc).__name__,
+            "error_detail": error_detail(exc, include_message=True),
+        }
     from tau2.diagnostics.state.events import recorded_events
 
     evidence.state_events = recorded_events(

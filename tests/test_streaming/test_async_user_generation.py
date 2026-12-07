@@ -138,6 +138,17 @@ def start(user, state, origin="normal", action="generate_message"):
     )[0]
 
 
+def test_cancelled_generation_future_is_not_a_user_or_renderer_failure(caller):
+    from concurrent.futures import CancelledError
+
+    user, state, executor = caller
+    start(user, state)
+    executor.finish(error=CancelledError("Generation cancelled"))
+    assert not start(user, state).contains_speech
+    assert user._generation_task is None
+    assert user._generation_events[-1]["event"] == "cancelled"
+
+
 @pytest.mark.parametrize("renderer", ["standard", "saasr"])
 @pytest.mark.parametrize("wording", ["fixed", "dynamic", "fallback"])
 def test_scripted_commit_records_complete_request(caller, renderer, wording):

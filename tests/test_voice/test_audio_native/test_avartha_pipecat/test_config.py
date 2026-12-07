@@ -44,7 +44,9 @@ def test_audio_native_config_records_the_avartha_label():
 def test_realtime_user_generation_is_selected_by_run_configuration():
     settings = AvarthaPipecatConfig(base_url=AGENT_URL)
 
-    config = AudioNativeConfig(provider="avartha_pipecat", avartha_config=settings)
+    config = AudioNativeConfig(
+        provider="avartha_pipecat", avartha_config=settings, realtime_generation=False
+    )
     assert config.realtime_generation_enabled is False
 
     config = AudioNativeConfig(

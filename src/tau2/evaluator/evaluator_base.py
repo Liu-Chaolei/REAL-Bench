@@ -4,6 +4,7 @@ from typing import Any, Generic, TypeVar
 
 from tau2.data_model.simulation import RewardInfo
 from tau2.data_model.tasks import Task
+from tau2.utils.errors import error_detail, safe_error_text
 
 TrajectoryItemType = TypeVar("TrajectoryItemType")
 
@@ -24,8 +25,9 @@ def evaluation_error_info(error: Exception) -> dict:
     )
     return {
         "error_type": type(error).__name__,
-        "message": str(error),
+        "message": safe_error_text(str(error)),
         "component": component,
+        "error_detail": error_detail(error, include_message=True),
     }
 
 

@@ -1,7 +1,13 @@
 """Private user-side Qwen ASR of actual playback with one fixed vocabulary."""
 
-from tau2.config import DEFAULT_QWEN_ASR_SAMPLE_RATE
+import asyncio
+
+from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt
+
+from tau2.config import DEFAULT_QWEN_ASR_SAMPLE_RATE, DEFAULT_RETRY_MAX_WAIT
 from tau2.utils.env_config import read_config_environment, resolve_env_reference
+from tau2.utils.errors import ProviderRequestError, error_detail
+from tau2.utils.retry import is_retryable_provider_error, provider_retry_wait
 from tau2.voice.qwen_asr import qwen_asr_url, transcribe_qwen
 from tau2.voice.transcription.played_audio.played_audio import (
     SegmentedPlayedAudioTranscriber,
@@ -21,6 +27,7 @@ class QwenPlayedAudioTranscriber(SegmentedPlayedAudioTranscriber):
         super().__init__(config, language, client)
         self.hotwords = hotwords if config.asr_hotwords.enabled else None
         self.usage_records = []
+        self.request_attempts = []
 
     def validate_config(self):
         """Validate the private observer profile before billable Agent startup."""
@@ -47,20 +54,59 @@ class QwenPlayedAudioTranscriber(SegmentedPlayedAudioTranscriber):
 
     async def connect(self):
         self.usage_records.clear()
+        self.request_attempts.clear()
         await super().connect()
 
     async def _transcribe(self, pcm, *, purpose="primary"):
-        result = await transcribe_qwen(
-            self._client,
-            self._url,
-            self.model,
-            self._key,
-            pcm,
-            self.played_sample_rate,
-            self.language,
-            self.hotwords.vocabulary() if self.hotwords is not None else None,
-            retry_transport=purpose == "primary",
+        # Snapshot once: retries must not pick up the next stage's vocabulary.
+        vocabulary = (
+            dict(self.hotwords.vocabulary()) if self.hotwords is not None else None
         )
+        request_id = len(self.request_attempts) + 1
+        async for attempt in AsyncRetrying(
+            stop=stop_after_attempt(self.config.asr_http_max_retries + 1),
+            retry=retry_if_exception(is_retryable_provider_error),
+            wait=provider_retry_wait,
+            reraise=True,
+        ):
+            with attempt:
+                row = {
+                    "request": request_id,
+                    "attempt": attempt.retry_state.attempt_number,
+                    "purpose": purpose,
+                    "status": "started",
+                }
+                self.request_attempts.append(row)
+                try:
+                    async with asyncio.timeout(self.config.asr_http_timeout_seconds):
+                        result = await transcribe_qwen(
+                            self._client,
+                            self._url,
+                            self.model,
+                            self._key,
+                            pcm,
+                            self.played_sample_rate,
+                            self.language,
+                            vocabulary,
+                        )
+                except TimeoutError as error:
+                    failure = ProviderRequestError(
+                        "Qwen ASR request timed out",
+                        provider="Qwen ASR",
+                        operation="asr_transcription",
+                        category="timeout",
+                    )
+                    failure.__cause__ = error
+                    row.update(status="failed", error_detail=error_detail(failure))
+                    raise failure from error
+                except asyncio.CancelledError:
+                    row["status"] = "cancelled"
+                    raise
+                except Exception as error:
+                    row.update(status="failed", error_detail=error_detail(error))
+                    raise
+                else:
+                    row["status"] = "completed"
         record = {"purpose": purpose, **result.usage}
         if result.empty_reason:
             record.update(
@@ -72,6 +118,16 @@ class QwenPlayedAudioTranscriber(SegmentedPlayedAudioTranscriber):
         self.usage_records.append(record)
         return result.text
 
+    @property
+    def finalization_timeout_seconds(self):
+        """Bound one drain, including queued segments, request attempts and waits."""
+        retries = self.config.asr_http_max_retries
+        per_segment = (
+            retries + 1
+        ) * self.config.asr_http_timeout_seconds + retries * DEFAULT_RETRY_MAX_WAIT
+        # One in-flight segment plus the bounded queue, including its final tail.
+        return (self._segments.qsize() + 1 + bool(self._pending)) * per_segment + 1
+
     def summary(self):
         """Persist exactly the vocabulary and provider usage used in this call."""
         return {
@@ -80,4 +136,6 @@ class QwenPlayedAudioTranscriber(SegmentedPlayedAudioTranscriber):
             if self.hotwords is not None
             else {"enabled": False},
             "usage": list(self.usage_records),
+            "request_attempts": list(self.request_attempts),
+            "failure": error_detail(self.failure) if self.failure is not None else None,
         }

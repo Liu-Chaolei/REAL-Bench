@@ -5,12 +5,14 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import tempfile
 import uuid
 from pathlib import Path
 
 from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
 from tau2.config import DEFAULT_QWEN_AGENT_PORT
+from tau2.utils.errors import cleanup_steps
 
 
 class DockerRuntime:
@@ -139,7 +141,9 @@ class DockerRuntime:
                     value = cidfile.read_text().strip()
                     if re.fullmatch(r"[a-f0-9]{64}", value):
                         self.container_id = value
-                        self.close()
+                        cleanup_steps(
+                            [("docker_startup", self.close)], primary=sys.exception()
+                        )
                     raise
                 matches = self._find_labeled_containers()
                 if matches:
@@ -155,7 +159,9 @@ class DockerRuntime:
                     value = cidfile.read_text().strip()
                     if re.fullmatch(r"[a-f0-9]{64}", value):
                         self.container_id = value
-                        self.close()
+                        cleanup_steps(
+                            [("docker_startup", self.close)], primary=sys.exception()
+                        )
                 raise
         try:
             actual = json.loads(self._command("inspect", self.container_id))[0]
@@ -222,8 +228,8 @@ class DockerRuntime:
                 "setup_system_paths_unmasked": True,
             }
             return f"ws://{binding}/control"
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            cleanup_steps([("docker_startup", self.close)], primary=error)
             raise
 
     def _find_labeled_containers(self) -> list[str]:
@@ -288,8 +294,13 @@ class DockerRuntime:
                     with os.fdopen(descriptor, "w") as stream:
                         stream.write(content)
             finally:
-                self._command("rm", "--force", self.container_id, missing_ok=True)
-                self.container_id = None
+                primary = sys.exception()
+
+                def remove():
+                    self._command("rm", "--force", self.container_id, missing_ok=True)
+                    self.container_id = None
+
+                cleanup_steps([("docker_remove", remove)], primary=primary)
 
     def check_running(self):
         """Report a failed isolation launcher before waiting out a socket timeout."""

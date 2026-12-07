@@ -1223,6 +1223,10 @@ def test_format_failure_keeps_compact_protocol_diagnostic():
     assert windows[0].issues[0] == {
         "event_id": "a",
         "reason": "interpretation_format_error",
+        "error_detail": {
+            "error_type": "InterpretationFormatError",
+            "message": "schema_error",
+        },
         "format_code": "schema_error",
         "path": "grounding.status",
         "error_type": "literal_error",

@@ -4,12 +4,81 @@ import asyncio
 import json
 import logging
 import threading
+from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from tau2.diagnostics.intent.io import canonical, digest, write_json
+from tau2.utils.errors import error_detail
 
 logger = logging.getLogger(__name__)
+
+_request_guard = ContextVar("diagnostic_request_guard", default=None)
+
+
+class _RequestGuard:
+    """Fence late synchronous responses after their async caller has expired."""
+
+    def __init__(self, *, deferred=False):
+        self.lock = threading.RLock()
+        self.expired = False
+        self.records = {}
+        self.deferred = deferred
+        self.pending = {}
+
+    def check(self):
+        if self.expired:
+            raise TimeoutError("Diagnostic request expired; late result discarded")
+
+    def write(self, path, row, *, attempt=False):
+        with self.lock:
+            self.check()
+            if self.deferred and not attempt:
+                self.pending[path] = row
+                return
+            write_json(path, row)
+            if attempt:
+                self.records[path] = row
+
+    def commit(self):
+        """Publish a successful cache only after the async caller accepts it."""
+        with self.lock:
+            self.check()
+            for path, row in self.pending.items():
+                write_json(path, row)
+            self.pending.clear()
+
+    def record_failure(self, path, row, primary):
+        """A failure to write audit evidence must not replace the request error."""
+        try:
+            self.write(path, row, attempt=True)
+        except OSError as error:
+            primary.add_note(
+                "Diagnostic failure recording also failed: " + type(error).__name__
+            )
+            logger.warning(
+                "Could not save diagnostic failure: %s", type(error).__name__
+            )
+
+    def expire(self):
+        with self.lock:
+            self.expired = True
+            self.pending.clear()
+            for path, row in self.records.items():
+                try:
+                    write_json(
+                        path,
+                        row
+                        | {
+                            "status": "expired",
+                            "reason": "outer_deadline_or_cancellation",
+                        },
+                    )
+                except OSError:
+                    logger.warning(
+                        "Could not save expired diagnostic attempt: %s", path.name
+                    )
 
 
 def _is_timeout_error(error: BaseException) -> bool:
@@ -96,6 +165,9 @@ class TauJsonModel:
             directory,
             budget,
         )
+        self._inflight = {}
+        self._inflight_lock = threading.Lock()
+        self._background_tasks = set()
 
     def cache_path(self, prompt, schema):
         """Return the content-addressed cache path for one request."""
@@ -178,78 +250,109 @@ class TauJsonModel:
         content = (
             prompt + "\nOutput JSON schema:\n" + canonical(schema) if schema else prompt
         )
-        attempt_path, attempt = None, None
-        if self.role in {"feedback_nuggets", "feedback_alignment"}:
-            from uuid import uuid4
-
-            if len(content) > self.config.max_characters:
-                raise ValueError("diagnostic_input_too_long")
+        if (
+            self.role in {"feedback_nuggets", "feedback_alignment"}
+            and len(content) > self.config.max_characters
+        ):
+            raise ValueError("diagnostic_input_too_long")
+        guard = _request_guard.get() or _RequestGuard()
+        response = None
+        for transport_attempt in range(2):
+            guard.check()
+            self.budget.take()
             attempt_path = (
                 self.directory / "attempts" / (identity + "_" + uuid4().hex + ".json")
             )
             attempt = {
                 "identity": identity,
                 "role": self.role,
-                "prompt": prompt,
-                "schema": schema,
-                "profile": profile.model_dump(),
                 "status": "started",
+                "transport_attempt": transport_attempt + 1,
+                "response_format": response_format,
             }
-        self.budget.take()
-        if attempt_path:
-            write_json(attempt_path, attempt)
+            if self.role in {"feedback_nuggets", "feedback_alignment"}:
+                attempt.update(
+                    prompt=prompt, schema=schema, profile=profile.model_dump()
+                )
+            guard.write(attempt_path, attempt, attempt=True)
+            try:
+                response = generate(
+                    api_role="JUDGE",
+                    model=profile.model,
+                    messages=[UserMessage(role="user", content=content)],
+                    call_name="diagnostic_" + self.role,
+                    response_format=response_format,
+                    **args,
+                )
+            except Exception as exc:
+                guard.record_failure(
+                    attempt_path,
+                    attempt
+                    | {
+                        "status": "provider_error",
+                        "reason": type(exc).__name__,
+                        "error_detail": error_detail(
+                            exc, include_message=True, secrets=(args.get("api_key"),)
+                        ),
+                    },
+                    exc,
+                )
+                if (
+                    transport_attempt
+                    or response_format["type"] != "json_schema"
+                    or not _is_structured_output_unsupported(exc)
+                ):
+                    raise
+                logger.warning(
+                    "Diagnostic %s provider rejected JSON Schema; falling back to JSON object",
+                    self.role,
+                )
+                response_format = {"type": "json_object"}
+                continue
+            attempt.update(
+                status="responded",
+                raw_response=response.content,
+                usage=response.usage,
+                cost=response.cost,
+            )
+            if isinstance(attempt["raw_response"], str) and args.get("api_key"):
+                attempt["raw_response"] = attempt["raw_response"].replace(
+                    str(args["api_key"]), "[REDACTED]"
+                )
+            guard.write(attempt_path, attempt, attempt=True)
+            break
+        raw = response.content or ""
         try:
-            response = generate(
-                api_role="JUDGE",
-                model=profile.model,
-                messages=[UserMessage(role="user", content=content)],
-                call_name="diagnostic_" + self.role,
-                response_format=response_format,
-                **args,
-            )
+            raw = extract_json_from_llm_response(raw)
+            json.loads(raw)
+            if validate is not None:
+                validate(raw)
         except Exception as exc:
-            if response_format[
-                "type"
-            ] != "json_schema" or not _is_structured_output_unsupported(exc):
-                if attempt_path:
-                    write_json(
-                        attempt_path,
-                        attempt
-                        | {"status": "provider_error", "reason": type(exc).__name__},
-                    )
-                raise
-            # A provider capability fallback is one transport retry, not a
-            # semantic repair loop. The same local decoder remains authoritative.
-            logger.warning(
-                "Diagnostic %s provider rejected JSON Schema; falling back to JSON object",
-                self.role,
-            )
-            self.budget.take()
-            response = generate(
-                api_role="JUDGE",
-                model=profile.model,
-                messages=[UserMessage(role="user", content=content)],
-                call_name="diagnostic_" + self.role,
-                response_format={"type": "json_object"},
-                **args,
-            )
-        if attempt_path:
-            # Preserve malformed or semantically invalid responses before parsing.
-            write_json(
+            if self.role in {"feedback_nuggets", "feedback_alignment"}:
+                # Let the feedback boundary repair actual invalid output only.
+                # Preserve the original exception type and existing audit record.
+                exc._tau_feedback_validation_detail = error_detail(
+                    exc, include_message=True, secrets=(args.get("api_key"),)
+                )
+                exc._tau_feedback_invalid_output = (
+                    raw.replace(str(args["api_key"]), "[REDACTED]")
+                    if args.get("api_key")
+                    else raw
+                )
+            guard.record_failure(
                 attempt_path,
                 attempt
                 | {
-                    "status": "responded",
-                    "raw_response": response.content,
-                    "usage": response.usage,
-                    "cost": response.cost,
+                    "status": "invalid_response",
+                    "reason": type(exc).__name__,
+                    "error_detail": error_detail(
+                        exc, include_message=True, secrets=(args.get("api_key"),)
+                    ),
                 },
+                exc,
             )
-        raw = extract_json_from_llm_response(response.content or "")
-        json.loads(raw)
-        if validate is not None:
-            validate(raw)
-        write_json(
+            raise
+        guard.write(
             path,
             {
                 "identity": identity,
@@ -269,6 +372,7 @@ class TauJsonModel:
                 "cost": response.cost,
             },
         )
+        guard.write(attempt_path, attempt | {"status": "completed"}, attempt=True)
         return raw
 
     def complete_sync(self, prompt, schema, *, validate=None):
@@ -295,14 +399,53 @@ class TauJsonModel:
             )
             + self.OUTER_TIMEOUT_GRACE_SECONDS
         )
+        identity = str(self.cache_path(prompt, schema))
         for attempt in range(self.TIMEOUT_RETRIES + 1):
+            guard = _RequestGuard(deferred=True)
+            with self._inflight_lock:
+                if identity in self._inflight:
+                    raise TimeoutError("Previous diagnostic request is still running")
+                self._inflight[identity] = guard
+
+            def run():
+                token = _request_guard.set(guard)
+                try:
+                    guard.check()
+                    return self._complete_once(prompt, schema)
+                finally:
+                    _request_guard.reset(token)
+                    with self._inflight_lock:
+                        if self._inflight.get(identity) is guard:
+                            del self._inflight[identity]
+
+            task = asyncio.create_task(asyncio.to_thread(run))
+            self._background_tasks.add(task)
+
+            def settled(done):
+                self._background_tasks.discard(done)
+                if not done.cancelled():
+                    done.exception()  # Consume a discarded late exception.
+
+            task.add_done_callback(settled)
             try:
-                return await asyncio.wait_for(
-                    asyncio.to_thread(self._complete_once, prompt, schema),
-                    timeout=timeout,
-                )
+                done, _ = await asyncio.wait({task}, timeout=timeout)
+                if not done:
+                    guard.expire()
+                    raise TimeoutError(
+                        "Diagnostic deadline exceeded; request still running, no overlapping retry"
+                    )
+                result = task.result()
+                guard.commit()
+                return result
+            except asyncio.CancelledError:
+                guard.expire()
+                raise
             except Exception as exc:
-                if attempt >= self.TIMEOUT_RETRIES or not _is_timeout_error(exc):
+                if (
+                    guard.expired
+                    or attempt >= self.TIMEOUT_RETRIES
+                    or not _is_timeout_error(exc)
+                ):
                     raise
                 logger.warning(
                     "Diagnostic %s request exceeded %.1fs; retrying once (%d/%d)",
@@ -360,17 +503,53 @@ class TauJsonModel:
         }
         args = profile.arguments()
         args.setdefault("timeout", self.config.timeout_seconds)
-        response = generate(
-            api_role="JUDGE",
-            model=profile.model,
-            messages=[types[m["role"]](**m) for m in messages],
-            call_name="diagnostic_native_execution",
-            **args,
+        guard = _request_guard.get() or _RequestGuard()
+        attempt_path = (
+            self.directory / "attempts" / (identity + "_" + uuid4().hex + ".json")
         )
+        attempt = {
+            "identity": identity,
+            "role": self.role,
+            "status": "started",
+            "transport_attempt": 1,
+        }
+        guard.write(attempt_path, attempt, attempt=True)
+        try:
+            response = generate(
+                api_role="JUDGE",
+                model=profile.model,
+                messages=[types[m["role"]](**m) for m in messages],
+                call_name="diagnostic_native_execution",
+                **args,
+            )
+        except Exception as exc:
+            guard.record_failure(
+                attempt_path,
+                attempt
+                | {
+                    "status": "provider_error",
+                    "reason": type(exc).__name__,
+                    "error_detail": error_detail(
+                        exc, include_message=True, secrets=(args.get("api_key"),)
+                    ),
+                },
+                exc,
+            )
+            raise
         output = response.content
         if not isinstance(output, str) or not output.strip():
-            raise ValueError("empty_native_checker_response")
-        write_json(
+            error = ValueError("empty_native_checker_response")
+            guard.record_failure(
+                attempt_path,
+                attempt
+                | {
+                    "status": "invalid_response",
+                    "error_detail": error_detail(error, include_message=True),
+                },
+                error,
+            )
+            raise error
+        guard.write(
             path,
             {
                 "identity": identity,
@@ -381,5 +560,11 @@ class TauJsonModel:
                 "usage": response.usage,
                 "cost": response.cost,
             },
+        )
+        guard.write(
+            attempt_path,
+            attempt
+            | {"status": "completed", "usage": response.usage, "cost": response.cost},
+            attempt=True,
         )
         return output, None

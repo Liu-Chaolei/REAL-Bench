@@ -9,10 +9,21 @@ from pathlib import Path
 from queue import Empty, Full, Queue
 
 import websockets
+from websockets.protocol import State
 
 from tau2.adapters.qwen_audio_agent.protocol_trace import ProtocolTrace
 from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
-from tau2.config import DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE
+from tau2.config import (
+    DEFAULT_AUDIO_NATIVE_DISCONNECT_TIMEOUT,
+    DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE,
+)
+from tau2.utils.errors import (
+    ProviderRequestError,
+    async_cleanup_steps,
+    error_detail,
+    safe_error_text,
+    safe_error_token,
+)
 
 
 class QwenAgentProvider:
@@ -41,14 +52,138 @@ class QwenAgentProvider:
         self.backend_event_callback = None
         self.backend_observer_ready = False
         self._trace = None
+        self._closing = False
+        self._disconnected = False
+        self._disconnect_lock = asyncio.Lock()
+        self._send_lock = asyncio.Lock()
+        self.first_failure = None
+        self.cleanup_errors = []
+        self.sent_audio_chunks = 0
 
     @property
     def is_connected(self):
         """Whether both bridge transport and event receiver are healthy."""
-        return self.ws is not None and self.failure is None
+        return (
+            not self._closing
+            and self.ws is not None
+            and self.failure is None
+            and getattr(self.ws, "state", State.OPEN) == State.OPEN
+        )
+
+    def _failed(self, error, operation):
+        if self.failure is None:
+            self.failure = error
+            reason = getattr(self.ws, "close_reason", None)
+            if isinstance(self.runtime, DockerRuntime) and isinstance(reason, str):
+                reason = self.runtime.redact(reason)
+            self.first_failure = {
+                **error_detail(error),
+                "operation": operation,
+                "last_successful_audio_chunk": self.sent_audio_chunks,
+                "close_code": getattr(self.ws, "close_code", None),
+                "close_reason": safe_error_text(
+                    reason, secrets=(getattr(self.runtime, "token", ""),)
+                ),
+            }
+            # Recording diagnostics must not replace the transport failure.
+            try:
+                self.record({"type": "transport_failure", **self.first_failure})
+            except Exception as trace_error:
+                self.cleanup_errors.append(
+                    {"phase": "transport_failure_record", **error_detail(trace_error)}
+                )
+
+    def _bridge_error(self, event, fallback, operation):
+        """Accept optional safe remote details while retaining old bridge support."""
+        secrets = (getattr(self.runtime, "token", ""),)
+
+        def safe_text(value):
+            if isinstance(self.runtime, DockerRuntime) and isinstance(value, str):
+                value = self.runtime.redact(value)
+            return safe_error_text(value, secrets=secrets)
+
+        def detail(value, depth=0):
+            if not isinstance(value, dict) or depth >= 4:
+                return {}
+            result = {}
+            for field in (
+                "error_type",
+                "operation",
+                "category",
+                "code",
+                "request_id",
+                "call_id",
+                "tool",
+                "provider",
+                "model",
+            ):
+                token = safe_error_token(value.get(field), secrets=secrets)
+                if token and safe_text(token) == token:
+                    result[field] = token
+            if message := safe_text(value.get("message")):
+                result["message"] = message
+            if provider_message := safe_text(value.get("provider_message")):
+                result["provider_message"] = provider_message
+            for field in ("attempt", "max_attempts"):
+                if type(value.get(field)) is int and 1 <= value[field] <= 4:
+                    result[field] = value[field]
+            delay = value.get("retry_after_seconds")
+            if type(delay) in (int, float) and 0 <= delay <= 86400:
+                result["retry_after_seconds"] = delay
+            status = value.get("status_code")
+            if type(status) is int and 100 <= status <= 599:
+                result["status_code"] = status
+            if type(value.get("retryable")) is bool:
+                result["retryable"] = value["retryable"]
+            if type(value.get("close_code")) is int:
+                result["close_code"] = value["close_code"]
+            if reason := safe_text(value.get("close_reason")):
+                result["close_reason"] = reason
+            if cause := detail(value.get("cause"), depth + 1):
+                result["cause"] = cause
+            return result
+
+        message = safe_text(event.get("message")) or fallback
+        remote = detail(event.get("error_detail"))
+        if not remote:
+            return RuntimeError(message)
+        return ProviderRequestError(
+            message,
+            provider=remote.get("provider") or "qwen_bridge",
+            operation=remote.get("operation") or operation,
+            category=remote.get("category") or "bridge",
+            status_code=remote.get("status_code"),
+            code=remote.get("code"),
+            request_id=remote.get("request_id"),
+            provider_message=remote.get("provider_message") or remote.get("message"),
+            retry_after_seconds=remote.get("retry_after_seconds"),
+            retryable=remote.get("retryable"),
+            input_metadata={"remote_error": remote},
+        )
+
+    def transport_summary(self):
+        """Safe transport evidence remains available after socket/container close."""
+        return {
+            "first_failure": self.first_failure,
+            "sent_audio_chunks": self.sent_audio_chunks,
+            "closing": self._closing,
+            "closed": self._disconnected,
+            "cleanup_errors": list(self.cleanup_errors),
+        }
 
     def record(self, event):
         """Persist diagnostic events without copying raw media or credentials."""
+        if event.get("type") == "error":
+            error = self._bridge_error(event, "Qwen bridge error", "receive")
+            event = {
+                "type": "error",
+                "message": str(error),
+                **(
+                    {"error_detail": error.input_metadata["remote_error"]}
+                    if isinstance(error, ProviderRequestError)
+                    else {}
+                ),
+            }
         if self.diagnostics_enabled and event.get("type") == "diagnostic_backend_ready":
             self.backend_observer_ready = True
         if event.get("type") == "backend_observer_ready":
@@ -102,6 +237,14 @@ class QwenAgentProvider:
 
     async def connect(self, system_prompt, tools):
         """Boot one isolated system with public policy and tool schemas only."""
+        if self._closing and not self._disconnected:
+            raise RuntimeError("Qwen bridge cleanup has not completed")
+        self._closing = self._disconnected = False
+        self._disconnect_lock = asyncio.Lock()
+        self._send_lock = asyncio.Lock()
+        self.first_failure = None
+        self.cleanup_errors.clear()
+        self.sent_audio_chunks = 0
         self.failure = None
         self.events = asyncio.Queue(maxsize=10000)
         self.backend_events = Queue(maxsize=DEFAULT_QWEN_AGENT_BACKEND_EVENT_QUEUE_SIZE)
@@ -155,7 +298,7 @@ class QwenAgentProvider:
                     event = json.loads(await self.ws.recv())
                     self.record(event)
                     if event.get("type") == "error":
-                        raise RuntimeError(event.get("message", "Qwen boot failed"))
+                        raise self._bridge_error(event, "Qwen boot failed", "connect")
                     if event.get("type") == "ready":
                         if event.get("protocol") != 1:
                             raise ValueError("Incompatible Qwen bridge protocol")
@@ -191,8 +334,9 @@ class QwenAgentProvider:
                             )
                         break
             self.reader = asyncio.create_task(self._read())
-        except BaseException:
-            await self.disconnect()
+        except BaseException as error:
+            self._failed(error, "connect")
+            await self.disconnect(primary=error)
             raise
 
     async def next_event(self):
@@ -200,6 +344,8 @@ class QwenAgentProvider:
         while True:
             if self.failure is not None:
                 raise self.failure
+            if self._closing and self.events.empty():
+                raise RuntimeError("Qwen bridge is disconnected")
             try:
                 return await asyncio.wait_for(self.events.get(), 0.1)
             except asyncio.TimeoutError:
@@ -211,7 +357,7 @@ class QwenAgentProvider:
                 event = json.loads(raw)
                 self.record(event)
                 if event.get("type") == "error":
-                    raise RuntimeError(event.get("message", "Qwen bridge error"))
+                    raise self._bridge_error(event, "Qwen bridge error", "receive")
                 if event.get("type", "").startswith("diagnostic_backend") or event.get(
                     "type"
                 ) in {
@@ -225,13 +371,25 @@ class QwenAgentProvider:
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            self.failure = exc
+            self._failed(exc, "receive")
 
     async def send(self, event):
         """Send one ordered control or media event; never replay failed writes."""
-        if self.failure:
-            raise RuntimeError("Qwen bridge failed") from self.failure
-        await self.ws.send(json.dumps(event))
+        async with self._send_lock:
+            if self.failure:
+                raise RuntimeError("Qwen bridge failed") from self.failure
+            if not self.is_connected:
+                error = RuntimeError("Qwen bridge is closing or disconnected")
+                if not self._closing and self.ws is not None:
+                    self._failed(error, "send_preflight")
+                raise error
+            try:
+                await self.ws.send(json.dumps(event))
+                if event.get("type") == "input_audio":
+                    self.sent_audio_chunks += 1
+            except Exception as error:
+                self._failed(error, "send")
+                raise
 
     def drain(self):
         """Drain received events without waiting for backend work to finish."""
@@ -256,20 +414,56 @@ class QwenAgentProvider:
         """Attach a passive backend observer used by persistent-task evaluation."""
         self.backend_event_callback = callback
 
-    async def disconnect(self):
+    async def disconnect(self, *, primary=None):
         """Close sockets and the owned container even after partial startup."""
-        try:
-            if self.reader:
-                self.reader.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await self.reader
-            if self.ws:
-                await self.ws.close()
-        finally:
-            self.ws = None
-            try:
+        async with self._disconnect_lock:
+            if self._disconnected:
+                return
+            self._closing = True
+            runtime_closed = False
+
+            async def reader_close():
+                if self.reader:
+                    self.reader.cancel()
+                    done, _ = await asyncio.wait(
+                        {self.reader}, timeout=DEFAULT_AUDIO_NATIVE_DISCONNECT_TIMEOUT
+                    )
+                    if not done:
+                        raise TimeoutError("Qwen bridge reader did not stop")
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await self.reader
+                    self.reader = None
+
+            async def socket_close():
+                if self.ws:
+                    await self.ws.close()
+                    self.ws = None
+
+            async def runtime_close():
+                nonlocal runtime_closed
                 await asyncio.to_thread(self.runtime.close)
-            finally:
+                runtime_closed = True
+
+            async def trace_close():
                 if self._trace:
                     trace, self._trace = self._trace, None
                     await asyncio.to_thread(trace.close)
+
+            try:
+                await async_cleanup_steps(
+                    [
+                        ("bridge_reader", reader_close),
+                        ("bridge_socket", socket_close),
+                        ("bridge_runtime", runtime_close),
+                        ("bridge_trace", trace_close),
+                    ],
+                    primary=primary if primary is not None else self.failure,
+                    records=self.cleanup_errors,
+                )
+            finally:
+                self._disconnected = (
+                    self.ws is None
+                    and runtime_closed
+                    and self._trace is None
+                    and (self.reader is None or self.reader.done())
+                )

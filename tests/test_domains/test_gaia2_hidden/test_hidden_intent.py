@@ -111,6 +111,8 @@ def test_llm_detector_failure_keeps_field_withheld(monkeypatch):
         "What should I call it?", model="test-model", model_args={}
     )
     assert result["reason"] == "detector_error"
+    assert result["error_detail"]["error_type"] == "RuntimeError"
+    assert result["error_detail"]["message"] == "detector unavailable"
     assert runtime.state.node_states["g_title"] == "withheld"
 
 
@@ -227,7 +229,10 @@ def test_natural_questions_release_then_use_the_normal_user_llm(monkeypatch):
         state,
     )
     assert message.content == "I can use the amount you provided."
-    assert message.raw_data is None
+    # Normal LLM generation now includes the shared recovery audit metadata;
+    # hidden-question handling must still use that generated text unchanged.
+    assert set(message.raw_data) == {"user_recovery"}
+    assert message.raw_data["user_recovery"][-1]["valid"] is True
     assert user.hidden_intent_runtime.state.node_states["g_amount"] == "released"
     private_context = "\n".join(item.content or "" for item in state.system_messages)
     assert "$3,000" in private_context

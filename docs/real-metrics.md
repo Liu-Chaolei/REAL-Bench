@@ -165,9 +165,31 @@ proven empty backend submission gives F1=0 for a nonempty request. No backend
 boundary is `not_applicable`; missing or unconfirmed messages are `unavailable`.
 GT is marked `generated_draft`, with semantic coverage `not_checked` until reviewed.
 
+Delivered scenario requests take their stage from a unique recorded request
+event ID when that stage has started. This identity takes precedence over a
+group's first tick, which may be leading silence. Feedback applies the same
+normalization to historical inputs before inserting management-request windows.
+It does not change stage start times, delivery completeness or request text,
+and does not manufacture an input for an unreleased request. Unknown IDs retain
+their existing timeline-based membership.
+
 Execution evaluates business WRITE attempts. Tool choice is one-to-one F1;
 parameters use all reference checker units; order uses projected dependency edges
 and actual call-start times; effects use executing app states after each operation.
+Equal call-start timestamps can be ordered by the same trial's serial Gaia2
+tool journal. Journal entries must match calls uniquely by ID, tool name and
+normalized arguments, with valid increasing sequence numbers. New evidence
+seals these numbers; saved-run rescoring can recover them from the matching
+trajectory without changing its sealed evidence. Missing timestamps, missing
+or ambiguous sequences, and different trial scopes remain unknown. Distinct
+timestamps retain priority, and all equally optimal pairings must still agree.
+When multiple equally optimal calls can match a reference operation, effects
+check every candidate using its own state transition and parameter verdicts.
+If all candidates succeed or all fail, the effect is definite. Different
+outcomes or unavailable evidence retain an interval; a possible unmatched
+operation counts as failure. Candidate checks and their actual call IDs are
+saved in the effect unit. This does not choose a pairing for parameter or order
+scoring, and duplicate calls still affect tool precision.
 Later authorized mutations do not erase a completed intermediate effect. Weights
 are 25/35/10/30. N/A dimensions redistribute weights; unknown units retain their
 weight as an interval. Pure query tasks use binary whole-task answer effects.

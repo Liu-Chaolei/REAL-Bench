@@ -55,6 +55,7 @@ class SpeechToSpeechConfig(BaseModel):
     llm_api: Literal["responses-api"] = "responses-api"
     reasoning_effort: Literal["none", "low", "medium", "high", "xhigh", "max"] = "none"
     request_timeout_seconds: float = Field(default=60, gt=0)
+    audio_max_retries: int = Field(default=1, ge=0, le=3)
 
     @field_validator(
         "llm_api_key_env",

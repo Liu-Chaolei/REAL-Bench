@@ -16,6 +16,23 @@ from tau2.data_model.watchdog import WatchdogConfig
 from tau2.orchestrator import watchdog
 
 
+def test_judge_failure_still_continues_and_keeps_safe_cause(monkeypatch):
+    def fail(**kwargs):
+        raise TimeoutError("judge unavailable token=private-token")
+
+    monkeypatch.setattr(watchdog, "generate", fail)
+    controller = watchdog.WatchdogController(
+        WatchdogConfig(enabled=True, judge_timeout_seconds=1),
+        SemanticCommunicateSettings(model="test"),
+    )
+    verdict = controller.judge("progress context")
+    assert verdict.decision == "uncertain"
+    assert verdict.state == "unknown"
+    errors = controller.summary()["judge_errors"]
+    assert errors[0]["error_detail"]["error_type"] == "TimeoutError"
+    assert "private-token" not in json.dumps(errors)
+
+
 def test_watchdog_judge_parses_structured_reply(monkeypatch):
     def fake_generate(**kwargs):
         return AssistantMessage(

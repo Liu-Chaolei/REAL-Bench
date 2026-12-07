@@ -8,12 +8,13 @@ See the [API configuration guide](../../docs/api-configuration.md).
 
 `qwen_agent` connects the real Gateway, native task runtime and Qwen Code ACP
 backend to τ-Voice. It is separate from `qwen`, which calls a DashScope model
-directly. The Qwen checkout is archived at its clean git revision and is never
-edited by the integration at runtime. The scenario-clock image includes Qwen's
+directly. The Qwen checkout is archived at its clean git revision. Reviewed
+Gateway error patches are applied with before/after hash checks at image build
+time; the integration does not edit that source at runtime. The scenario-clock image includes Qwen's
 optional frontend time-provider interface (source commit `02426d5`).
 
-Supported active runs are **English Gaia2**, with the
-normal Qwen routing and native permissions. A dedicated container, workspace,
+Supported runs are **English Gaia2**, with the normal Qwen routing and native
+permissions. A dedicated container, workspace,
 MCP environment and fresh sessions are created for every trial. Only public
 policy and tool schemas cross into that container; task instructions, reference
 actions, raw business databases and evaluation artifacts stay in τ.
@@ -24,8 +25,8 @@ workspace and application state. Five simultaneous containers and trial clocks
 are covered by the migration's isolation checks.
 
 For Gaia2, use `config.gaia2.unified.json` and `smoke --domain gaia2` after data
-verification. Its image must declare `gaia2` support; version `0.5.0` includes
-both domains. See the [Gaia2 guide](../../docs/gaia2.md) for import and scoring.
+verification. Its image must declare `gaia2` support. See the
+[Gaia2 guide](../../docs/gaia2.md) for import and scoring.
 
 ## Build
 
@@ -45,6 +46,39 @@ For frontend-only updates, `--base-image <existing-image>` reuses a previously
 verified runtime after checking its Qwen source revision, source archive hash,
 capabilities and both dependency locks. The resulting image must retain the
 base's exact filesystem layers and passes the same complete image contracts.
+
+The bridge and Gateway repairs are applied by the full `Dockerfile` and
+`Dockerfile.frontend` build paths. Rebuild with `build_image.py` using a clean
+Qwen checkout at the pinned source revision and a new output tag, then set the
+Agent config's `image` explicitly to that verified image. Existing published
+images do not gain container-side fixes when the host Python code is updated.
+The committed defaults keep their existing image; local repair tags are not
+assumed to be available in a registry. `Dockerfile.bridge`, `Dockerfile.gateway`
+and `Dockerfile.audio-errors` also support overlays on verified existing images;
+pass the intended `BASE_IMAGE` and record its immutable `BASE_IMAGE_ID`.
+
+The Gateway patch targets source revision
+`02426d53050d3e7be59d45e5b4646e3c4e7c0dd9`. Its manifest checks every affected
+file's before/after SHA-256 and rejects other source contents instead of guessing.
+It accepts an already-patched matching source without applying the changes twice.
+
+The Gateway emits safe `voice.provider_error` details for provider envelopes,
+handshake failures and abnormal closes. Native classification distinguishes fatal
+provider errors from temporary recovery. Explicit fatal errors preserve the code,
+message and request ID and stop retries for the affected task, without aborting
+the batch. Structured details remain compatible with message-only error events.
+
+Bridge cleanup retains the first failure and attempts every owned resource in
+its existing order. Socket errors, closure and signals share one shutdown promise,
+with an 8-second per-step deadline and a 20-second async cleanup budget.
+
+The cascaded audio gateway retries temporary ASR/TTS failures at most once by
+default (`speech_to_speech.audio_max_retries`, 0–3 retries). Its SDK deadline
+covers the full upstream retry budget. Exhausted or permanent errors are reported
+to the bridge with bounded, redacted details, and SDK retries cannot start another
+upstream budget. Cancellation remains cancellation; it does not replay emitted
+speech or business tool calls. Caller MiMo TTS and playback observer retries have
+their own existing, separate budgets.
 
 Platform-injected home/shared-volume mounts are supported. Before any native
 preflight or model startup, the external launcher creates a private filesystem
@@ -151,7 +185,7 @@ Known facts and released scenario inputs are authoritative; Agent statements do
 not authorize changed prices, quantities or invented deadlines. Recovery attempts
 and costs are retained in `candidate_recovery` diagnostics and task logs.
 
-The MiMo observer can review already-heard audio on a grounding conflict involving
+The Qwen observer can review already-heard audio on a grounding conflict involving
 price, quantity, time or negation. `asr_recheck_enabled` defaults to true. Its bounded
 playback buffer defaults to 60 seconds; review audio is at most 20 seconds, with
 up to 2 seconds of context and a 15-second timeout. The snapshot's last heard
@@ -174,11 +208,9 @@ nonsecret model settings. For MiniMax's initial user request, the final role
 reminder becomes the required conversational input; its text and all task
 instructions stay identical. Other model requests retain their existing roles.
 Missing provider prices in LiteLLM mean printed cost totals are not billing
-estimates for MiniMax/MiMo.
+estimates for MiniMax or Qwen.
 
-Official API references:
-[MiMo TTS](https://mimo.mi.com/static/docs/api/audio/tts.md) and
-[MiMo ASR](https://mimo.mi.com/static/docs/api/audio/Speech-Recognition.md), plus
+Official API reference:
 [Qwen ASR HTTP](https://help.aliyun.com/zh/model-studio/fun-asr-flash-recorded-speech-recognition-http-api).
 
 The launcher uses the original ACP backend constructor's `builtinMcp` parameter
@@ -191,7 +223,7 @@ business-operation permissions remain under the original Agent's control.
 
 ## Run and inspect
 
-Run three real English retail control calls with the configured services:
+Run three real English Gaia2 control calls with the configured services:
 
 ```bash
 integrations/qwen_audio_agent/run_hpc.sh smoke \
@@ -199,14 +231,12 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
   --num-tasks 3 --max-seconds 0
 ```
 
-Qwen Audio Agent smoke runs use the SAASR caller renderer exclusively. Provide a
-local SAASR worker configuration with `--saasr-config`; the former standard
-caller TTS and μ-law transport path is rejected by the Qwen adapter.
+The shared voice runner starts SAASR using the worker and scene configuration passed through `--saasr-config`.
 
 Use `--dry-run` for a preview, `--num-tasks 1` for one call, or `--task-ids 0 1 2`
 for explicit tasks. Each call uses a fresh isolated Agent. The helper retains
 recordings, played-audio transcripts, bridge traces, tool trajectories and scores
-under `data/simulations/qwen-mimo-smoke-<timestamp>/`. It exits nonzero for
+under `data/simulations/qwen-smoke-<timestamp>/`. It exits nonzero for
 infrastructure errors, preserves every attempt and refuses to overwrite results.
 The helper defaults to `--max-seconds 1200`, which is 6000 simulation ticks at
 the 0.2-second tick size. This gives Gaia2 dynamic follow-ups enough simulated
@@ -227,7 +257,7 @@ the checkpoint and skipped; unfinished pairs start fresh isolated calls. This
 resumes the batch, not an interrupted voice conversation.
 
 For ordinary CLI use, `run_hpc.sh run` accepts all tau arguments. The JSON config
-contains the MiMo choices; configure evaluator LLM credentials separately or use
+contains the Qwen choices; configure evaluator LLM credentials separately or use
 the smoke helper to load the existing judge service privately. Repeat the same
 selected tasks and seed when comparing speech conditions.
 
@@ -239,7 +269,7 @@ Every business MCP request becomes a normal τ `ToolCall`. Only τ executes it;
 its exact `ToolMessage` is returned to the backend. Calls and results remain in
 the standard tick trajectory for strict database replay and scoring. Native
 delegation, permissions and task progress are diagnostic Gateway events, not
-retail tool calls. Only the actual user simulator's replies can approve work.
+business tool calls. Only the actual user simulator's replies can approve work.
 
 Per-call retries and hallucination retries are disabled for this provider.
 Infrastructure failures remain failed trials instead of being replaced by a

@@ -96,11 +96,12 @@ class EffectEvaluator:
         "SandboxLocalFileSystem__rm": "files",
     }
 
-    def __init__(self, grader, reference, actual, matching):
+    def __init__(self, grader, reference, actual, matching, candidate_checks=None):
         self.grader = grader
         self.reference = reference
         self.actual = actual
         self.matching = matching
+        self.candidate_checks = candidate_checks
         self.bindings = ReferenceBindings(reference, actual, matching)
         self.edges = dependency_edges(
             grader.scenario["events"], {r["id"] for r in reference}
@@ -121,73 +122,95 @@ class EffectEvaluator:
                     passed=False, reason="required_operation_not_performed", checks=[]
                 )
             elif len(choices) != 1 or choices[0] is None:
-                unit.update(reason="ambiguous_operation_matching", checks=[])
-            else:
-                call = self.actual[choices[0]]
-                args, errors = self.bindings.arguments(operation, call)
-                if call["succeeded"] is False:
-                    unit.update(
-                        passed=False, reason="required_operation_failed", checks=[]
-                    )
-                elif errors:
-                    unit.update(
-                        passed=verdict([v["passed"] for v in errors.values()]),
-                        reason="reference_binding_unavailable",
-                        checks=[
-                            check(k, v["passed"], v["reason"])
-                            for k, v in errors.items()
-                        ],
-                    )
-                else:
-                    method = self.HANDLERS.get(operation["tool"])
-                    before, after = self.grader.phase_frames(choices[0])
-                    name = self.grader.app_name(operation)
-                    context = {
-                        "index": index,
-                        "operation": operation,
-                        "args": args,
-                        "call": call,
-                        "before_frame": before,
-                        "after_frame": after,
-                        "name": name,
-                        "before": app_state(before, name),
-                        "after": app_state(after, name),
-                        "initial": app_state(
-                            self.grader.runtime.state_recorder.initial, name
-                        ),
-                        "final": app_state(after, name),
+                candidates = [
+                    self.evaluate_candidate(index, operation, choice)
+                    if choice is not None
+                    else {
+                        "actual_id": None,
+                        "passed": False,
+                        "reason": "required_operation_not_performed",
+                        "checks": [],
                     }
-                    try:
-                        checks = (
-                            getattr(self, method)(context)
-                            if method
-                            else [
-                                check(
-                                    "effect",
-                                    None,
-                                    "effect_validator_not_implemented_for_tool",
-                                )
-                            ]
-                        )
-                    except (KeyError, TypeError, ValueError, AttributeError) as exc:
-                        checks = [
-                            check(
-                                "state",
-                                None,
-                                "state_schema_unavailable:" + type(exc).__name__,
-                            )
-                        ]
-                    unit.update(
-                        passed=verdict([c["passed"] for c in checks]),
-                        reason="executing_app_postconditions",
-                        checks=checks,
-                        actual_id=call["id"],
-                        state_frames=[
-                            f.get("index") if f else None for f in (before, after)
-                        ],
-                    )
+                    for choice in choices
+                ]
+                outcomes = {candidate["passed"] for candidate in candidates}
+                passed = next(iter(outcomes)) if len(outcomes) == 1 else None
+                unit.update(
+                    passed=passed,
+                    reason="all_candidate_effects_agree"
+                    if passed is not None
+                    else "ambiguous_operation_matching",
+                    checks=[],
+                    candidates=candidates,
+                )
+            else:
+                unit.update(self.evaluate_candidate(index, operation, choices[0]))
             units.append(unit)
         return dimension(units)
+
+    def evaluate_candidate(self, index, operation, choice):
+        """Check one possible pairing without choosing it for other dimensions."""
+        call = self.actual[choice]
+        args, errors = self.bindings.arguments(operation, call)
+        unit = {"actual_id": call["id"]}
+        if call["succeeded"] is False:
+            return unit | {
+                "passed": False,
+                "reason": "required_operation_failed",
+                "checks": [],
+            }
+        if errors:
+            return unit | {
+                "passed": verdict([v["passed"] for v in errors.values()]),
+                "reason": "reference_binding_unavailable",
+                "checks": [
+                    check(k, v["passed"], v["reason"]) for k, v in errors.items()
+                ],
+            }
+        method = self.HANDLERS.get(operation["tool"])
+        before, after = self.grader.phase_frames(choice)
+        name = self.grader.app_name(operation)
+        # Semantic verdicts belong to a particular reference/call pair. A
+        # representative pair's verdict must never be reused for other calls.
+        parameter_checks = (
+            self.candidate_checks(index, choice)
+            if self.candidate_checks is not None
+            else self.matching["checks"].get(index, [])
+            if self.matching.get("pairs", {}).get(index) == choice
+            else []
+        )
+        context = {
+            "index": index,
+            "operation": operation,
+            "args": args,
+            "call": call,
+            "parameter_checks": parameter_checks,
+            "before_frame": before,
+            "after_frame": after,
+            "name": name,
+            "before": app_state(before, name),
+            "after": app_state(after, name),
+            "initial": app_state(self.grader.runtime.state_recorder.initial, name),
+            "final": app_state(after, name),
+        }
+        try:
+            checks = (
+                getattr(self, method)(context)
+                if method
+                else [
+                    check("effect", None, "effect_validator_not_implemented_for_tool")
+                ]
+            )
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            checks = [
+                check("state", None, "state_schema_unavailable:" + type(exc).__name__)
+            ]
+        return unit | {
+            "passed": verdict([c["passed"] for c in checks]),
+            "reason": "executing_app_postconditions",
+            "checks": checks,
+            "state_frames": [f.get("index") if f else None for f in (before, after)],
+        }
 
     def planned(self, c, function, field=None, target=None):
         for operation in self.reference:
@@ -220,7 +243,7 @@ class EffectEvaluator:
         if tool.startswith("CabApp"):
             values["ride_time"] = state_datetime_to_api(record.get("time_stamp"))
         checks = compare_args(tool, values, expected, self.grader.user_name)
-        original = self.matching["checks"].get(c["index"], [])
+        original = c["parameter_checks"]
         result = []
         for row in checks:
             name = row["parameter"]

@@ -276,47 +276,48 @@ class UserSimulator(
             if message is not None:
                 state.messages.append(message)
         else:
-            if self.scenario_constraints is None:
-                user_message = self._generate_next_message(message, state)
-            else:
-                from tau2.user.grounding import generate_grounded_reply
+            from tau2.user.grounding import generate_grounded_reply
 
-                generated_state = None
+            generated_state = None
 
-                def generate_reply(feedback):
-                    nonlocal generated_state
-                    generated_state = state.model_copy(
-                        update={
-                            "messages": list(state.messages),
-                            "system_messages": list(state.system_messages) + feedback,
-                        }
-                    )
-                    return self._generate_next_message(message, generated_state)
-
-                incoming = (
-                    message.tool_messages
-                    if isinstance(message, MultiToolMessage)
-                    else [message]
+            def generate_reply(feedback):
+                nonlocal generated_state
+                generated_state = state.model_copy(
+                    update={
+                        "messages": list(state.messages),
+                        "system_messages": list(state.system_messages) + feedback,
+                    }
                 )
-                conversation = "\n".join(
-                    f"{m.role}: {m.content}"
-                    for m in [*state.messages, *incoming]
-                    if m is not None and m.content
-                )
-                user_message = generate_grounded_reply(
-                    generate_reply=generate_reply,
-                    allowed=self.scenario_constraints
+                return self._generate_next_message(message, generated_state)
+
+            incoming = (
+                message.tool_messages
+                if isinstance(message, MultiToolMessage)
+                else [message]
+            )
+            conversation = "\n".join(
+                f"{m.role}: {m.content}"
+                for m in [*state.messages, *incoming]
+                if m is not None and m.content
+            )
+            user_message = generate_grounded_reply(
+                generate_reply=generate_reply,
+                allowed=(
+                    self.scenario_constraints
                     + "\n"
-                    + "\n".join(self._released_scenario_facts),
-                    conversation=conversation,
-                    model=self.llm,
-                    model_args=self.llm_args,
-                    is_stop=self.is_stop,
-                    events=self._candidate_recovery_events,
-                    max_retries=self.candidate_max_retries,
-                    context_revision=len(state.messages),
+                    + "\n".join(self._released_scenario_facts)
                 )
-                state.messages = generated_state.messages
+                if self.scenario_constraints is not None
+                else None,
+                conversation=conversation,
+                model=self.llm,
+                model_args=self.llm_args,
+                is_stop=self.is_stop,
+                events=self._candidate_recovery_events,
+                max_retries=self.candidate_max_retries,
+                context_revision=len(state.messages),
+            )
+            state.messages = generated_state.messages
         # Updating state with response
         state.messages.append(user_message)
         return user_message, state
@@ -334,7 +335,9 @@ class UserSimulator(
             The user message.
         """
         if isinstance(message, AssistantMessage) and message.is_audio:
-            raise ValueError("The text user simulator requires text assistant messages.")
+            raise ValueError(
+                "The text user simulator requires text assistant messages."
+            )
         logger.debug(f"User responds to message: {message}")
         # Updating state with new message
         # Skip empty messages (e.g., empty chunks from streaming mode)

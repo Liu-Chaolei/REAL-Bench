@@ -12,6 +12,8 @@ import { ToolBroker, composePolicy, gatewayMedia, gatewayFailure, serveMcp, obse
 import { startSpeechToSpeech } from './speech-runtime.mjs'
 import { observePersistentTasks } from './persistent-observer.mjs'
 import { createScenarioTimeProvider, SCENARIO_TIME_TOOL, SCENARIO_TIME_POLICY } from './scenario-time.mjs'
+import { credentialValues, errorDetail, safeText } from './errors.mjs'
+import { createShutdown } from './lifecycle.mjs'
 
 const port = Number(process.env.TAU_BRIDGE_PORT || 8787)
 const root = process.env.TAU_QWEN_ROOT || '/opt/qwen-audio-agent'
@@ -25,24 +27,50 @@ const mcpPath = `/mcp/${randomUUID()}`
 let controller, broker, application, gateway, client, initialized = false, closing = false
 let speech
 let stopPersistentObserver
+let firstFailure
+const cleanupErrors = []
+const shutdown = createShutdown({
+  steps: () => [
+    ['persistent_observer', () => stopPersistentObserver?.()],
+    ['tool_broker', () => broker?.close()],
+    ['gateway_client', () => client?.stop()],
+    ['gateway_application', () => application?.close()],
+    ['backend_agent', () => application?.services.agent.close()],
+    ['gateway_server', () => gateway?.close()],
+    ['speech', () => speech?.stop()],
+  ],
+  onError(error, phase) {
+    const detail = errorDetail(error, { operation: phase, secrets: credentialValues() })
+    cleanupErrors.push(detail)
+    firstFailure ||= detail
+    diagnostic({ phase: 'cleanup', error_detail: detail, first_failure: firstFailure })
+  },
+  onExit(code) {
+    diagnostic({ phase: 'shutdown_complete', exit_code: code, first_failure: firstFailure,
+      cleanup_errors: cleanupErrors })
+    process.exit(code)
+  },
+})
 
 function send(event) {
   if (controller?.readyState !== WebSocket.OPEN) throw new Error('Evaluator disconnected')
   controller.send(JSON.stringify(event))
 }
-function fail(error) {
-  try { send({ type: 'error', message: error.message }) } catch { /* socket already closed */ }
+function diagnostic(detail) {
+  // stderr remains available through the owned container log after socket close.
+  const event = { type: 'diagnostic_bridge', ...detail }
+  try { process.stderr.write(JSON.stringify(event) + '\n') } catch { /* preserve primary error */ }
 }
-async function close() {
-  if (closing) return
+function fail(error, operation = 'bridge') {
+  const detail = errorDetail(error, { operation, secrets: credentialValues() })
+  firstFailure ||= detail
+  shutdown.markFailed()
+  try { send({ type: 'error', message: detail.message, error_detail: detail }) }
+  catch { diagnostic({ phase: operation, error_detail: detail, first_failure: firstFailure }) }
+}
+function stop(code = 0) {
   closing = true
-  stopPersistentObserver?.()
-  broker?.close()
-  client?.stop()
-  await application?.close()
-  await application?.services.agent.close()
-  gateway?.close()
-  await speech?.stop()
+  return shutdown.exit(code)
 }
 async function initialize(message) {
   if (initialized || message.protocol !== 1) throw new Error('Invalid bridge initialization')
@@ -51,7 +79,7 @@ async function initialize(message) {
   const scenarioTimeEnabled = message.tools.some(tool => tool.name === SCENARIO_TIME_TOOL)
   const policy = message.policy + (scenarioTimeEnabled ? `\n\n${SCENARIO_TIME_POLICY}\n` : '')
   broker = new ToolBroker({ tools: message.tools, policy, send,
-    timeoutMs: message.tool_timeout_ms, onFailure: fail })
+    timeoutMs: message.tool_timeout_ms, onFailure: error => fail(error, 'business_tool_wait') })
   mkdirSync(`${trial}/prompts`, { recursive: true })
   mkdirSync(`${trial}/config`, { recursive: true })
   // Extend the immutable Qwen catalog with the DashScope model selected by tau.
@@ -101,7 +129,7 @@ async function initialize(message) {
   // Native discovery runs after confinement, without touching shared home.
   await promisify(execFile)(qwen, ['mcp', 'list'], { cwd: workspace, timeout: 30000 })
   if (!broker.connected && message.tools.length) throw new Error('Qwen Code could not connect to the business MCP server')
-  speech = await startSpeechToSpeech({ onFailure: fail,
+  speech = await startSpeechToSpeech({ onFailure: error => fail(error, 'speech'),
     timeoutMs: Number(process.env.TAU_S2S_BOOT_TIMEOUT_MS || 120000) })
   // Set all deployment configuration BEFORE importing Qwen's config singleton.
   const { createGatewayApplication, supportsCurrentTimeSnapshotProvider } = await import(pathToFileURL(`${root}/server/src/app/gateway-application.mjs`))
@@ -166,12 +194,12 @@ async function initialize(message) {
       workingDirectory: workspace },
     onStatus(status) {
       if (['unavailable', 'disconnected', 'occupied', 'replaced', 'revoked'].includes(status.state) && !closing) {
-        fail(new Error(`Gateway connection ${status.state}`))
+        fail(new Error(`Gateway connection ${status.state}`), 'gateway_status')
       }
     },
     onEvent(event) {
       const failure = gatewayFailure(event)
-      if (failure) { fail(failure); return }
+      if (failure) { fail(failure, 'gateway_voice'); return }
       if (event.type === 'voice.ready') {
         send({ type: 'ready', protocol: 1, input_sample_rate: event.inputSampleRate, metadata })
       } else send(gatewayMedia(event))
@@ -182,7 +210,7 @@ async function initialize(message) {
 
 const server = createServer((request, response) => {
   if (request.url === mcpPath && broker) {
-    serveMcp(request, response, broker).catch(fail)
+    serveMcp(request, response, broker).catch(error => fail(error, 'mcp_transport'))
   } else { response.writeHead(404); response.end() }
 })
 const sockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 })
@@ -196,13 +224,22 @@ server.on('upgrade', (request, socket, head) => {
 })
 sockets.on('connection', ws => {
   controller = ws
-  ws.on('error', () => { close().finally(() => process.exit(1)) })
-  ws.on('close', () => { close().finally(() => process.exit(0)) })
+  ws.on('error', error => { fail(error, 'control_socket'); void stop(1) })
+  ws.on('close', (code, reason) => {
+    const { unexpected } = shutdown.controlClosed(code)
+    closing = true
+    const detail = { phase: 'control_close', close_code: code,
+      close_reason: safeText(reason.toString(), credentialValues()), expected: !unexpected }
+    if (unexpected && !firstFailure) {
+      firstFailure = { error_type: 'ConnectionClosed', operation: 'control_socket', ...detail }
+    }
+    diagnostic({ ...detail, first_failure: firstFailure })
+  })
   ws.on('message', raw => {
     try {
       const message = JSON.parse(raw)
       if (message.type === 'initialize') {
-        initialize(message).catch(fail)
+        initialize(message).catch(error => fail(error, 'initialize'))
       } else if (!initialized || !client) {
         throw new Error('Bridge is not initialized')
       } else if (message.type === 'input_audio') {
@@ -213,8 +250,8 @@ sockets.on('connection', ws => {
       } else if (message.type === 'tool_result') {
         broker.complete(message)
       } else throw new Error('Unknown bridge message')
-    } catch (error) { fail(error) }
+    } catch (error) { fail(error, 'control_message') }
   })
 })
 server.listen(port, '0.0.0.0')
-for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => close().finally(() => process.exit(0)))
+for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { void stop(0) })

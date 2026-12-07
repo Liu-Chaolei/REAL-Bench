@@ -17,6 +17,7 @@ from tau2.evaluator.outcome import can_grade, stamp_grading
 from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
 from tau2.orchestrator.modes import CommunicationMode
 from tau2.orchestrator.orchestrator import Orchestrator
+from tau2.utils.errors import cleanup_steps, error_detail
 
 
 def run_simulation(
@@ -210,21 +211,37 @@ def run_simulation(
     # Run the orchestrator
     try:
         simulation = orchestrator.run()
-    except BaseException:
+    except BaseException as error:
+        actions = []
         if state_sidecar is not None:
-            state_sidecar.close_and_drain()
+            actions.append(("state_sidecar", state_sidecar.close_and_drain))
         if recorder is not None:
-            recorder.close()
+            actions.append(("recorder", recorder.close))
         if active_manager is not None:
-            active_manager.finalize(
-                getattr(orchestrator.termination_reason, "value", "error"),
-                getattr(orchestrator.environment.scenario_runtime, "time", lambda: 0)(),
+            actions.append(
+                (
+                    "active_manager",
+                    lambda: active_manager.finalize(
+                        getattr(orchestrator.termination_reason, "value", "error"),
+                        getattr(
+                            orchestrator.environment.scenario_runtime, "time", lambda: 0
+                        )(),
+                    ),
+                )
             )
         if scenario_mechanism_manager is not None:
-            scenario_mechanism_manager.finalize(
-                getattr(orchestrator.termination_reason, "value", "error"),
-                getattr(orchestrator.environment.scenario_runtime, "time", lambda: 0)(),
+            actions.append(
+                (
+                    "scenario_manager",
+                    lambda: scenario_mechanism_manager.finalize(
+                        getattr(orchestrator.termination_reason, "value", "error"),
+                        getattr(
+                            orchestrator.environment.scenario_runtime, "time", lambda: 0
+                        )(),
+                    ),
+                )
             )
+        cleanup_steps(actions, primary=error)
         raise
     if call_context is not None:
         simulation.language_context = call_context.language
@@ -300,6 +317,7 @@ def run_simulation(
             simulation.diagnostics_ref = {
                 "status": "collection_error",
                 "reason": type(error).__name__,
+                "error_detail": error_detail(error, include_message=True),
             }
 
     def finalize_diagnostics(dependencies=None):
@@ -328,7 +346,9 @@ def run_simulation(
                 simulation.diagnostics_ref.update(result)
             except Exception as error:
                 simulation.diagnostics_ref.update(
-                    status="grading_error", reason=type(error).__name__
+                    status="grading_error",
+                    reason=type(error).__name__,
+                    error_detail=error_detail(error, include_message=True),
                 )
 
     def score_outcomes():
@@ -380,6 +400,7 @@ def run_simulation(
                         "status": "grader_error",
                         "completion_score": None,
                         "reason": type(error).__name__,
+                        "error_detail": error_detail(error, include_message=True),
                     }
             simulation.info[field] = {**envelope, "scores": scores}
 

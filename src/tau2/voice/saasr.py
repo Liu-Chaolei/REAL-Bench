@@ -1,10 +1,12 @@
 """Per-call continuous scene playback, independent of asynchronous synthesis."""
 
+import asyncio
 import hashlib
 import itertools
 import json
 import shutil
 import struct
+import sys
 import threading
 import time
 from concurrent.futures import CancelledError, TimeoutError
@@ -15,7 +17,8 @@ import numpy as np
 
 from tau2.config import DEFAULT_SAASR_CROSSFADE_SECONDS
 from tau2.data_model.audio import PCM_SAMPLE_RATE, AudioEncoding, AudioFormat
-from tau2.voice.saasr_worker import SaasrWorkerError, get_pool
+from tau2.utils.errors import cleanup_steps
+from tau2.voice.saasr_worker import SaasrWorkerError, get_pool, saasr_failure
 
 
 class WaveTrack:
@@ -128,8 +131,8 @@ class SaasrSession:
             self.pool.register_session(self)
         try:
             self.prepare(prepared_scene)
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            cleanup_steps([("saasr_startup", self.close)], primary=error)
             raise
 
     def request(self, payload, *, prepare=False):
@@ -150,7 +153,10 @@ class SaasrSession:
             try:
                 return future.result(timeout=0.1)
             except TimeoutError:
-                pass
+                # A completed future may itself contain a TimeoutError. That
+                # is a worker failure, not a request to keep polling forever.
+                if future.done():
+                    return future.result()
 
     def prepare(self, prepared_scene=None):
         """Prepare all background before the remote Agent session is opened."""
@@ -409,20 +415,30 @@ class SaasrSession:
             return
         self.cancelled.set()
         self.closed = True
+        actions = []
         if hasattr(self.pool, "release_session"):
-            self.pool.release_session(self)
-        for writer in self.writers.values():
-            writer.close()
+            actions.append(
+                ("saasr_release_session", lambda: self.pool.release_session(self))
+            )
+        actions.extend(
+            (f"saasr_writer:{name}", writer.close)
+            for name, writer in self.writers.items()
+        )
         self.pending_ticks.clear()
         if hasattr(self, "tick_log"):
-            self.tick_log.close()
-        for index, worker in enumerate(getattr(self.pool, "workers", [])):
-            log = worker.directory / "worker.log"
-            if log.is_file():
-                shutil.copyfile(log, self.directory / f"shared_worker_{index}.log")
-        (self.directory / "render.json").write_text(
-            json.dumps(self.record(), indent=2) + "\n"
-        )
+            actions.append(("saasr_tick_log", self.tick_log.close))
+
+        def save_records():
+            for index, worker in enumerate(getattr(self.pool, "workers", [])):
+                log = worker.directory / "worker.log"
+                if log.is_file():
+                    shutil.copyfile(log, self.directory / f"shared_worker_{index}.log")
+            (self.directory / "render.json").write_text(
+                json.dumps(self.record(), indent=2) + "\n"
+            )
+
+        actions.append(("saasr_save_records", save_records))
+        cleanup_steps(actions, primary=sys.exception())
 
 
 SAASR_AUDIO_FORMAT = AudioFormat(
@@ -473,12 +489,11 @@ class SaasrStream:
                         break
                     except Full:
                         continue
+        except (CancelledError, asyncio.CancelledError, KeyboardInterrupt, SystemExit):
+            self.cancel()
         except BaseException as error:
-            self.error = (
-                error
-                if isinstance(error, SaasrWorkerError)
-                else SaasrWorkerError(f"SAASR stream synthesis failed: {error}")
-            )
+            if not self.cancelled.is_set():
+                self.error = saasr_failure(error, operation="foreground_synthesis")
         finally:
             self.completed.set()
 

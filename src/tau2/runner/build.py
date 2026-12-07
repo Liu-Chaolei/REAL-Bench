@@ -40,6 +40,7 @@ from tau2.user_simulation_voice_presets import (
     VoiceSelection,
     get_or_load_task_voice_config,
 )
+from tau2.utils.errors import register_cleanup
 
 # =============================================================================
 # Low-level build functions (no RunConfig needed)
@@ -83,10 +84,13 @@ def agent_domain_policy(
 
 def user_tools_for_task(environment: Environment, task: Task) -> Optional[list[Tool]]:
     """Select the same optional caller tools for execution and prompt review."""
-    try:
-        return environment.get_user_tools(include=task.user_tools) or None
-    except Exception:
+    if getattr(environment, "user_tools", False) is None:
+        if task.user_tools:
+            raise ValueError(
+                "Task requests user tools but the environment provides none"
+            )
         return None
+    return environment.get_user_tools(include=task.user_tools) or None
 
 
 def build_agent(
@@ -133,12 +137,10 @@ def build_agent(
     # Collect tools from environment
     tools = environment.get_tools()
     if solo_mode:
-        try:
+        if getattr(environment, "user_tools", False) is not None:
             user_tools = environment.get_user_tools()
             if user_tools:
                 tools = tools + user_tools
-        except Exception:
-            pass
 
     domain_kwargs = {}
     domain = environment.get_domain_name()
@@ -373,7 +375,7 @@ def build_voice_user(
         # Preserve the independent TTS settings used only for short interaction
         # inserts before the main caller renderer is switched to SAASR.
         interaction_insert_config = deepcopy(task_voice_settings.synthesis_config)
-        if interaction_insert_config.provider == "qwen":
+        if interaction_insert_config.provider in {"qwen", "mimo"}:
             from tau2.voice.synthesis.synthesize import synthesize_voice
 
             def foreground_synthesizer(text):
@@ -383,7 +385,7 @@ def build_voice_user(
                     interaction_insert_config.provider_config,
                 )
                 return audio.data, {
-                    "provider": "qwen",
+                    "provider": interaction_insert_config.provider,
                     "model": interaction_insert_config.provider_config.model_id,
                     "sample_rate": audio.format.sample_rate,
                 }
@@ -684,9 +686,14 @@ def _playback_hotwords(config, environment, task, language_context, audio_taps_d
                 model_args=args,
             )
     except Exception as error:
-        raise RuntimeError(
-            f"ASR hotword preparation failed ({type(error).__name__})"
-        ) from None
+        from tau2.utils.errors import ProviderRequestError
+
+        raise ProviderRequestError(
+            f"ASR hotword preparation failed ({type(error).__name__})",
+            provider="benchmark_setup",
+            operation="asr_hotword_preparation",
+            category="setup",
+        ) from error
     if audio_taps_dir is not None:
         audio_taps_dir.mkdir(parents=True, exist_ok=True)
         path = audio_taps_dir / "observer_hotwords.json"
@@ -762,7 +769,7 @@ def _build_voice_orchestrator(
     environment = build_environment(domain, env_kwargs=env_kwargs)
     close_environment = getattr(environment, "close", None)
     if close_environment is not None:
-        resources.callback(close_environment)
+        register_cleanup(resources, "environment_setup", close_environment)
 
     from tau2.voice.saasr import SaasrSession, turn_seed
 
@@ -810,7 +817,7 @@ def _build_voice_orchestrator(
         identity=identity,
         prepared_scene=prepared_scene,
     )
-    resources.callback(saasr_session.close)
+    register_cleanup(resources, "saasr_setup", saasr_session.close)
     if (
         recorded is not None
         and recorded.get("workers") != saasr_session.pool.identities

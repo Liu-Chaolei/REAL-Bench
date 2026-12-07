@@ -4,7 +4,6 @@ import asyncio
 import audioop
 import base64
 import logging
-import time
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
@@ -12,6 +11,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from tau2.config import DEFAULT_QWEN_ASR_SAMPLE_RATE
+from tau2.utils.errors import ProviderRequestError, safe_error_token
 from tau2.voice.mimo import pcm_wav
 
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ def qwen_streaming_asr_url(base_url: str) -> str:
     return urlunsplit((scheme, parsed.netloc, "/api-ws/v1/inference", "", ""))
 
 
-async def transcribe_qwen(
+async def _transcribe_qwen_once(
     client: httpx.AsyncClient,
     base_url: str,
     model: str,
@@ -113,38 +113,21 @@ async def transcribe_qwen(
         },
         "parameters": parameters,
     }
-    url = qwen_asr_url(base_url)
-    headers = {"Authorization": "Bearer " + key, "X-DashScope-SSE": "disable"}
-    attempts = 3 if retry_transport else 1
-    for attempt in range(1, attempts + 1):
-        started = time.monotonic()
-        try:
-            response = await client.post(url, json=payload, headers=headers)
-        except httpx.HTTPError as exc:
-            detail = f"{type(exc).__name__} after {time.monotonic() - started:.2f}s"
-            if attempt == attempts or not isinstance(
-                exc,
-                (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError),
-            ):
-                raise RuntimeError(f"Qwen ASR connection failed ({detail})") from None
-            logger.warning(
-                "Qwen ASR connection failed (%s); retrying (attempt %s/%s)",
-                detail,
-                attempt + 1,
-                attempts,
-            )
-            await _sleep(min(2 ** (attempt - 1), 10))
-            continue
-        if response.status_code in RETRYABLE_ASR_STATUS and attempt < attempts:
-            logger.warning(
-                "Qwen ASR returned HTTP %s; retrying (attempt %s/%s)",
-                response.status_code,
-                attempt + 1,
-                attempts,
-            )
-            await _sleep(min(2 ** attempt, 10))
-            continue
-        break
+    try:
+        response = await client.post(
+            qwen_asr_url(base_url),
+            json=payload,
+            headers={"Authorization": "Bearer " + key, "X-DashScope-SSE": "disable"},
+        )
+    except httpx.RequestError as error:
+        raise ProviderRequestError(
+            "Qwen ASR connection failed",
+            provider="Qwen ASR",
+            operation="asr_transcription",
+            category="timeout"
+            if isinstance(error, httpx.TimeoutException)
+            else "connection",
+        ) from type(error)("Qwen ASR transport failed")
     if not response.is_success:
         # Keep the public service error code for diagnosis, never its raw body.
         try:
@@ -161,28 +144,17 @@ async def transcribe_qwen(
         ):
             # Qwen represents this empty result as an HTTP error. Normalize it
             # here so the existing observer can continue without inventing text.
-            request_id = body.get("request_id")
-            safe_id = (
-                isinstance(request_id, str)
-                and 0 < len(request_id) <= 128
-                and request_id.isascii()
-                and all(char.isalnum() or char in "_-" for char in request_id)
-                and key not in request_id
-            )
             return QwenASRResult(
                 text="",
                 empty_reason="ASR_RESPONSE_HAVE_NO_WORDS",
-                request_id=request_id if safe_id else None,
+                request_id=safe_error_token(body.get("request_id"), secrets=(key,)),
             )
-        safe_code = (
-            isinstance(code, str)
-            and 0 < len(code) <= 80
-            and code.isascii()
-            and all(char.isalnum() or char in "_.-" for char in code)
-            and key not in code
+        raise ProviderRequestError.from_response(
+            response,
+            provider="Qwen ASR",
+            operation="asr_transcription",
+            secrets=(key,),
         )
-        detail = f", code={code}" if safe_code else ""
-        raise RuntimeError(f"Qwen ASR failed (HTTP {response.status_code}{detail})")
     try:
         body = response.json()
         text = body["output"]["text"]
@@ -201,5 +173,41 @@ async def transcribe_qwen(
                 and not isinstance(v, bool)
             },
         )
-    except (ValueError, KeyError, TypeError, IndexError):
-        raise RuntimeError("Qwen ASR returned an invalid response") from None
+    except (ValueError, KeyError, TypeError, IndexError) as error:
+        raise ProviderRequestError(
+            "Qwen ASR returned an invalid response",
+            provider="Qwen ASR",
+            operation="asr_response_decode",
+            category="invalid_response",
+        ) from ValueError(f"Qwen ASR decoding failed ({type(error).__name__})")
+
+
+async def transcribe_qwen(
+    client,
+    base_url,
+    model,
+    key,
+    pcm,
+    sample_rate,
+    language,
+    vocabulary=None,
+    *,
+    retry_transport=False,
+):
+    """Retry only opted-in transient requests; observer wrappers own their budget."""
+    from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt
+
+    from tau2.utils.retry import is_retryable_provider_error, provider_retry_wait
+
+    snapshot = dict(vocabulary) if vocabulary else None
+    async for attempt in AsyncRetrying(
+        stop=stop_after_attempt(3 if retry_transport else 1),
+        wait=provider_retry_wait,
+        retry=retry_if_exception(is_retryable_provider_error),
+        sleep=_sleep,
+        reraise=True,
+    ):
+        with attempt:
+            return await _transcribe_qwen_once(
+                client, base_url, model, key, pcm, sample_rate, language, snapshot
+            )

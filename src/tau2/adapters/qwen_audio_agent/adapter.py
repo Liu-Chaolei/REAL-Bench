@@ -1,6 +1,7 @@
 """Tick adapter for a complete Gateway, orchestrator and native Qwen Code."""
 
 import base64
+import threading
 import time
 from concurrent.futures import wait
 
@@ -15,6 +16,7 @@ from tau2.config import (
 )
 from tau2.data_model.audio import AudioEncoding, AudioFormat
 from tau2.environment.execution import decode_tool_call
+from tau2.utils.errors import cleanup_steps
 from tau2.voice.audio_native.async_loop import BackgroundAsyncLoop
 from tau2.voice.audio_native.audio_converter import StreamingPcm16Converter
 
@@ -57,6 +59,8 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         self.provider = provider or QwenAgentProvider(config, trace_path)
         self._bg_loop = BackgroundAsyncLoop()
         self._connected = False
+        self._disconnect_lock = threading.RLock()
+        self.cleanup_errors = []
         self._converters = {}
         self._terminal = set()
         self._playback_started = set()
@@ -96,6 +100,10 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
             "system_metadata": {
                 **self.provider.metadata,
                 "tick_duration_ms": self.tick_duration_ms,
+                "transport": getattr(
+                    self.provider, "transport_summary", lambda: None
+                )(),
+                "cleanup_errors": list(self.cleanup_errors),
             },
         }
 
@@ -142,8 +150,8 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
                 timeout=self.config.boot_timeout_seconds + 30,
             )
             self._connected = True
-        except BaseException:
-            self.disconnect()
+        except BaseException as error:
+            self.disconnect(primary=error)
             raise
 
     async def _connect(self, policy, tools):
@@ -359,16 +367,38 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
             {"type": "playback", "event": kind, "response_id": response_id}
         )
 
-    def disconnect(self):
-        """Reject later writes and always tear down the owned system."""
-        try:
-            if self._bg_loop.is_running:
-                self._bg_loop.run_coroutine(
-                    self.provider.disconnect(),
-                    timeout=self.config.boot_timeout_seconds
-                    + DEFAULT_AUDIO_NATIVE_DISCONNECT_TIMEOUT,
+    def disconnect(self, *, primary=None):
+        """Attempt owned cleanup even when the media loop has failed."""
+        with self._disconnect_lock:
+
+            def close_connection():
+                if self._bg_loop.is_running:
+                    self._bg_loop.run_coroutine(
+                        self.provider.disconnect(primary=primary)
+                        if primary is not None
+                        else self.provider.disconnect(),
+                        timeout=self.config.boot_timeout_seconds
+                        + DEFAULT_AUDIO_NATIVE_DISCONNECT_TIMEOUT,
+                    )
+
+            def close_orphaned_runtime():
+                runtime = getattr(self.provider, "runtime", None)
+                if (
+                    runtime is not None
+                    and getattr(runtime, "container_id", None) is not None
+                ):
+                    runtime.close()
+
+            try:
+                cleanup_steps(
+                    [
+                        ("connection", close_connection),
+                        ("event_loop", self._bg_loop.stop),
+                        ("orphaned_runtime", close_orphaned_runtime),
+                    ],
+                    primary=primary,
+                    records=self.cleanup_errors,
                 )
-        finally:
-            self._bg_loop.stop()
-            self._connected = False
-            self.clear_buffers()
+            finally:
+                self._connected = False
+                self.clear_buffers()

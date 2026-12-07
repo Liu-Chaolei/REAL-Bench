@@ -18,6 +18,7 @@ from .checks import (
     event_args,
 )
 from .matching import match_operations
+from .order import operation_precedence
 
 WEIGHTS = {"tools": 25, "parameters": 35, "order": 10, "effects": 30}
 AUI = "AgentUserInterface__send_message_to_user"
@@ -234,21 +235,28 @@ def order_score(reference: list, actual: list, edges: list, matching: dict) -> d
         if left == [None] or right == [None]:
             missing.append([parent, child])
             continue
-        results = set()
+        results, bases = set(), set()
         for i in left:
             for j in right:
-                a = actual[i]["time"] if i is not None else None
-                b = actual[j]["time"] if j is not None else None
-                results.add(
-                    a < b if finite_time(a) and finite_time(b) and a != b else None
+                passed, basis = operation_precedence(
+                    actual[i] if i is not None else {},
+                    actual[j] if j is not None else {},
                 )
+                results.add(passed)
+                if basis is not None:
+                    bases.add(basis)
         passed = next(iter(results)) if len(results) == 1 else None
+        reason = (
+            next(iter(bases))
+            if len(bases) == 1
+            else "event_time_and_journal_precedence"
+        )
         units.append(
             {
                 "parent": parent,
                 "child": child,
                 "passed": passed,
-                "reason": "event_time_precedence"
+                "reason": reason
                 if passed is not None
                 else "ambiguous_matching_or_time",
             }

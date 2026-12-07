@@ -2,6 +2,7 @@
 
 import math
 
+from tau2.diagnostics.conciseness import MAX_FORMAT_REPAIRS
 from tau2.diagnostics.intent.io import canonical
 from tau2.diagnostics.request_changes import feedback_evidence
 
@@ -22,13 +23,6 @@ def build_windows(evidence):
         raise ValueError("Duplicate delivered utterance ID")
     stages = evidence.stages.get("stages", [])
     released = [s for s in stages if s.get("started")]
-    request_stages = {s["event_id"]: s["stage"] for s in released if s.get("event_id")}
-    inputs = [
-        r.model_copy(update={"stage": request_stages[r.event_id]})
-        if r.role == "user" and r.stage is None and r.event_id in request_stages
-        else r
-        for r in inputs
-    ]
     if stages:
         stage_ids = [s.get("stage") for s in stages]
         times = [s["started"].get("time") for s in released]
@@ -136,7 +130,9 @@ def preflight(evidence, options):
     return {
         "windows": [{k: w.get(k) for k in ("id", "status", "reason")} for w in windows],
         "ready_windows": len(ready),
-        "max_new_model_requests": 2 * len(ready),
+        "initial_model_requests": 2 * len(ready),
+        "max_new_model_requests": 2 * (MAX_FORMAT_REPAIRS + 1) * len(ready),
+        "max_format_repairs_per_stage": MAX_FORMAT_REPAIRS,
         "user_characters": sum(
             len(r.get("text") or "") for w in ready for r in w["users"]
         ),

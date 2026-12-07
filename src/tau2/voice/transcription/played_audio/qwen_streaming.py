@@ -17,17 +17,25 @@ from tau2.config import (
     DEFAULT_TELEPHONY_RATE,
 )
 from tau2.data_model.transcript import LiveTranscriptFragment, LiveTranscriptSnapshot
+from tau2.utils.errors import ProviderRequestError, error_detail, safe_error_token
 from tau2.voice.qwen_asr import qwen_streaming_asr_url, transcribe_qwen
 from tau2.voice.transcription.played_audio.qwen import (
     QwenPlayedAudioTranscriber,
 )
 
 
-class _ASRTaskFailure(RuntimeError):
+class _ASRTaskFailure(ProviderRequestError):
     """Classify service failures without retaining private provider messages."""
 
-    def __init__(self, code):
-        super().__init__("Qwen ASR task failed")
+    def __init__(self, code, *, secrets=()):
+        code = safe_error_token(code, secrets=secrets, limit=80)
+        super().__init__(
+            "Qwen ASR task failed",
+            provider="Qwen ASR",
+            operation="asr_streaming",
+            category="service",
+            code=code,
+        )
         normalized = (
             code.lower().replace("_", "").replace(".", "")
             if isinstance(code, str)
@@ -41,6 +49,7 @@ class _ASRTaskFailure(RuntimeError):
             "requesttimeout",
             "throttling",
             "throttlingratelimit",
+            "throttlingratequota",
             "toomanyrequests",
         }
 
@@ -51,6 +60,24 @@ def _retryable(error):
     if isinstance(error, InvalidStatus):
         return error.response.status_code in {408, 429, 500, 502, 503, 504}
     return isinstance(error, (TimeoutError, OSError, ConnectionClosed))
+
+
+def _safe_streaming_failure(error):
+    if isinstance(error, ProviderRequestError):
+        return error
+    status = error.response.status_code if isinstance(error, InvalidStatus) else None
+    failure = ProviderRequestError(
+        f"Qwen streaming ASR failed ({type(error).__name__})",
+        provider="Qwen ASR",
+        operation="asr_streaming",
+        category="http"
+        if status is not None
+        else ("connection" if _retryable(error) else "invalid_response"),
+        status_code=status,
+    )
+    # Retain type information, not native exception messages/handshake bodies.
+    failure.__cause__ = RuntimeError(type(error).__name__)
+    return failure
 
 
 class _SpeechSession(BaseModel):
@@ -284,10 +311,7 @@ class QwenStreamingPlayedAudioTranscriber(QwenPlayedAudioTranscriber):
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            # Provider error bodies, URLs and exception strings can contain keys.
-            self.failure = RuntimeError(
-                f"Qwen streaming ASR failed ({type(error).__name__})"
-            )
+            self.failure = _safe_streaming_failure(error)
 
     def _record(self, session, kind, **fields):
         record = {
@@ -322,7 +346,10 @@ class QwenStreamingPlayedAudioTranscriber(QwenPlayedAudioTranscriber):
                 return
             except Exception as error:
                 attempt.update(
-                    status="failed", reason=type(error).__name__, phase=session.status
+                    status="failed",
+                    reason=type(error).__name__,
+                    phase=session.status,
+                    error_detail=error_detail(_safe_streaming_failure(error)),
                 )
                 retry = number < retries and _retryable(error)
                 if retry and not session.replay_available:
@@ -418,7 +445,10 @@ class QwenStreamingPlayedAudioTranscriber(QwenPlayedAudioTranscriber):
                         if event["header"].get("task_id") != task_id:
                             raise ValueError("ASR task identity mismatch")
                         if kind == "task-failed":
-                            raise _ASRTaskFailure(event["header"].get("error_code"))
+                            raise _ASRTaskFailure(
+                                event["header"].get("error_code"),
+                                secrets=(self._key,),
+                            )
                         self._process_event(session, event)
                         if kind == "task-started":
                             started.set()

@@ -10,6 +10,7 @@ from tau2.diagnostics.collect import EvidenceRecorder
 from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter, metadata
 from tau2.diagnostics.intent.io import write_json
 from tau2.domains.gaia2.utils import resolve_assets
+from tau2.utils.errors import error_detail, safe_error_text
 
 
 class NoModel:
@@ -101,7 +102,8 @@ def check_one(args):
     except Exception as exc:
         diagnostic = {
             "status": "grader_error",
-            "reason": type(exc).__name__ + ": " + str(exc),
+            "reason": type(exc).__name__ + ": " + (safe_error_text(str(exc)) or ""),
+            "error_detail": error_detail(exc, include_message=True),
         }
     write_json(Path(output) / task.id / "diagnostics.json", diagnostic)
     return result | {

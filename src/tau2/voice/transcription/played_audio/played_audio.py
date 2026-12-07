@@ -10,6 +10,7 @@ import httpx
 
 from tau2.config import DEFAULT_TELEPHONY_RATE
 from tau2.data_model.transcript import LiveTranscriptFragment
+from tau2.utils.errors import ProviderRequestError, error_detail
 
 
 class SegmentedPlayedAudioTranscriber:
@@ -79,7 +80,10 @@ class SegmentedPlayedAudioTranscriber:
         self._reviewed.clear()
         self.reviews.clear()
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=30, trust_env=self._http_trust_env)
+            self._client = httpx.AsyncClient(
+                timeout=getattr(self.config, "asr_http_timeout_seconds", 30),
+                trust_env=self._http_trust_env,
+            )
         self.worker = asyncio.create_task(self._recognize())
 
     async def send(self, pcm):
@@ -89,6 +93,8 @@ class SegmentedPlayedAudioTranscriber:
     async def send_native(self, pcm, sample_rate):
         """Segment played PCM16 at its actual rate, without a telephony hop."""
         if self.failure:
+            if isinstance(self.failure, ProviderRequestError):
+                raise self.failure
             raise RuntimeError(
                 f"{self.display_name} observer transcription unavailable"
             ) from self.failure
@@ -196,6 +202,8 @@ class SegmentedPlayedAudioTranscriber:
     def drain(self):
         """Release only recognition results completed by this playback tick."""
         if self.failure:
+            if isinstance(self.failure, ProviderRequestError):
+                raise self.failure
             raise RuntimeError(
                 f"{self.display_name} observer transcription unavailable"
             ) from self.failure
@@ -207,13 +215,33 @@ class SegmentedPlayedAudioTranscriber:
     async def flush_pending(self):
         """Submit the final played-audio fragment before the observer closes."""
         if self.failure:
+            if isinstance(self.failure, ProviderRequestError):
+                raise self.failure
             raise RuntimeError(
                 f"{self.display_name} observer transcription unavailable"
             ) from self.failure
         self._queue_pending()
-        timeout = float(getattr(self.config, "request_timeout_seconds", 30)) + 1
-        await asyncio.wait_for(self._segments.join(), timeout=timeout)
-        return self.drain()
+        timeout = getattr(
+            self,
+            "finalization_timeout_seconds",
+            float(getattr(self.config, "request_timeout_seconds", 30)) + 1,
+        )
+        joined = asyncio.create_task(self._segments.join())
+        try:
+            await asyncio.wait(
+                {joined, self.worker},
+                timeout=timeout,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            # A failed worker can leave queued segments behind; expose its
+            # original error rather than replacing it with a queue-drain timeout.
+            fragments = self.drain()
+            if not joined.done():
+                raise TimeoutError(f"{self.display_name} ASR finalization timed out")
+            return fragments
+        finally:
+            joined.cancel()
+            await asyncio.gather(joined, return_exceptions=True)
 
     def summary(self):
         """Record the segment method and its actual release delay explicitly."""
@@ -305,10 +333,12 @@ class SegmentedPlayedAudioTranscriber:
                     timeout=self.config.asr_recheck_timeout_seconds,
                 )
                 result.update(status="ok", review_text=review)
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError as error:
                 result["status"] = "timeout"
-            except Exception:
+                result["error_detail"] = error_detail(error, include_message=True)
+            except Exception as error:
                 result["status"] = "error"
+                result["error_detail"] = error_detail(error, include_message=True)
             result["latency_seconds"] = time.monotonic() - started
         self._review_cache[key] = result
         self.reviews.append(result)

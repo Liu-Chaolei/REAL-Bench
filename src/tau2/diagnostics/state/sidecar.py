@@ -15,6 +15,7 @@ from tau2.diagnostics.state.capture import CAPTURE_VERSION
 from tau2.diagnostics.state.models import DialogueEvent
 from tau2.diagnostics.state.projector import StateProjector
 from tau2.diagnostics.state.semantic import SemanticInterpreter
+from tau2.utils.errors import error_detail
 
 
 class StateShadowWorker:
@@ -130,6 +131,7 @@ class StateShadowWorker:
                                 "sequence": event.sequence,
                                 "event_id": event.event_id,
                                 "reason": type(exc).__name__,
+                                "error_detail": error_detail(exc, include_message=True),
                             }
                         )
                     next_sequence += 1
@@ -166,7 +168,11 @@ class StateShadowWorker:
         self.thread.join()
         if self._error is not None:
             self.failed_events.append(
-                {"reason": "state_worker_failed", "error": type(self._error).__name__}
+                {
+                    "reason": "state_worker_failed",
+                    "error": type(self._error).__name__,
+                    "error_detail": error_detail(self._error, include_message=True),
+                }
             )
         if any(
             row.get("kind") == "state_dialogue_capture"

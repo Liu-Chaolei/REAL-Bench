@@ -6,17 +6,55 @@ import json
 import queue
 import selectors
 import subprocess
+import sys
 import tempfile
 import threading
 import uuid
-from concurrent.futures import Future
+from concurrent.futures import CancelledError, Future
 from pathlib import Path
 
 from tau2.data_model.saasr import SaasrConfig
+from tau2.utils.errors import (
+    ProviderRequestError,
+    cleanup_steps,
+    safe_error_text,
+    safe_error_token,
+)
 
 
-class SaasrWorkerError(RuntimeError):
+class SaasrWorkerError(ProviderRequestError):
     """Synthesis infrastructure failed; never substitute a different renderer."""
+
+    def __init__(
+        self,
+        message,
+        *,
+        operation="saasr_worker",
+        code=None,
+        request_id=None,
+        provider_message=None,
+    ):
+        super().__init__(
+            message,
+            provider="SAASR",
+            operation=operation,
+            category="worker",
+            code=code,
+            request_id=request_id,
+            provider_message=provider_message,
+        )
+
+
+def saasr_failure(error, *, operation):
+    """Preserve one worker failure or wrap an original cause once for handoff."""
+    if isinstance(error, SaasrWorkerError):
+        return error
+    failure = SaasrWorkerError(
+        f"SAASR {operation} failed ({type(error).__name__})",
+        operation=operation,
+    )
+    failure.__cause__ = error
+    return failure
 
 
 class Worker:
@@ -38,8 +76,8 @@ class Worker:
                 stderr=self.log,
                 bufsize=0,
             )
-        except BaseException:
-            self.log.close()
+        except BaseException as error:
+            cleanup_steps([("saasr_worker_log", self.log.close)], primary=error)
             raise
         self.queue = queue.PriorityQueue()
         self.counter = itertools.count()
@@ -106,11 +144,24 @@ class Worker:
                     raise SaasrWorkerError("Mismatched SAASR worker response ID")
                 if "error" in reply:
                     error = reply["error"]
-                    raise SaasrWorkerError(f"SAASR {error['type']}: {error['message']}")
+                    kind = safe_error_token(error.get("type"))
+                    detail = safe_error_text(error.get("message"))
+                    raise SaasrWorkerError(
+                        f"SAASR {kind or 'worker error'}: {detail or 'No safe service detail'}",
+                        operation=str(payload.get("op", "saasr_worker")),
+                        code=kind,
+                        request_id=identifier,
+                        provider_message=detail,
+                    )
                 future.set_result(reply["result"])
+            except CancelledError as error:
+                if not future.done():
+                    future.set_exception(error)
             except Exception as error:
                 if not future.done():
-                    future.set_exception(SaasrWorkerError(str(error)))
+                    future.set_exception(
+                        saasr_failure(error, operation="worker_protocol")
+                    )
             finally:
                 self.queue.task_done()
 
@@ -120,19 +171,31 @@ class Worker:
             if self.closed:
                 return
             self.closed = True
-            self._terminate()
+
+        def stop_thread():
             self.queue.put((-100, next(self.counter), Future(), None, 0))
-        self.thread.join(timeout=6)
-        while True:
-            try:
-                _, _, future, _, _ = self.queue.get_nowait()
-                future.cancel()
-                self.queue.task_done()
-            except queue.Empty:
-                break
-        self.process.stdin.close()
-        self.process.stdout.close()
-        self.log.close()
+            self.thread.join(timeout=6)
+
+        def cancel_pending():
+            while True:
+                try:
+                    _, _, future, _, _ = self.queue.get_nowait()
+                    future.cancel()
+                    self.queue.task_done()
+                except queue.Empty:
+                    break
+
+        cleanup_steps(
+            [
+                ("saasr_process", self._terminate),
+                ("saasr_thread", stop_thread),
+                ("saasr_pending", cancel_pending),
+                ("saasr_stdin", self.process.stdin.close),
+                ("saasr_stdout", self.process.stdout.close),
+                ("saasr_worker_log", self.log.close),
+            ],
+            primary=sys.exception(),
+        )
 
     def _terminate(self):
         # Give a container launcher time to stop its owned container before
@@ -170,8 +233,8 @@ class WorkerPool:
                 raise SaasrWorkerError("Unsupported SAASR worker protocol")
             if any(i != self.identities[0] for i in self.identities):
                 raise SaasrWorkerError("SAASR workers must use identical software")
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            cleanup_steps([("saasr_pool_startup", self.close)], primary=error)
             raise
 
     def submit(self, payload, *, prepare=False):
@@ -191,11 +254,10 @@ class WorkerPool:
         """Release all model processes owned by this pool."""
         with self.session_lock:
             sessions = list(self.sessions)
-        for session in sessions:
-            session.close()
-        for worker in self.workers:
-            worker.close()
-        self.directory.cleanup()
+        actions = [("saasr_session", session.close) for session in sessions]
+        actions.extend(("saasr_worker", worker.close) for worker in self.workers)
+        actions.append(("saasr_worker_directory", self.directory.cleanup))
+        cleanup_steps(actions, primary=sys.exception())
 
     def register_session(self, session):
         """Retain unfinished startup resources until batch cleanup, even after an exception."""

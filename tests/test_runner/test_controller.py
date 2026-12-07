@@ -126,6 +126,85 @@ def test_stale_worker_cannot_abort_controller(controller):
     assert controller.fatal_error is None
 
 
+def test_requeued_worker_failure_is_retained_after_success(controller):
+    first = controller.handle_lease("w1")
+    unit = WorkUnit.model_validate(first["unit"])
+    with _client(controller) as http_client:
+        client = ControllerClient(client=http_client)
+        detail = {
+            "error_type": "TimeoutError",
+            "message": "provider deadline",
+            "request_id": "request-7",
+        }
+        assert (
+            client.fail("w1", unit.unit_id, "timeout", error_details=detail)["status"]
+            == "requeued"
+        )
+    run = controller.runs[unit.run_id]
+    records = list((run.save_dir / "artifacts" / "worker_failures").glob("*.json"))
+    assert len(records) == 1
+    assert json.loads(records[0].read_text())["attempts"][0]["error_detail"] == detail
+    # Old/stale reports must not append a duplicate failure.
+    assert (
+        controller.handle_fail("old-worker", unit.unit_id, "stale")["status"] == "stale"
+    )
+    while True:
+        retry = WorkUnit.model_validate(controller.handle_lease("w2")["unit"])
+        if retry.unit_id == unit.unit_id:
+            break
+    assert (
+        controller.handle_complete(
+            "w2", retry.unit_id, _make_sim(retry).model_dump(mode="json")
+        )["status"]
+        == "ok"
+    )
+    saved = next(
+        s for s in _load_sims(controller.save_path) if s["task_id"] == unit.task_id
+    )
+    assert saved["termination_reason"] == "user_stop"
+    assert len(saved["info"]["worker_attempt_errors"]) == 1
+    assert saved["info"]["worker_attempt_errors"][0]["error_detail"] == detail
+
+
+@pytest.mark.parametrize("error_field", ["error", "audio_renderer_error"])
+def test_requeued_infrastructure_result_keeps_both_attempt_causes(
+    controller, error_field
+):
+    unit = WorkUnit.model_validate(controller.handle_lease("w1")["unit"])
+    sim = _make_sim(unit, TerminationReason.INFRASTRUCTURE_ERROR)
+    detail_field = "error_detail" if error_field == "error" else error_field + "_detail"
+    sim.info = {
+        error_field: "first provider timeout",
+        detail_field: {"error_type": "TimeoutError"},
+    }
+    assert (
+        controller.handle_complete("w1", unit.unit_id, sim.model_dump(mode="json"))[
+            "status"
+        ]
+        == "requeued"
+    )
+    while True:
+        retry = WorkUnit.model_validate(controller.handle_lease("w2")["unit"])
+        if retry.unit_id == unit.unit_id:
+            break
+    detail = {"error_type": "ConnectionError", "message": "second failure"}
+    assert (
+        controller.handle_fail(
+            "w2", retry.unit_id, "connection failed", error_details=detail
+        )["status"]
+        == "dead"
+    )
+    assert controller.flush_dead_units() == 1
+    saved = next(
+        s for s in _load_sims(controller.save_path) if s["task_id"] == unit.task_id
+    )
+    assert saved["termination_reason"] == "infrastructure_error"
+    assert saved["info"]["error_type"] == "WorkerFailure"
+    assert [
+        r["error_detail"]["error_type"] for r in saved["info"]["worker_attempt_errors"]
+    ] == ["TimeoutError", "ConnectionError"]
+
+
 def test_driver_surfaces_fatal_error_and_stops_workers(
     controller, monkeypatch, tmp_path
 ):
@@ -487,3 +566,42 @@ class TestMultiRunMonitorKeys:
         hb.beat()
         assert client.calls[-1] == ["u1"]
         assert hb.lost == set()
+
+
+@pytest.mark.parametrize("via_fail", [False, True])
+def test_permanent_provider_failure_is_saved_without_requeue_or_batch_abort(
+    controller, via_fail
+):
+    unit = WorkUnit.model_validate(controller.handle_lease("w1")["unit"])
+    detail = {
+        "error_type": "ProviderRequestError",
+        "code": "Arrearage",
+        "request_id": "req-debt-42",
+        "retryable": False,
+    }
+    if via_fail:
+
+        def submit(worker):
+            return controller.handle_fail(
+                worker,
+                unit.unit_id,
+                "account not in good standing",
+                error_details=detail,
+            )
+    else:
+        sim = _make_sim(unit, TerminationReason.INFRASTRUCTURE_ERROR)
+        sim.info = {"error_detail": detail}
+
+        def submit(worker):
+            return controller.handle_complete(
+                worker, unit.unit_id, sim.model_dump(mode="json")
+            )
+
+    assert submit("stale-worker")["status"] == "stale"
+    assert submit("w1")["status"] == "ok"
+    saved = _load_sims(controller.save_path)
+    assert len(saved) == 1 and saved[0]["info"]["error_detail"] == detail
+    assert controller.fatal_error is None
+    next_unit = controller.handle_lease("w2")
+    assert next_unit["status"] == "unit"
+    assert next_unit["unit"]["task_id"] != unit.task_id

@@ -26,7 +26,7 @@ from tau2.data_model.simulation import SimulationRun, TextRunConfig, VoiceRunCon
 from tau2.data_model.tasks import Task
 from tau2.evaluator.evaluator import EvaluationType
 from tau2.runner.work import WorkUnit
-from tau2.utils.errors import NonRetryableError
+from tau2.utils.errors import NonRetryableError, error_detail, safe_error_text
 
 AUTH_TOKEN_ENV = "TAU2_CONTROLLER_TOKEN"
 
@@ -87,7 +87,13 @@ class ControllerClient:
         )
 
     def fail(
-        self, worker_id: str, unit_id: str, error: str, *, fatal: bool = False
+        self,
+        worker_id: str,
+        unit_id: str,
+        error: str,
+        *,
+        fatal: bool = False,
+        error_details: Optional[dict] = None,
     ) -> dict:
         return self._post(
             "/fail",
@@ -96,6 +102,9 @@ class ControllerClient:
                 "unit_id": unit_id,
                 "error": error,
                 "fatal": fatal,
+                **(
+                    {"error_detail": error_details} if error_details is not None else {}
+                ),
             },
         )
 
@@ -244,12 +253,14 @@ def worker_loop(
                 try:
                     sim = future.result()
                 except BaseException as e:
-                    logger.error(f"Unit {unit_id} failed in worker: {e}")
+                    safe_message = safe_error_text(str(e)) or type(e).__name__
+                    logger.error(f"Unit {unit_id} failed in worker: {safe_message}")
                     resp = client.fail(
                         worker_id,
                         unit_id,
-                        f"{type(e).__name__}: {e}",
+                        f"{type(e).__name__}: {safe_message}",
                         fatal=isinstance(e, NonRetryableError),
+                        error_details=error_detail(e, include_message=True),
                     )
                 else:
                     resp = client.complete(

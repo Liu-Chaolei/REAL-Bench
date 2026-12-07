@@ -9,6 +9,7 @@ from tau2.diagnostics.state.models import (
     StateItem,
     StateTransition,
 )
+from tau2.utils.errors import error_detail
 
 PROJECTOR_VERSION = "tau-dialogue-state/8"
 STAGE_ITEM_PREFIX = "business:stage:"
@@ -375,6 +376,7 @@ class StateProjector:
                 window.scoreable = False
                 issue = dict(
                     event_id=event.event_id,
+                    error_detail=error_detail(exc, include_message=True),
                     reason=(
                         "interpretation_format_error"
                         if getattr(exc, "diagnostic", None)

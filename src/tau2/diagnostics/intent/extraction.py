@@ -19,6 +19,7 @@ from tau2.diagnostics.intent.io import canonical, digest
 from tau2.diagnostics.intent.types import JsonModel, TextRecord
 from tau2.diagnostics.intent.units import validate_references
 from tau2.diagnostics.intent.validation import validate_annotations, validate_intent
+from tau2.utils.errors import error_detail
 
 EXTRACTION_POLICY = """Return JSON with intent and optional external evidence. The provided
 schema and its descriptions define the common interface. Extract only requirements
@@ -205,6 +206,7 @@ async def extract(
             "status": "error",
             "reason": type(exc).__name__,
             "error_detail": str(exc) if hasattr(exc, "responses") else None,
+            "error_details": error_detail(exc, include_message=True),
             "configuration_error": getattr(exc, "configuration_error", None),
             "raw_responses": getattr(exc, "responses", []),
             "attempts": getattr(exc, "attempts", 0),

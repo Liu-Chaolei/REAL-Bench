@@ -8,8 +8,9 @@ See the [API configuration guide](../../docs/api-configuration.md).
 
 `qwen_agent` connects the real Gateway, native task runtime and Qwen Code ACP
 backend to τ-Voice. It is separate from `qwen`, which calls a DashScope model
-directly. The Qwen checkout is archived at its clean git revision and is never
-edited by the integration at runtime. The scenario-clock image includes Qwen's
+directly. The Qwen checkout is archived at its clean git revision. Reviewed
+Gateway error patches are applied with before/after hash checks at image build
+time; the integration does not edit that source at runtime. The scenario-clock image includes Qwen's
 optional frontend time-provider interface (source commit `02426d5`).
 
 Supported runs are **English Gaia2**, with the normal Qwen routing and native
@@ -45,6 +46,39 @@ For frontend-only updates, `--base-image <existing-image>` reuses a previously
 verified runtime after checking its Qwen source revision, source archive hash,
 capabilities and both dependency locks. The resulting image must retain the
 base's exact filesystem layers and passes the same complete image contracts.
+
+The bridge and Gateway repairs are applied by the full `Dockerfile` and
+`Dockerfile.frontend` build paths. Rebuild with `build_image.py` using a clean
+Qwen checkout at the pinned source revision and a new output tag, then set the
+Agent config's `image` explicitly to that verified image. Existing published
+images do not gain container-side fixes when the host Python code is updated.
+The committed defaults keep their existing image; local repair tags are not
+assumed to be available in a registry. `Dockerfile.bridge`, `Dockerfile.gateway`
+and `Dockerfile.audio-errors` also support overlays on verified existing images;
+pass the intended `BASE_IMAGE` and record its immutable `BASE_IMAGE_ID`.
+
+The Gateway patch targets source revision
+`02426d53050d3e7be59d45e5b4646e3c4e7c0dd9`. Its manifest checks every affected
+file's before/after SHA-256 and rejects other source contents instead of guessing.
+It accepts an already-patched matching source without applying the changes twice.
+
+The Gateway emits safe `voice.provider_error` details for provider envelopes,
+handshake failures and abnormal closes. Native classification distinguishes fatal
+provider errors from temporary recovery. Explicit fatal errors preserve the code,
+message and request ID and stop retries for the affected task, without aborting
+the batch. Structured details remain compatible with message-only error events.
+
+Bridge cleanup retains the first failure and attempts every owned resource in
+its existing order. Socket errors, closure and signals share one shutdown promise,
+with an 8-second per-step deadline and a 20-second async cleanup budget.
+
+The cascaded audio gateway retries temporary ASR/TTS failures at most once by
+default (`speech_to_speech.audio_max_retries`, 0–3 retries). Its SDK deadline
+covers the full upstream retry budget. Exhausted or permanent errors are reported
+to the bridge with bounded, redacted details, and SDK retries cannot start another
+upstream budget. Cancellation remains cancellation; it does not replay emitted
+speech or business tool calls. Caller MiMo TTS and playback observer retries have
+their own existing, separate budgets.
 
 Platform-injected home/shared-volume mounts are supported. Before any native
 preflight or model startup, the external launcher creates a private filesystem

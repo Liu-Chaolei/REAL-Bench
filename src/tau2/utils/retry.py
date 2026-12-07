@@ -1,5 +1,9 @@
 """Retry utilities for external API calls using tenacity."""
 
+import errno
+import random
+
+import httpx
 from loguru import logger
 from tenacity import (
     retry,
@@ -15,6 +19,40 @@ from tau2.config import (
     DEFAULT_RETRY_MIN_WAIT,
     DEFAULT_RETRY_MULTIPLIER,
 )
+from tau2.utils.errors import ProviderRequestError
+
+_retry_random = random.SystemRandom()
+
+
+def is_retryable_provider_error(error):
+    """Retry known temporary provider failures within a bounded wait budget."""
+    if not isinstance(error, ProviderRequestError):
+        return False
+    if error.retryable is False:
+        return False
+    if (error.retry_after_seconds or 0) > DEFAULT_RETRY_MAX_WAIT:
+        # Do not retry sooner than the provider allows, or sleep unboundedly.
+        return False
+    return error.category in {"connection", "timeout"} or (
+        error.category == "http"
+        and error.status_code in {408, 409, 429, 500, 502, 503, 504}
+    )
+
+
+def provider_retry_wait(retry_state):
+    """Respect Retry-After; otherwise use bounded jitter without task RNG state."""
+    error = retry_state.outcome.exception()
+    if (
+        isinstance(error, ProviderRequestError)
+        and error.retry_after_seconds is not None
+    ):
+        return min(DEFAULT_RETRY_MAX_WAIT, error.retry_after_seconds)
+    backoff = DEFAULT_RETRY_MULTIPLIER * 2 ** (retry_state.attempt_number - 1)
+    return min(
+        DEFAULT_RETRY_MAX_WAIT,
+        max(DEFAULT_RETRY_MIN_WAIT, backoff) + _retry_random.uniform(0, 1),
+    )
+
 
 try:
     import websockets
@@ -35,9 +73,12 @@ def log_retry_attempt(retry_state):
     # Include status code if available (e.g., from ElevenLabs ApiError)
     status_code = getattr(exception, "status_code", None)
     status_info = f" (HTTP {status_code})" if status_code else ""
+    name = getattr(retry_state.fn, "__name__", None) or getattr(
+        exception, "operation", "provider_request"
+    )
 
     logger.warning(
-        f"[Retry {attempt}/{max_attempts}] {retry_state.fn.__name__} failed{status_info}, "
+        f"[Retry {attempt}/{max_attempts}] {name} failed{status_info}, "
         f"retrying in {wait_time:.1f}s. Error: {exception.__class__.__name__}: {str(exception)[:200]}"
     )
 
@@ -57,19 +98,59 @@ api_retry = retry(
 )
 
 
-TTS_RETRY_ATTEMPTS = 5
-TTS_RETRY_MIN_WAIT = 2.0
-TTS_RETRY_MAX_WAIT = 20.0
+# TTS-specific retry decorator
+# Retries on connection errors, timeouts, and transient server errors from TTS APIs
+# Works with any API that has a status_code attribute (ElevenLabs, etc.)
+# Also handles httpx-specific timeout and connection errors
+def _is_retryable_tts_error(e: Exception) -> bool:
+    """Check if an exception should trigger a TTS retry."""
+    if isinstance(e, ProviderRequestError):
+        if e.operation == "tts_download":
+            # The download owns its retries; do not synthesize the text again.
+            return False
+        return is_retryable_provider_error(e)
+    if isinstance(
+        e, (FileNotFoundError, PermissionError, IsADirectoryError, NotADirectoryError)
+    ):
+        return False
+    # Connection and timeout errors (built-in)
+    if isinstance(e, (ConnectionError, TimeoutError)):
+        return True
+    if isinstance(e, OSError) and e.errno in {
+        errno.ECONNRESET,
+        errno.ECONNREFUSED,
+        errno.ECONNABORTED,
+        errno.ETIMEDOUT,
+        errno.EPIPE,
+        errno.ENETUNREACH,
+        errno.EHOSTUNREACH,
+    }:
+        return True
+    # httpx-specific exceptions (used by ElevenLabs client)
+    if isinstance(e, (httpx.TimeoutException, httpx.NetworkError)):
+        return True
+    # Catch timeout errors from any library by checking class name
+    # (covers httpcore.ReadTimeout, urllib3.ReadTimeoutError, requests.ReadTimeout, etc.)
+    exc_name = type(e).__name__.lower()
+    if "timeout" in exc_name or "readtimeout" in exc_name:
+        return True
+    # HTTP status code based retries
+    if hasattr(e, "status_code") and e.status_code is not None:
+        # Retry on rate limiting (429), conflict (409), and server errors (5xx)
+        if e.status_code == 429 or e.status_code == 409 or e.status_code >= 500:
+            return True
+        # Log why we're NOT retrying for other HTTP errors
+        logger.debug(
+            f"TTS error not retried (HTTP {e.status_code} is not retryable): "
+            f"{e.__class__.__name__}"
+        )
+    return False
 
 
 tts_retry = retry(
-    stop=stop_after_attempt(TTS_RETRY_ATTEMPTS),
-    wait=wait_exponential(
-        multiplier=DEFAULT_RETRY_MULTIPLIER,
-        min=TTS_RETRY_MIN_WAIT,
-        max=TTS_RETRY_MAX_WAIT,
-    ),
-    retry=retry_if_exception_type(Exception),
+    stop=stop_after_attempt(DEFAULT_RETRY_ATTEMPTS),
+    wait=provider_retry_wait,
+    retry=retry_if_exception(_is_retryable_tts_error),
     before_sleep=log_retry_attempt,
     reraise=True,
 )

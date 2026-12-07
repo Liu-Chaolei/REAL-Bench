@@ -19,6 +19,12 @@ from tau2.adapters.qwen_audio_agent.config import (
 
 ROOT = Path(__file__).resolve().parents[2] / "integrations/qwen_audio_agent/speech"
 spec = importlib.util.spec_from_file_location(
+    "provider_errors", ROOT / "provider_errors.py"
+)
+provider_errors = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = provider_errors
+spec.loader.exec_module(provider_errors)
+spec = importlib.util.spec_from_file_location(
     "qwen_frontend_audio_gateway", ROOT / "mimo_gateway.py"
 )
 gateway = importlib.util.module_from_spec(spec)
@@ -190,7 +196,9 @@ def test_qwen_errors_are_sanitized(failure):
             files={"file": ("speech.wav", wav(16000), "audio/wav")},
             data={"model": "qwen-audio-3.1-asr-flash"},
         )
-    assert response.status_code == (504 if failure == "timeout" else 502)
+    assert response.status_code == (
+        401 if failure == "http" else 504 if failure == "timeout" else 502
+    )
     assert "Qwen ASR" in response.text and "private" not in response.text
 
 

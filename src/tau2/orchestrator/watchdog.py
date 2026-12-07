@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tau2.data_model.message import SystemMessage, UserMessage
 from tau2.data_model.semantic_communication import SemanticCommunicateSettings
+from tau2.utils.errors import error_detail
 from tau2.utils.llm_utils import extract_json_from_llm_response, generate
 
 
@@ -183,6 +184,7 @@ class WatchdogController:
         self._judge_thread: threading.Thread | None = None
         self._judge_queue: queue.Queue[WatchdogVerdict] = queue.Queue(maxsize=1)
         self.checkpoints: list[dict] = []
+        self.judge_errors: list[dict] = []
 
     def heartbeat(self, tick: int, phase: str) -> None:
         """Record a small in-memory heartbeat; no per-tick file is written."""
@@ -240,6 +242,13 @@ class WatchdogController:
                 extract_json_from_llm_response(response.content or "{}")
             )
         except Exception as error:
+            self.judge_errors.append(
+                {
+                    "phase": self.last_phase,
+                    "tick": self.last_tick,
+                    "error_detail": error_detail(error, include_message=True),
+                }
+            )
             verdict = WatchdogVerdict(
                 decision="uncertain",
                 state="unknown",
@@ -326,6 +335,7 @@ class WatchdogController:
             "phase_age_seconds": round(time.monotonic() - self.phase_started, 3),
             "heartbeat_stale": self.stale,
             "checkpoints": list(self.checkpoints),
+            "judge_errors": list(self.judge_errors),
         }
 
 

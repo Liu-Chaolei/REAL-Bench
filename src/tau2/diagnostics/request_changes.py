@@ -63,12 +63,46 @@ Updates and their acknowledgements are one interaction, not duplicate execution.
 """
 
 
+def request_stage_inputs(inputs, stages):
+    """Assign delivered user requests by unique, released scenario event IDs.
+
+    A grouped utterance may start with silence before its stage's first spoken
+    chunk. Its recorded request ID takes precedence over that group's tick
+    boundary. Copy only changed rows; never add text or mark delivery complete.
+    """
+    by_event = {}
+    ambiguous = set()
+    for stage in stages:
+        event_id = stage.get("event_id")
+        if not event_id or not stage.get("started"):
+            continue
+        if event_id in by_event:
+            ambiguous.add(event_id)
+        by_event[event_id] = stage["stage"]
+    return [
+        row.model_copy(update={"stage": by_event[row.event_id]})
+        if row.role == "user"
+        and row.event_id in by_event
+        and row.event_id not in ambiguous
+        and row.stage != by_event[row.event_id]
+        else row
+        for row in inputs
+    ]
+
+
 def feedback_evidence(evidence):
     """Expose delivered management requests as substage boundaries for feedback.
 
     This is a view, not a rewritten execution trace. Original task stages and
     user records remain unchanged. All existing feedback formulas are reused.
     """
+    # Normalize against the original scenario before management subwindows
+    # replace its stage IDs/boundaries. This also repairs historical evidence.
+    inputs = request_stage_inputs(
+        evidence.user_inputs, evidence.stages.get("stages", [])
+    )
+    if any(new is not old for new, old in zip(inputs, evidence.user_inputs)):
+        evidence = evidence.model_copy(update={"user_inputs": inputs})
     requests = [
         request
         for metric in mechanism_summaries(evidence)

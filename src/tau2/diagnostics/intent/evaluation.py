@@ -14,6 +14,7 @@ from tau2.diagnostics.intent.generation import generate_json, provenance
 from tau2.diagnostics.intent.io import canonical, digest
 from tau2.diagnostics.intent.types import JsonModel
 from tau2.diagnostics.intent.units import build_items
+from tau2.utils.errors import error_detail
 
 METHOD = "bidirectional_text"
 DIRECTIONS = ("forward", "backward")
@@ -287,6 +288,7 @@ async def check_direction(
         return result | {
             "status": "error",
             "reason": type(exc).__name__,
+            "error_detail": error_detail(exc, include_message=True),
             "configuration_error": getattr(exc, "configuration_error", None),
             "raw_responses": getattr(exc, "responses", []),
             "attempts": getattr(exc, "attempts", 0),

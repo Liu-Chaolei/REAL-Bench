@@ -73,6 +73,7 @@ from tau2.user.user_simulator_base import (
     UserState,
     ValidUserInputMessage,
 )
+from tau2.utils.errors import error_detail, safe_error_text
 from tau2.utils.llm_utils import generate
 from tau2.utils.transcript.linearization import merge_homogeneous_chunks
 from tau2.utils.utils import get_now
@@ -1115,6 +1116,7 @@ class VoiceStreamingUserSimulator(
             "candidate_recovery": list(self._candidate_recovery_events),
             "candidate_max_retries": self.candidate_max_retries,
             "candidate_recovery_enabled": self.scenario_constraints is not None,
+            "empty_reply_recovery_enabled": True,
             "dynamic_followup": list(self._dynamic_followup_events),
             "hidden_intent": list(self._hidden_intent_events),
         }
@@ -1272,6 +1274,10 @@ class VoiceStreamingUserSimulator(
             return None
         try:
             message, generated = task.future.result()
+        except CancelledError:
+            self._generation_task = None
+            self._voice_event("cancelled", task, state, reason=task.discard_reason)
+            return None
         except Exception:
             self._generation_task = None
             self._voice_event("failed", task, state)
@@ -2043,6 +2049,7 @@ class VoiceStreamingUserSimulator(
                     context_reply = None
                     context_fallback = False
                     context_error = None
+                    context_error_detail = None
                     try:
                         context_classification, context_reply = classify_status_affect(
                             model=followup_model,
@@ -2061,7 +2068,10 @@ class VoiceStreamingUserSimulator(
                             linearized_messages, self._released_scenario_facts
                         )
                         context_fallback = True
-                        context_error = f"{type(error).__name__}: {error}"
+                        context_error = (
+                            f"{type(error).__name__}: {safe_error_text(str(error))}"
+                        )
+                        context_error_detail = error_detail(error, include_message=True)
                     dynamic_context_hash = hashlib.sha256(
                         json.dumps(
                             {
@@ -2138,6 +2148,7 @@ class VoiceStreamingUserSimulator(
                             ),
                             "context_fallback": context_fallback,
                             "context_error": context_error,
+                            "context_error_detail": context_error_detail,
                             "context_generation_time_seconds": (
                                 context_reply.generation_time_seconds
                                 if context_reply is not None
@@ -2160,7 +2171,8 @@ class VoiceStreamingUserSimulator(
                             "accepted": False,
                             "fallback": True,
                             "reason": type(error).__name__,
-                            "reason_detail": str(error),
+                            "reason_detail": safe_error_text(str(error)),
+                            "error_detail": error_detail(error, include_message=True),
                             "prompt_hash": dynamic_context_hash,
                             "context_revision": state.agent_input_revision,
                             "stage_status": stage_status,
@@ -2172,6 +2184,7 @@ class VoiceStreamingUserSimulator(
                             ),
                             "context_fallback": context_fallback,
                             "context_error": context_error,
+                            "context_error_detail": context_error_detail,
                         }
                     self._dynamic_followup_cache[cache_key] = dynamic_event
             if dynamic_event is not None:
@@ -2239,7 +2252,19 @@ class VoiceStreamingUserSimulator(
                 return reply
 
             if self.scenario_constraints is None:
-                assistant_message = generate_reply([])
+                from tau2.user.grounding import generate_grounded_reply
+
+                assistant_message = generate_grounded_reply(
+                    generate_reply=generate_reply,
+                    allowed=None,
+                    conversation="",
+                    model=self.llm,
+                    model_args=self.llm_args,
+                    is_stop=self.is_stop,
+                    events=self._candidate_recovery_events,
+                    max_retries=self.candidate_max_retries,
+                    context_revision=state.agent_input_revision,
+                )
             else:
                 from tau2.user.grounding import generate_grounded_reply
 
@@ -2508,6 +2533,9 @@ class VoiceStreamingUserSimulator(
         utterance = (full_message.raw_data or {}).get("saasr_utterance_id") or str(
             uuid.uuid4()
         )
+        # Playback groups the caller turn; gold IDs identify sentence templates.
+        # Separate IDs also preserve two identical sentences in the same turn.
+        gold_utterance = f"{utterance}:{metadata['utterance']}"
         template = "".join(
             f"<chunk id={i}>{text}</chunk>" for i, text in enumerate(script_chunks)
         )
@@ -2557,7 +2585,7 @@ class VoiceStreamingUserSimulator(
                     utterance_ids=[utterance],
                     chunk_id=index,
                     is_final_chunk=index == len(chunks) - 1,
-                    audio_script_gold=f'<message uuid="{utterance}" active="{index}">{template}</message>',
+                    audio_script_gold=f'<message uuid="{gold_utterance}" active="{index}">{template}</message>',
                     raw_data=raw,
                     cost=full_message.cost if index == first else 0.0,
                     usage=full_message.usage if index == first else None,

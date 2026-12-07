@@ -845,6 +845,57 @@ class TestAudioScriptGoldChunking:
 class TestAudioScriptGoldMerging:
     """Tests for merge_audio_script_gold utility function."""
 
+    def test_sentence_templates_with_shared_legacy_uuid_keep_received_text(self):
+        from tau2.utils.transcript.audio_text import (
+            extract_delivered_text,
+            merge_audio_script_gold,
+        )
+
+        name = '<message uuid="turn" active="0"><chunk id=0>Give me the first name.</chunk></message>'
+        physics = '<message uuid="turn" active="0"><chunk id=0>Find physics</chunk><chunk id=1> by age.</chunk></message>'
+        partial = merge_audio_script_gold([name, physics])
+        assert extract_delivered_text(partial) == (
+            "Give me the first name. Find physics",
+            True,
+        )
+        # Re-merging a compound gold must not lose a block or expose unplayed text.
+        remainder = physics.replace('active="0"', 'active="1"')
+        complete = merge_audio_script_gold([partial, remainder])
+        assert extract_delivered_text(complete) == (
+            "Give me the first name. Find physics by age.",
+            False,
+        )
+        assert merge_audio_script_gold([complete, complete]) == complete
+
+    def test_repeated_sentences_with_distinct_segment_ids_remain_distinct(self):
+        from tau2.utils.transcript.audio_text import (
+            extract_delivered_text,
+            merge_audio_script_gold,
+        )
+
+        first = '<message uuid="turn:0" active="0"><chunk id=0>Confirm it.</chunk></message>'
+        second = first.replace('uuid="turn:0"', 'uuid="turn:1"')
+        merged = merge_audio_script_gold([first, second, second])
+        assert extract_delivered_text(merged) == ("Confirm it. Confirm it.", False)
+
+    def test_remerging_multiple_messages_updates_the_right_template(self):
+        from tau2.utils.transcript.audio_text import (
+            extract_delivered_text,
+            merge_audio_script_gold,
+        )
+
+        first = '<message uuid="first" active="0"><chunk id=0>A</chunk><chunk id=1>B</chunk></message>'
+        second = '<message uuid="second" active="0"><chunk id=0>C</chunk><chunk id=1>D</chunk></message>'
+        partial = merge_audio_script_gold([first, second])
+        merged = merge_audio_script_gold(
+            [
+                partial,
+                second.replace('active="0"', 'active="1"'),
+                first.replace('active="0"', 'active="1"'),
+            ]
+        )
+        assert extract_delivered_text(merged) == ("AB CD", False)
+
     def test_merge_single_message_all_chunks_received(self):
         """Test merging when all chunks of a single message are received."""
         from tau2.utils.transcript.audio_text import merge_audio_script_gold

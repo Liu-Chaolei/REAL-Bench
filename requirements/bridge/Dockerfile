@@ -7,6 +7,8 @@ ARG QWEN_CODE_VERSION=0.26.0
 ARG QWEN_SOURCE_REVISION
 ARG QWEN_SOURCE_SHA256
 LABEL org.tau.qwen-agent.protocol="1" \
+      org.tau.qwen-agent.bridge-errors="1" \
+      org.tau.qwen-agent.gateway-errors="1" \
       org.tau.qwen-agent.persistent-observer="1" \
       org.tau.qwen-agent.domains="retail,gaia2" \
       org.tau.qwen-agent.confinement="mount-namespace-v1" \
@@ -23,18 +25,22 @@ COPY bridge/ /opt/tau-bridge/
 COPY --from=confinement /tau-isolate /opt/tau-bridge/tau-isolate
 COPY provenance.json /opt/provenance.json
 WORKDIR /opt/tau-bridge
-RUN npm ci --omit=dev --ignore-scripts \
+RUN node gateway-errors/apply.mjs /opt/qwen-audio-agent \
+    && npm ci --omit=dev --ignore-scripts \
     && TAU_QWEN_TEST_ROOT=/opt/qwen-audio-agent TAU_QWEN_CODE_TEST=1 node --test --test-concurrency=1 test/*.test.mjs
 
 FROM python:3.12-slim-bookworm
 ARG QWEN_SOURCE_REVISION
 ARG QWEN_SOURCE_SHA256
 LABEL org.tau.qwen-agent.protocol="1" \
+      org.tau.qwen-agent.bridge-errors="1" \
+      org.tau.qwen-agent.gateway-errors="1" \
       org.tau.qwen-agent.domains="retail,gaia2" \
       org.tau.qwen-agent.confinement="mount-namespace-v1" \
       org.tau.qwen-agent.source-revision=$QWEN_SOURCE_REVISION \
       org.tau.qwen-agent.source-sha256=$QWEN_SOURCE_SHA256 \
       org.tau.speech-to-speech="1.1.0" \
+      org.tau.speech-provider-errors="1" \
       org.tau.speech-llm-fallback="1" \
       org.tau.speech-asr.qwen="1"
 ENV PYTHONNOUSERSITE=True

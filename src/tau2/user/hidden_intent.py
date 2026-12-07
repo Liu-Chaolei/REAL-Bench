@@ -11,6 +11,7 @@ from pydantic import BaseModel, model_validator
 
 from tau2.data_model.hidden_intent import HiddenGoalGraph, HiddenGoalState
 from tau2.data_model.message import SystemMessage, UserMessage
+from tau2.utils.errors import error_detail
 from tau2.utils.llm_utils import extract_json_from_llm_response, generate
 
 HIDDEN_CONTEXT_PREFIX = "<hidden-intent-private-context>"
@@ -282,6 +283,7 @@ class HiddenIntentRuntime:
                 "node_id": None,
                 "reason": "detector_error",
                 "error_type": type(error).__name__,
+                "error_detail": error_detail(error, include_message=True),
             }
         if decision.action == "no_release":
             return {

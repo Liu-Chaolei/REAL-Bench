@@ -3,6 +3,49 @@ import { spawn } from 'node:child_process'
 import { randomBytes, createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
+import { StringDecoder } from 'node:string_decoder'
+import { safeText, safeToken } from './errors.mjs'
+
+export function createSpeechOutputReader({ onReady, onFailure, secrets = [] }) {
+  const decoder = new StringDecoder('utf8')
+  let pending = '', dropping = false, failed = false
+  return data => {
+    pending += decoder.write(data)
+    let end
+    while ((end = pending.indexOf('\n')) !== -1) {
+      const line = pending.slice(0, end).trim()
+      pending = pending.slice(end + 1)
+      if (dropping || line.length > 16384) { dropping = false; continue }
+      if (line === 'TAU_S2S_READY') onReady()
+      if (failed || !line.startsWith('TAU_S2S_PROVIDER_ERROR ')) continue
+      let detail
+      try { detail = JSON.parse(line.slice('TAU_S2S_PROVIDER_ERROR '.length)) } catch { continue }
+      if (!detail || typeof detail !== 'object') continue
+      const error = new Error(safeText(detail.message, secrets) || 'Speech audio provider failed')
+      error.name = 'ProviderRequestError'
+      for (const field of ['provider', 'operation', 'category', 'code', 'request_id']) {
+        const value = safeToken(detail[field], secrets)
+        if (value) error[field] = value
+      }
+      if (Number.isInteger(detail.status_code)) error.status_code = detail.status_code
+      if (typeof detail.retryable === 'boolean') error.retryable = detail.retryable
+      error.provider_message = safeText(detail.provider_message, secrets)
+      for (const field of ['attempt', 'max_attempts']) {
+        if (Number.isInteger(detail[field]) && detail[field] > 0 && detail[field] <= 4) error[field] = detail[field]
+      }
+      if (Number.isFinite(detail.retry_after_seconds) && detail.retry_after_seconds >= 0) {
+        error.retry_after_seconds = detail.retry_after_seconds
+      }
+      if (safeToken(detail.cause?.error_type, secrets)) {
+        error.cause = new Error('Audio provider transport failed')
+        error.cause.name = detail.cause.error_type
+      }
+      failed = true
+      onFailure(error)
+    }
+    if (pending.length > 16384) { pending = ''; dropping = true }
+  }
+}
 
 export async function startSpeechToSpeech({ onFailure, timeoutMs = 120000 } = {}) {
   if (!process.env.TAU_S2S_CONFIG) return null
@@ -19,7 +62,7 @@ export async function startSpeechToSpeech({ onFailure, timeoutMs = 120000 } = {}
       TAU_S2S_AUDIO_TOKEN: audioToken,
     }, stdio: ['ignore', 'pipe', 'pipe'],
   })
-  let stopping = false, ready = false
+  let stopping = false, ready = false, failed = false
   const stopped = once(child, 'exit').catch(() => {})
   const stop = async () => {
     stopping = true
@@ -31,23 +74,26 @@ export async function startSpeechToSpeech({ onFailure, timeoutMs = 120000 } = {}
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Speech-to-Speech startup timed out')), timeoutMs)
-      let output = ''
-      child.stdout.on('data', data => {
-        output = (output + data.toString()).slice(-8192)
-        if (!ready && output.includes('TAU_S2S_READY')) {
-          ready = true; clearTimeout(timer); resolve()
-        }
-      })
+      const report = error => {
+        if (stopping || failed) return
+        failed = true
+        clearTimeout(timer)
+        if (!ready) reject(error)
+        else onFailure?.(error)
+      }
+      child.stdout.on('data', createSpeechOutputReader({
+        secrets: [audioToken, process.env.TAU_S2S_MIMO_API_KEY, process.env.TAU_S2S_ASR_API_KEY],
+        onReady() { if (!failed && !ready) { ready = true; clearTimeout(timer); resolve() } },
+        onFailure: report,
+      }))
       child.stderr.on('data', data => process.stderr.write(redact(data.toString())))
       child.on('error', () => {
         clearTimeout(timer)
-        if (!ready) reject(new Error('Speech-to-Speech could not start'))
-        else if (!stopping) onFailure?.(new Error('Speech-to-Speech process failed'))
+        report(new Error('Speech-to-Speech process failed'))
       })
       child.on('exit', () => {
         clearTimeout(timer)
-        if (!ready) reject(new Error('Speech-to-Speech exited during startup; inspect private container log'))
-        else if (!stopping) onFailure?.(new Error('Speech-to-Speech exited during the call'))
+        report(new Error('Speech-to-Speech exited during the call'))
       })
     })
   } catch (error) { await stop(); throw error }

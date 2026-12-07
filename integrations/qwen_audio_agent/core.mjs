@@ -127,12 +127,30 @@ export async function serveMcp(request, response, broker) {
 }
 
 export function gatewayFailure(event) {
+  if (event.type === 'voice.provider_error') {
+    // Native classification decides permanence; transient events remain visible
+    // as evidence while the native session owns recovery.
+    if (event.fatal !== true || !event.error) return null
+    const detail = event.error
+    const error = new Error(detail.message || 'Realtime provider rejected the session')
+    for (const field of ['code', 'request_id', 'status_code', 'close_code', 'close_reason']) {
+      if (detail[field] != null) error[field] = detail[field]
+    }
+    error.provider = event.provider
+    error.model = event.model
+    error.category = detail.code === 'Arrearage' ? 'billing' : 'realtime_fatal'
+    error.retryable = false
+    return error
+  }
   if (event.type !== 'voice.connection' || !['unavailable', 'blocked'].includes(event.state)) return null
   // The original Agent may recover a temporary voice interruption itself.
   // Explicitly blocked failures carry a message; no adapter replay is added.
   if (event.state === 'unavailable' && !event.message) return null
   const code = String(event.message || '').match(/(?:HTTP|response:)\s*(\d{3})/i)?.[1]
-  return new Error(`Agent realtime voice connection failed${code ? ` (HTTP ${code})` : ''}; inspect the private system trace`)
+  const error = new Error(`Agent realtime voice connection failed${code ? ` (HTTP ${code})` : ''}; inspect the private system trace`)
+  if (code) error.status_code = Number(code)
+  error.category = 'gateway_connection'
+  return error
 }
 
 /** Passive evidence at native BackendPort and ACP request boundaries. */

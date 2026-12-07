@@ -10,6 +10,7 @@ from tau2.diagnostics.config import MetricsConfig
 from tau2.diagnostics.intent.io import digest, write_json
 from tau2.diagnostics.model import RequestBudget, TauJsonModel
 from tau2.metrics.outcome import env_assertion_value
+from tau2.utils.errors import error_detail
 
 
 def implementation_digest():
@@ -220,7 +221,11 @@ def evaluate_evidence(
             else:
                 raise ValueError("Unknown diagnostic measure: " + measure)
         except Exception as exc:
-            result = {"status": "grader_error", "reason": type(exc).__name__}
+            result = {
+                "status": "grader_error",
+                "reason": type(exc).__name__,
+                "error_detail": error_detail(exc, include_message=True),
+            }
         if measure == "persistent_task":
             from tau2.persistent_tasks.scores import consolidate_score
 
@@ -413,6 +418,10 @@ def run_saved(results_path, config, only=None, dry_run=False):
                 evidence = conversation_evidence(sim, task, domain)
             if evidence.simulation_id != sim.id or evidence.task_id != sim.task_id:
                 raise ValueError("Evidence identity differs from trajectory")
+            if "execution" in selected:
+                from tau2.diagnostics.execution.order import with_journal_order
+
+                evidence = with_journal_order(evidence, sim)
             if dry_run:
                 planned = row | {"status": "planned", "measures": selected}
                 if "conciseness" in selected:
@@ -463,7 +472,11 @@ def run_saved(results_path, config, only=None, dry_run=False):
                 | evaluate_evidence(task, evidence, directory, effective, only)
             )
         except Exception as exc:
-            return row | {"status": "unavailable", "reason": type(exc).__name__}
+            return row | {
+                "status": "unavailable",
+                "reason": type(exc).__name__,
+                "error_detail": error_detail(exc, include_message=True),
+            }
 
     with ThreadPoolExecutor(max_workers=config.concurrency) as pool:
         rows = list(pool.map(process, jobs)) + missing

@@ -345,12 +345,17 @@ def test_handshake_only_retries_transient_status_and_keeps_native_audio(peer, st
                 with pytest.raises(RuntimeError):
                     await asyncio.wait_for(observer.flush_pending(), 1)
                 assert len(peer.sockets) == 1
+                assert observer.failure.status_code == 401
             else:
                 fragments = await asyncio.wait_for(observer.flush_pending(), 1)
                 assert [f.text.strip() for f in fragments] == ["Friday"]
                 assert peer.sockets[1].audio == [pcm]
                 assert peer.requests[0]["payload"]["parameters"]["sample_rate"] == 24000
                 assert observer.sessions[0].replay_audio == []
+            assert (
+                observer.sessions[0].attempts[0]["error_detail"]["status_code"]
+                == status
+            )
             assert "observer-private-key" not in json.dumps(observer.summary())
         finally:
             await observer.close()
@@ -438,7 +443,9 @@ def test_disconnect_during_live_audio_replays_prefix_and_keeps_new_packets(peer,
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("code", ["SERVER_ERROR", "UNSUPPORTED_FORMAT"])
+@pytest.mark.parametrize(
+    "code", ["SERVER_ERROR", "Throttling.RateQuota", "UNSUPPORTED_FORMAT"]
+)
 def test_task_failed_retries_only_explicit_transient_codes(peer, code):
     async def scenario():
         peer.behaviors = [{"task_failure": code}]
@@ -449,7 +456,7 @@ def test_task_failed_retries_only_explicit_transient_codes(peer, code):
         await observer.connect()
         try:
             await observer.send(b"\x10\x10" * 16000)
-            if code == "SERVER_ERROR":
+            if code in {"SERVER_ERROR", "Throttling.RateQuota"}:
                 fragments = await asyncio.wait_for(observer.flush_pending(), 1)
                 assert [f.text.strip() for f in fragments] == ["Friday"]
                 assert len(peer.sockets) == 2
@@ -458,6 +465,34 @@ def test_task_failed_retries_only_explicit_transient_codes(peer, code):
                     await asyncio.wait_for(observer.flush_pending(), 1)
                 assert len(peer.sockets) == 1
             assert "observer-private-key" not in json.dumps(observer.summary())
+        finally:
+            await observer.close()
+
+    asyncio.run(scenario())
+
+
+def test_streaming_exhaustion_retains_service_failure_and_safe_attempts(peer):
+    from tau2.utils.errors import ProviderRequestError
+
+    async def scenario():
+        peer.behaviors = [{"task_failure": "InternalError"}] * 2
+        observer = QwenStreamingPlayedAudioTranscriber(
+            config(asr_streaming_retry_delay_seconds=0)
+        )
+        await observer.connect()
+        try:
+            await observer.send(b"\x10\x10" * 16000)
+            with pytest.raises(RuntimeError) as caught:
+                await asyncio.wait_for(observer.flush_pending(), 1)
+            assert isinstance(observer.failure, ProviderRequestError)
+            assert observer.failure.code == "InternalError"
+            assert caught.value.__cause__ is observer.failure
+            assert [
+                a["error_detail"]["code"] for a in observer.sessions[0].attempts
+            ] == ["InternalError", "InternalError"]
+            assert observer.summary()["failure"]["code"] == "InternalError"
+            assert "observer-private-key" not in json.dumps(observer.summary())
+            assert observer._confirmed == "" and len(peer.sockets) == 2
         finally:
             await observer.close()
 

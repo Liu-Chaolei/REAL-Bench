@@ -1,4 +1,5 @@
 import json
+import sys
 import time
 import uuid
 from abc import ABC, abstractmethod
@@ -35,6 +36,7 @@ from tau2.user.user_simulator_base import (
     UserError,
     is_valid_user_history_message,
 )
+from tau2.utils.errors import cleanup_steps
 from tau2.utils.utils import format_time, get_now
 
 
@@ -287,17 +289,22 @@ class BaseOrchestrator(ABC, Generic[BaseAgentT, BaseUserT, TrajectoryItemT]):
         On the normal (non-error) path ``_finalize()`` handles cleanup
         as part of building the result, so this method is a no-op.
         """
-        try:
-            if hasattr(self, "agent") and self.agent is not None:
-                self.agent.stop(None, getattr(self, "agent_state", None))
-        except Exception as e:
-            logger.warning(f"Error during agent cleanup: {e}")
-
-        try:
-            if hasattr(self, "user") and self.user is not None:
-                self.user.stop(None, getattr(self, "user_state", None))
-        except Exception as e:
-            logger.warning(f"Error during user cleanup: {e}")
+        actions = []
+        if getattr(self, "agent", None) is not None:
+            actions.append(
+                (
+                    "agent",
+                    lambda: self.agent.stop(None, getattr(self, "agent_state", None)),
+                )
+            )
+        if getattr(self, "user", None) is not None:
+            actions.append(
+                (
+                    "user",
+                    lambda: self.user.stop(None, getattr(self, "user_state", None)),
+                )
+            )
+        cleanup_steps(actions, primary=sys.exception(), raise_errors=False)
 
     def _runtime_managers(self):
         """Return installed live managers without duplicating shared objects."""
@@ -323,14 +330,13 @@ class BaseOrchestrator(ABC, Generic[BaseAgentT, BaseUserT, TrajectoryItemT]):
         """
         self._run_start_time = get_now()
         self._run_start_perf = time.perf_counter()
-        self.initialize()
-
-        scenario_runtime = getattr(self.environment, "scenario_runtime", None)
-        if scenario_runtime is not None:
-            scenario_runtime.advance(None if scenario_runtime.started else 0)
-
+        scenario_runtime = None
         finalized = False
         try:
+            self.initialize()
+            scenario_runtime = getattr(self.environment, "scenario_runtime", None)
+            if scenario_runtime is not None:
+                scenario_runtime.advance(None if scenario_runtime.started else 0)
             while not self.done:
                 previous_messages = None
                 runtime_managers = self._runtime_managers()
@@ -439,20 +445,22 @@ class BaseOrchestrator(ABC, Generic[BaseAgentT, BaseUserT, TrajectoryItemT]):
             finalized = True
             return result
         finally:
+            actions = []
+            if scenario_runtime is None:
+                scenario_runtime = getattr(self.environment, "scenario_runtime", None)
             if scenario_runtime is not None:
-                scenario_runtime.close()
-                try:
-                    executor = getattr(self, "_tool_executor", None)
-                    if executor is not None and not finalized:
-                        executor.close()
-                finally:
-                    self.environment.close()
+                actions.append(("scenario_runtime", scenario_runtime.close))
+                executor = getattr(self, "_tool_executor", None)
+                if executor is not None and not finalized:
+                    actions.append(("tool_executor", executor.close))
+                actions.append(("environment", self.environment.close))
             if not finalized:
                 logger.warning(
                     "Simulation loop exited with an exception — "
                     "running emergency cleanup"
                 )
-                self._cleanup()
+                actions.append(("participants", self._cleanup))
+            cleanup_steps(actions, primary=sys.exception())
 
     def _initialize_environment(
         self,

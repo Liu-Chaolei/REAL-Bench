@@ -11,6 +11,7 @@ from tau2.diagnostics.intent import PIPELINE_VERSION
 from tau2.diagnostics.intent.config import ModelConfig, ModelConfigurationError
 from tau2.diagnostics.intent.io import canonical, digest, escape
 from tau2.diagnostics.intent.types import JsonModel
+from tau2.utils.errors import safe_error_text
 
 GENERATION_VERSION = "tau-json/2"
 VALIDATION_ERROR_FORMAT_VERSION = "tau-json-validation/1"
@@ -134,15 +135,15 @@ async def generate_json(
                 exc.diagnostic,
                 attempts=len(responses),
                 validation_errors=validation_errors,
-            ) from None
+            ) from exc
         except Exception as exc:
             raise GenerationError(
                 type(exc).__name__,
                 responses,
                 attempts=len(responses),
                 validation_errors=validation_errors,
-                last_error=str(exc),
-            ) from None
+                last_error=safe_error_text(str(exc)),
+            ) from exc
         responses.append(raw)
         try:
             value = json.loads(raw)
@@ -167,7 +168,7 @@ async def generate_json(
         attempts=len(responses),
         validation_errors=validation_errors,
         last_error=validation_errors[-1]["message"] if validation_errors else None,
-    )
+    ) from failure
 
 
 def provenance(

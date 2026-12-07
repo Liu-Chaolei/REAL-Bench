@@ -48,6 +48,7 @@ class OperationEvidence(EvidenceModel):
     error: bool = False
     started: float
     ended: float
+    journal_sequence: int | None = Field(default=None, ge=0, strict=True)
     before_frame: str | None = None
     after_frame: str | None = None
     stage: int | None = None

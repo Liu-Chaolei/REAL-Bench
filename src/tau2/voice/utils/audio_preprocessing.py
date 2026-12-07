@@ -234,13 +234,13 @@ def merge_audio_datas(
         silence_audio = generate_silence_audio(silence_duration_ms)
     else:
         silence_audio = None
-    merged_audio_data = b""
+    parts = []
     for i, audio_data in enumerate(audio_datas):
-        merged_audio_data += audio_data.data
+        parts.append(audio_data.data)
         if silence_audio is not None and i < len(audio_datas) - 1:
-            merged_audio_data += silence_audio.data
+            parts.append(silence_audio.data)
     return AudioData(
-        data=merged_audio_data,
+        data=b"".join(parts),
         format=deepcopy(audio_datas[0].format),
         audio_path=None,
     )

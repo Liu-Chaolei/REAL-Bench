@@ -13,6 +13,8 @@ from tau2.config import (
     DEFAULT_MIMO_API_BASE,
     DEFAULT_PCM_SAMPLE_RATE,
     DEFAULT_QWEN_ASR_APPEND_SECONDS,
+    DEFAULT_QWEN_ASR_HTTP_MAX_RETRIES,
+    DEFAULT_QWEN_ASR_HTTP_TIMEOUT_SECONDS,
     DEFAULT_QWEN_ASR_MODEL,
     DEFAULT_QWEN_ASR_STREAMING_MAX_RETRIES,
     DEFAULT_QWEN_ASR_STREAMING_MODEL,
@@ -37,6 +39,12 @@ class PlaybackASRConfig(BaseModel):
     asr_provider_env: str | None = None
     asr_hotwords: HotwordSettings = Field(default_factory=HotwordSettings)
     asr_segment_seconds: float = Field(default=4.0, ge=1, le=15)
+    asr_http_timeout_seconds: float = Field(
+        default=DEFAULT_QWEN_ASR_HTTP_TIMEOUT_SECONDS, gt=0, allow_inf_nan=False
+    )
+    asr_http_max_retries: int = Field(
+        default=DEFAULT_QWEN_ASR_HTTP_MAX_RETRIES, ge=0, le=3
+    )
     asr_append_seconds: float = Field(
         default=DEFAULT_QWEN_ASR_APPEND_SECONDS, ge=0.2, le=2
     )

@@ -11,9 +11,10 @@ from tau2.config import DEFAULT_MIMO_ASR_SAMPLE_RATE, DEFAULT_PCM_SAMPLE_RATE
 from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
 from tau2.data_model.voice import MiMoTTSConfig
 from tau2.utils.env_config import read_config_environment, resolve_env_reference
+from tau2.utils.errors import ProviderRequestError
 
 
-class MiMoTTSConnectionError(ConnectionError):
+class MiMoTTSConnectionError(ProviderRequestError, ConnectionError):
     """Sanitized, retryable transport failure from the MiMo TTS endpoint."""
 
 
@@ -25,17 +26,84 @@ def mimo_api_key(key_env: str, config_env_file: str | None) -> str:
     return value
 
 
-def checked_mimo_reply(response: httpx.Response, purpose: str) -> dict:
-    """Keep provider error bodies, audio and credentials out of exceptions."""
-    if not response.is_success:
-        raise RuntimeError(f"MiMo {purpose} failed (HTTP {response.status_code})")
+def _invalid_reply(purpose: str, message: str) -> ProviderRequestError:
+    return ProviderRequestError(
+        f"MiMo {purpose} returned {message}",
+        provider="MiMo",
+        operation="asr_transcription" if purpose == "ASR" else "tts_synthesis",
+        category="invalid_response",
+    )
+
+
+def _transport_failure(error: httpx.HTTPError, purpose: str) -> ProviderRequestError:
+    timeout = isinstance(error, httpx.TimeoutException)
+    invalid_request = isinstance(
+        error, (httpx.UnsupportedProtocol, httpx.LocalProtocolError)
+    )
+    kind = MiMoTTSConnectionError if purpose == "TTS" else ProviderRequestError
+    return kind(
+        f"MiMo {purpose} request timed out"
+        if timeout
+        else f"MiMo {purpose} connection failed",
+        provider="MiMo",
+        operation="asr_transcription" if purpose == "ASR" else "tts_synthesis",
+        category="request"
+        if invalid_request
+        else "timeout"
+        if timeout
+        else "connection",
+        retryable=False if invalid_request else None,
+    )
+
+
+def checked_mimo_reply(response: httpx.Response, purpose: str, *, key="") -> dict:
+    """Retain bounded error fields without retaining request bodies or credentials."""
     try:
         body = response.json()
+    except ValueError:
+        body = None
+    if not response.is_success or isinstance(body, dict) and body.get("error"):
+        failure = ProviderRequestError.from_response(
+            response,
+            provider="MiMo",
+            operation="asr_transcription" if purpose == "ASR" else "tts_synthesis",
+            secrets=(key,),
+        )
+        if response.is_success:
+            failure.category = "provider"
+        code = (failure.code or "").lower().replace("_", "").replace("-", "")
+        message = (failure.provider_message or "").lower()
+        if (
+            response.status_code in {400, 401, 402, 403, 404, 405, 413, 415, 422}
+            or any(
+                token in code
+                for token in (
+                    "insufficientquota",
+                    "insufficientbalance",
+                    "arrearage",
+                    "invalidapikey",
+                    "authentication",
+                    "permissiondenied",
+                    "accountoverdue",
+                )
+            )
+            or any(
+                token in message
+                for token in (
+                    "insufficient balance",
+                    "insufficient funds",
+                    "balance is insufficient",
+                )
+            )
+        ):
+            failure.retryable = False
+        raise failure
+    try:
         if not isinstance(body, dict) or not body.get("choices"):
             raise ValueError
         return body
     except (ValueError, TypeError):
-        raise RuntimeError(f"MiMo {purpose} returned an invalid response") from None
+        raise _invalid_reply(purpose, "an invalid response") from None
 
 
 def pcm_wav(pcm: bytes, sample_rate: int) -> bytes:
@@ -64,11 +132,12 @@ def synthesize_mimo(text: str, config: MiMoTTSConfig) -> AudioData:
                     "stream": False,
                 },
             )
-    except httpx.HTTPError:
-        # Preserve retry semantics without exposing provider URLs or response
-        # details in logs.  ``tts_retry`` recognizes ConnectionError.
-        raise MiMoTTSConnectionError("MiMo TTS connection failed") from None
-    body = checked_mimo_reply(response, "TTS")
+    except httpx.HTTPError as error:
+        # The outer tts_retry owns the only synthesis retry budget.
+        raise _transport_failure(error, "TTS") from type(error)(
+            "MiMo TTS transport failed"
+        )
+    body = checked_mimo_reply(response, "TTS", key=key)
     try:
         encoded = body["choices"][0]["message"]["audio"]["data"]
         raw = base64.b64decode(encoded, validate=True)
@@ -86,7 +155,7 @@ def synthesize_mimo(text: str, config: MiMoTTSConfig) -> AudioData:
         if not data:
             raise ValueError("Empty audio")
     except (KeyError, IndexError, TypeError, ValueError, wave.Error, EOFError):
-        raise RuntimeError("MiMo TTS returned invalid PCM16 WAV audio") from None
+        raise _invalid_reply("TTS", "invalid PCM16 WAV audio") from None
     return AudioData(
         data=data,
         format=AudioFormat(
@@ -136,13 +205,15 @@ async def transcribe_mimo(
                 "stream": False,
             },
         )
-    except httpx.HTTPError:
-        raise RuntimeError("MiMo ASR connection failed") from None
-    body = checked_mimo_reply(response, "ASR")
+    except httpx.HTTPError as error:
+        raise _transport_failure(error, "ASR") from type(error)(
+            "MiMo ASR transport failed"
+        )
+    body = checked_mimo_reply(response, "ASR", key=key)
     try:
         text = body["choices"][0]["message"]["content"]
         if not isinstance(text, str):
             raise ValueError
         return text.strip()
     except (KeyError, IndexError, TypeError, ValueError):
-        raise RuntimeError("MiMo ASR returned an invalid transcript") from None
+        raise _invalid_reply("ASR", "an invalid transcript") from None

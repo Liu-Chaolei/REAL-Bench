@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "source_revision": "02426d53050d3e7be59d45e5b4646e3c4e7c0dd9",
+  "files": [
+    {
+      "path": "server/src/voice/providers/openai-compatible-protocol.mjs",
+      "before_sha256": "6a49354d8ed30a5098a33381acd088dfb98f71a92efedbe1d8a4460e2ea92294",
+      "after_sha256": "c88b84b8dbf8918015331b9b9075ce45aefd0310004a295d6a6eaf1cfcdef01e",
+      "replacements": [
+        {
+          "old": "  normalizeIncoming: event => event,",
+          "new": "  normalizeIncoming: event => !event?.type && typeof event?.code === 'string' && typeof event?.message === 'string'\n    ? { type: 'error', error: { code: event.code, message: event.message,\n      ...(event.request_id ? { request_id: event.request_id } : {}) } }\n    : event,"
+        }
+      ]
+    },
+    {
+      "path": "server/src/voice/realtime-provider.mjs",
+      "before_sha256": "29b8d45c0d06ad2b8093b3c5b8a83c92a8aae5b26e12b80655e28396ff16f228",
+      "after_sha256": "ff6828708779b2dc876e83e5eb4adbbd913e4bf0001d41794aa0e25af313fa12",
+      "replacements": [
+        {
+          "old": "import WebSocket from 'ws'",
+          "new": "import WebSocket from 'ws'\nimport { providerErrorDetail } from './provider-error-details.mjs'"
+        },
+        {
+          "old": "    onError,\n    onClose,",
+          "new": "    onError,\n    onProviderError,\n    onClose,"
+        },
+        {
+          "old": "    this.onError = onError",
+          "new": "    this.onError = onError\n    this.onProviderError = onProviderError"
+        },
+        {
+          "old": "      ws.on('error', error => {\n        this.onError?.(error)",
+          "new": "      ws.on('error', error => {\n        this.onProviderError?.({ error: providerErrorDetail(error), phase: 'transport' })\n        this.onError?.(error)"
+        },
+        {
+          "old": "      ws.on('close', () => {",
+          "new": "      ws.on('close', (code, reason) => {\n        if (code !== 1000 && code !== 1001) this.onProviderError?.({\n          error: providerErrorDetail(Object.assign(new Error(reason?.toString() || 'Realtime provider connection closed'), {\n            close_code: code, close_reason: reason?.toString(),\n          })), phase: 'close',\n        })"
+        },
+        {
+          "old": "  handleProviderEvent(providerEvent, { onSessionReady, onSessionError } = {}) {",
+          "new": "  handleProviderEvent(providerEvent, { onSessionReady, onSessionError } = {}) {\n    const detail = providerErrorDetail(providerEvent)\n    if (detail) this.onProviderError?.({ error: detail,\n      phase: this.sessionConfigured ? 'session' : 'configure' })"
+        }
+      ]
+    },
+    {
+      "path": "server/src/voice/realtime-provider-session.mjs",
+      "before_sha256": "cfc60bf9290750bcae4395ecdce2ed6729157f4ad5897ea4e11301d576478ca2",
+      "after_sha256": "5c7b373be793ccea79b2962d8a285ff18c6f7e539a50bf602a89d260ffce612f",
+      "replacements": [
+        {
+          "old": "    onError,\n    onReconnectError,",
+          "new": "    onError,\n    onProviderError,\n    onReconnectError,"
+        },
+        {
+          "old": "    this.onError = onError",
+          "new": "    this.onError = onError\n    this.onProviderError = onProviderError"
+        },
+        {
+          "old": "      onError: error => this.#handleProviderError(createdFrontend, error),",
+          "new": "      onProviderError: detail => {\n        if (this.frontend !== createdFrontend || !detail.error) return\n        const classification = createdFrontend.provider.classifyError(\n          [detail.error.code, detail.error.message].filter(Boolean).join(': '),\n        )\n        if (classification === 'fatal') {\n          this.blockedError = [detail.error.code, detail.error.message].filter(Boolean).join(': ') || 'Realtime provider rejected the session'\n          this.clearPendingAudio()\n          this.clearPendingImage()\n          this.cancelReconnect()\n        }\n        this.onProviderError?.({ ...detail, provider: createdFrontend.provider.key,\n          model: createdFrontend.provider.model(), classification, fatal: classification === 'fatal' })\n      },\n      onError: error => this.#handleProviderError(createdFrontend, error),"
+        }
+      ]
+    },
+    {
+      "path": "server/src/voice/realtime-session-runtime.mjs",
+      "before_sha256": "4caf6e13dfd6077a45b68827ace34ba574c1a5b6f415e588cb303f0870d260da",
+      "after_sha256": "b2db7e6cdf7088015d382d7d854fe2cc99867920caa3d4a8ea32aaa0a322b3c9",
+      "replacements": [
+        {
+          "old": "    onError: reportFrontendError,",
+          "new": "    onProviderError: detail => emit({ type: 'voice.provider_error', ...detail }),\n    onError: reportFrontendError,"
+        }
+      ]
+    }
+  ]
+}

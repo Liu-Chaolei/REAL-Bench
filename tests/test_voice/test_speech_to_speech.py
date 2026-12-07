@@ -21,6 +21,12 @@ from tau2.adapters.qwen_audio_agent.config import (
 )
 
 ROOT = Path(__file__).resolve().parents[2] / "integrations/qwen_audio_agent/speech"
+spec = importlib.util.spec_from_file_location(
+    "provider_errors", ROOT / "provider_errors.py"
+)
+provider_errors = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = provider_errors
+spec.loader.exec_module(provider_errors)
 spec = importlib.util.spec_from_file_location("mimo_gateway", ROOT / "mimo_gateway.py")
 gateway = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = gateway
@@ -144,8 +150,258 @@ def test_provider_errors_are_sanitized():
                 "response_format": "pcm",
             },
         )
-    assert response.status_code == 502
+    assert response.status_code == 401
     assert "401" in response.text and "secret" not in response.text
+
+
+@pytest.mark.parametrize(
+    "status,code,expected_calls",
+    [
+        (401, "invalid_api_key", 1),
+        (429, "insufficient_quota", 1),
+        (503, "ServiceUnavailable", 2),
+        (429, "rate_limit", 2),
+        (200, "insufficient_balance", 1),
+    ],
+)
+def test_audio_gateway_preserves_error_and_prevents_sdk_retry_multiplication(
+    monkeypatch, status, code, expected_calls
+):
+    from openai import APIStatusError, AsyncOpenAI
+
+    monkeypatch.setattr(
+        provider_errors.AudioProviderError, "wait_seconds", lambda *_: 0
+    )
+    calls, local_calls, errors = [], [], []
+
+    def remote(request):
+        calls.append(request)
+        return httpx.Response(
+            status,
+            json={"error": {"code": code, "message": "mimo-secret unavailable"}},
+            headers={"x-request-id": "req-audio-1"},
+        )
+
+    async def record(request):
+        local_calls.append(request)
+
+    async def scenario():
+        app = gateway.create_app(
+            SpeechToSpeechConfig().model_dump(),
+            "mimo-secret",
+            "local-token",
+            httpx.MockTransport(remote),
+            on_error=errors.append,
+        )
+        async with app.router.lifespan_context(app):
+            async with AsyncOpenAI(
+                api_key="local-token",
+                base_url="http://audio.local/v1",
+                http_client=httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app),
+                    event_hooks={"request": [record]},
+                ),
+            ) as client:
+                for _ in range(2):
+                    with pytest.raises(APIStatusError) as caught:
+                        await client.audio.speech.create(
+                            model="mimo-v2.5-tts",
+                            input="Hello.",
+                            voice="Dean",
+                            response_format="pcm",
+                        )
+                    detail = caught.value.response.json()["error"]
+                    assert (
+                        detail["code"] == code and detail["request_id"] == "req-audio-1"
+                    )
+                    assert detail["operation"] == "tts_synthesis"
+                    assert detail["attempt"] == expected_calls
+                    assert "mimo-secret" not in str(detail)
+        assert len(errors) == 1
+        assert len(local_calls) == 2  # One HTTP request per explicit SDK call.
+        assert (
+            len(calls) == expected_calls
+        )  # The second call cannot start a new budget.
+
+    asyncio.run(scenario())
+
+
+def test_audio_gateway_temporary_failure_recovers_without_fatal_report(monkeypatch):
+    monkeypatch.setattr(
+        provider_errors.AudioProviderError, "wait_seconds", lambda *_: 0
+    )
+    calls, errors = [], []
+
+    def remote(request):
+        calls.append(request.content)
+        if len(calls) == 1:
+            raise httpx.RemoteProtocolError("private mimo-secret URL", request=request)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "audio": {"data": base64.b64encode(wav(24000)).decode()}
+                        }
+                    }
+                ]
+            },
+        )
+
+    app = gateway.create_app(
+        SpeechToSpeechConfig().model_dump(),
+        "mimo-secret",
+        "local-token",
+        httpx.MockTransport(remote),
+        on_error=errors.append,
+    )
+    with TestClient(app, headers={"Authorization": "Bearer local-token"}) as client:
+        reply = client.post(
+            "/v1/audio/speech",
+            json={
+                "model": "mimo-v2.5-tts",
+                "input": "Hello.",
+                "voice": "Dean",
+                "response_format": "pcm",
+            },
+        )
+    assert reply.status_code == 200 and reply.content == b"\x20\x01" * 24000
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert errors == [] and app.state.failure is None
+
+
+@pytest.mark.parametrize(
+    "kind", [httpx.ReadTimeout, httpx.ConnectError, httpx.UnsupportedProtocol]
+)
+def test_audio_gateway_final_transport_error_retains_type(monkeypatch, kind):
+    monkeypatch.setattr(
+        provider_errors.AudioProviderError, "wait_seconds", lambda *_: 0
+    )
+    calls, errors = [], []
+
+    def remote(request):
+        calls.append(request)
+        raise kind("mimo-secret https://private.invalid", request=request)
+
+    app = gateway.create_app(
+        SpeechToSpeechConfig().model_dump(),
+        "mimo-secret",
+        "local-token",
+        httpx.MockTransport(remote),
+        on_error=errors.append,
+    )
+    with TestClient(app, headers={"Authorization": "Bearer local-token"}) as client:
+        reply = client.post(
+            "/v1/audio/speech",
+            json={
+                "model": "mimo-v2.5-tts",
+                "input": "Hello.",
+                "voice": "Dean",
+                "response_format": "pcm",
+            },
+        )
+    assert len(calls) == (1 if kind is httpx.UnsupportedProtocol else 2)
+    assert errors[0]["cause"]["error_type"] == kind.__name__
+    assert "mimo-secret" not in reply.text and "private.invalid" not in reply.text
+
+
+def test_audio_gateway_cancellation_during_backoff_is_not_a_failure(monkeypatch):
+    async def scenario():
+        waiting = asyncio.Event()
+        calls, errors = [], []
+
+        def remote(request):
+            calls.append(request)
+            return httpx.Response(503, json={"error": {"code": "Busy"}})
+
+        def wait(*_):
+            waiting.set()
+            return 60
+
+        monkeypatch.setattr(provider_errors.AudioProviderError, "wait_seconds", wait)
+        app = gateway.create_app(
+            SpeechToSpeechConfig().model_dump(),
+            "mimo-secret",
+            "local-token",
+            httpx.MockTransport(remote),
+            on_error=errors.append,
+        )
+        request = AsyncMock()
+        request.headers = {"authorization": "Bearer local-token"}
+        request.json.return_value = {
+            "model": "mimo-v2.5-tts",
+            "input": "Hello.",
+            "voice": "Dean",
+            "response_format": "pcm",
+        }
+
+        async def receive():
+            await asyncio.Event().wait()
+
+        request.receive.side_effect = receive
+        route = next(route for route in app.routes if route.path == "/v1/audio/speech")
+        async with app.router.lifespan_context(app):
+            pending = asyncio.create_task(route.endpoint(request))
+            await asyncio.wait_for(waiting.wait(), 1)
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pending
+        assert len(calls) == 1 and errors == [] and app.state.failure is None
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "header,expected",
+    [("0", 0), ("NaN", None), ("inf", None), ("nonsense", None), ("100", 100)],
+)
+def test_audio_gateway_retry_after_is_bounded(header, expected):
+    error = provider_errors.AudioProviderError.from_response(
+        httpx.Response(
+            429, json={"error": {"code": "rate_limit"}}, headers={"retry-after": header}
+        ),
+        "MiMo",
+        "asr_transcription",
+    )
+    assert error.detail.get("retry_after_seconds") == expected
+    assert error.can_retry() is (expected != 100)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"choices": [{"message": "invalid"}]},
+        {"choices": [{"message": {"audio": {"data": "bad wav"}}}]},
+    ],
+)
+def test_audio_gateway_invalid_audio_is_reported_once_without_retry(body):
+    calls, errors = [], []
+
+    def remote(request):
+        calls.append(request)
+        return httpx.Response(200, json=body)
+
+    app = gateway.create_app(
+        SpeechToSpeechConfig().model_dump(),
+        "mimo-secret",
+        "local-token",
+        httpx.MockTransport(remote),
+        on_error=errors.append,
+    )
+    with TestClient(app, headers={"Authorization": "Bearer local-token"}) as client:
+        response = client.post(
+            "/v1/audio/speech",
+            json={
+                "model": "mimo-v2.5-tts",
+                "input": "Hello.",
+                "voice": "Dean",
+                "response_format": "pcm",
+            },
+        )
+    assert response.status_code == 502
+    assert len(calls) == 1 and len(errors) == 1
+    assert errors[0]["category"] == "invalid_response"
 
 
 def test_disconnect_cancels_pending_provider_request():
@@ -465,7 +721,7 @@ def test_native_pipeline_uses_local_proxy_only_when_fallback_is_configured(monke
     proxied = server.pipeline_document(settings, env)["blocks"]["llm"]["settings"]
     assert proxied["responses_api_base_url"] == "http://127.0.0.1:8766/v1"
     assert proxied["responses_api_api_key"] == "local-token"
-    assert proxied["responses_api_reasoning_effort"] == "low"
+    assert proxied["responses_api_reasoning_effort"] == settings["reasoning_effort"]
     assert "secret" not in json.dumps(proxied)
 
 

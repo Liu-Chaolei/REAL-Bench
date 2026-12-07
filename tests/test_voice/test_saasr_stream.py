@@ -46,6 +46,44 @@ class FakeSaasrSession:
         self.block_after_first.set()
 
 
+def test_sentence_gold_ids_preserve_repetition_within_one_caller_turn(stage_caller):
+    from tau2.utils.transcript.audio_text import (
+        extract_delivered_text,
+        extract_message_uuid,
+        merge_audio_script_gold,
+    )
+
+    user, _, session = stage_caller
+    user.saasr_session = session
+    chunks = []
+    identities = []
+    for segment in range(2):
+        message = UserMessage(
+            role="user",
+            content="Confirm it.",
+            is_audio=True,
+            audio_content=audio_bytes_to_string(b"\x01\x00" * user.chunk_size),
+            audio_format=SAASR_AUDIO_FORMAT.model_copy(),
+            audio_script_gold="Confirm it.",
+            raw_data={
+                "saasr_utterance_id": "one-turn",
+                "saasr_foreground": {
+                    "utterance": segment,
+                    "speech_samples": user.chunk_size,
+                    "transport_gain": 1.0,
+                },
+            },
+        )
+        sentence = user._create_chunk_messages(message)
+        identities.append(extract_message_uuid(sentence[0].audio_script_gold))
+        chunks.extend(sentence)
+    assert identities[0] != identities[1]
+    assert all(chunk.utterance_ids == ["one-turn"] for chunk in chunks)
+    assert extract_delivered_text(
+        merge_audio_script_gold([chunk.audio_script_gold for chunk in chunks])
+    ) == ("Confirm it. Confirm it.", False)
+
+
 @pytest.fixture
 def stage_caller(monkeypatch):
     monkeypatch.setattr(
@@ -191,6 +229,75 @@ def test_normal_reply_does_not_change_stage_context(
     assert message.has_audio_content()
     assert user._released_scenario_facts == []
     assert state.system_messages == before
+
+
+@pytest.mark.parametrize("renderer", ["standard", "saasr"])
+@pytest.mark.parametrize("grounded", [False, True])
+def test_empty_voice_candidate_is_recovered_before_synthesis(
+    stage_caller, monkeypatch, renderer, grounded
+):
+    user, state, session = stage_caller
+    if renderer == "saasr":
+        user.saasr_session = session
+    if grounded:
+        user.scenario_constraints = "Preserve the current request."
+    monkeypatch.setattr(
+        "tau2.user.grounding.validate_user_candidate",
+        lambda **kwargs: AssistantMessage(
+            role="assistant", content='{"valid":true}', cost=0.1
+        ),
+    )
+    replies = iter([None, "The same request, please."])
+    model_calls, syntheses = [], []
+
+    def generate(**kwargs):
+        model_calls.append(list(kwargs["messages"]))
+        return AssistantMessage(role="assistant", content=next(replies), cost=0.2)
+
+    original = user.synthesize_voice
+
+    def synthesize(message, state, **kwargs):
+        syntheses.append(message.content)
+        return original(message, state, **kwargs)
+
+    monkeypatch.setattr("tau2.user.user_simulator_streaming.generate", generate)
+    monkeypatch.setattr(user, "synthesize_voice", synthesize)
+    message, state = user._generate_full_duplex_voice_message(None, state)
+    assert message.has_audio_content()
+    assert len(model_calls) == 2
+    assert syntheses == ([message.content] if renderer == "standard" else [])
+    if renderer == "saasr":
+        assert session.calls == [message.content]
+    assert message.cost == pytest.approx(0.5 if grounded else 0.4)
+    assert [e["valid"] for e in user._candidate_recovery_events] == [False, True]
+
+
+def test_tool_only_voice_reply_bypasses_text_judge_and_tts(stage_caller, monkeypatch):
+    from tau2.data_model.message import ToolCall
+
+    user, state, _ = stage_caller
+    user.scenario_constraints = "Check the requested contact."
+    call = ToolCall(id="contacts", name="Contacts__get_contacts", arguments={})
+    monkeypatch.setattr(
+        "tau2.user.user_simulator_streaming.generate",
+        lambda **kwargs: AssistantMessage(
+            role="assistant", content=None, tool_calls=[call]
+        ),
+    )
+    monkeypatch.setattr(
+        "tau2.user.grounding.validate_user_candidate",
+        lambda **_: pytest.fail("Do not judge a tool-only reply"),
+    )
+    monkeypatch.setattr(
+        user,
+        "synthesize_voice",
+        lambda *args, **kwargs: pytest.fail("Do not speak a tool-only reply"),
+    )
+    message, _ = user._generate_full_duplex_voice_message(None, state)
+    message.validate()
+    assert message.tool_calls[0].requestor == "user"
+    assert not message.has_audio_content()
+    assert len(user._candidate_recovery_events) == 1
 
 
 def test_saasr_stream_releases_first_segment_before_completion():

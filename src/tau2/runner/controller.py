@@ -34,6 +34,7 @@ from tau2.data_model.simulation import (
     VoiceRunConfig,
 )
 from tau2.data_model.tasks import Task
+from tau2.diagnostics.intent.io import digest, write_json
 from tau2.evaluator.evaluator import EvaluationType
 from tau2.runner.batch import BatchPrep
 from tau2.runner.progress import StatusMonitor
@@ -45,7 +46,11 @@ from tau2.runner.work import (
     WorkUnit,
 )
 from tau2.utils.display import ConsoleDisplay, Text
-from tau2.utils.errors import NonRetryableError
+from tau2.utils.errors import (
+    NonRetryableError,
+    is_permanent_provider_error,
+    safe_error_text,
+)
 from tau2.utils.llm_utils import llm_log_mode
 from tau2.utils.utils import RESULTS_DIR, get_now
 
@@ -179,6 +184,8 @@ class Controller:
         self.fatal_error: Optional[str] = None
         self._written: set[str] = set()
         self._write_lock = threading.Lock()
+        self._failure_history: dict[str, list[dict]] = {}
+        self._failure_lock = threading.RLock()
         self._units_by_id = {unit.unit_id: unit for run in runs for unit in run.units}
         self._run_by_unit_id = {unit.unit_id: run for run in runs for unit in run.units}
 
@@ -217,12 +224,29 @@ class Controller:
             return {"status": "stale"}
         unit = self._unit_from_id(unit_id)
 
-        if sim.termination_reason == TerminationReason.INFRASTRUCTURE_ERROR:
+        if (
+            sim.termination_reason == TerminationReason.INFRASTRUCTURE_ERROR
+            and not is_permanent_provider_error((sim.info or {}).get("error_detail"))
+        ):
             # Don't checkpoint a result that can't enter an analysis frame —
             # requeue the unit instead. Only the final attempt is written, so
             # the run completes with an honest record of the failure.
-            outcome = self.queue.fail(
-                unit_id, "infrastructure_error result", worker_id=worker_id
+            info = sim.info or {}
+            outcome = self._fail_unit(
+                worker_id,
+                unit_id,
+                "infrastructure_error result",
+                {
+                    "worker_id": worker_id,
+                    "simulation_id": sim.id,
+                    "termination_reason": sim.termination_reason.value,
+                    "error": safe_error_text(
+                        info.get("error") or info.get("audio_renderer_error")
+                    ),
+                    "error_detail": info.get("error_detail")
+                    or info.get("audio_renderer_error_detail"),
+                    "simulation_retry_errors": info.get("simulation_retry_errors", []),
+                },
             )
             if outcome == FailOutcome.REQUEUED:
                 if self.monitor:
@@ -239,15 +263,53 @@ class Controller:
         return {"status": "ok"}
 
     def handle_fail(
-        self, worker_id: str, unit_id: str, error: str, *, fatal: bool = False
+        self,
+        worker_id: str,
+        unit_id: str,
+        error: str,
+        *,
+        fatal: bool = False,
+        error_details: Optional[dict] = None,
     ) -> dict:
+        error = safe_error_text(error) or ""
+        if not fatal and is_permanent_provider_error(error_details):
+            run = self._run_for_unit(unit_id)
+            unit = self._unit_from_id(unit_id)
+            if (
+                run is None
+                or unit is None
+                or not self.queue.complete(unit_id, worker_id=worker_id)
+            ):
+                return {"status": "stale"}
+            sim = make_infra_failure_sim(unit.task_id, unit.trial, unit.seed, error)
+            sim.info["error_detail"] = error_details
+            self._write(run, unit_id, sim)
+            return {"status": "ok"}
         if fatal:
             # Only a worker holding a current lease may abort the run.
             if not self.queue.heartbeat(unit_id, worker_id=worker_id):
                 return {"status": "stale"}
+            self._remember_failure(
+                unit_id,
+                {
+                    "worker_id": worker_id,
+                    "error": safe_error_text(error),
+                    "error_detail": error_details,
+                    "fatal": True,
+                },
+            )
             self.fatal_error = error
             return {"status": "failed", "error": error}
-        outcome = self.queue.fail(unit_id, error, worker_id=worker_id)
+        outcome = self._fail_unit(
+            worker_id,
+            unit_id,
+            error,
+            {
+                "worker_id": worker_id,
+                "error": safe_error_text(error),
+                "error_detail": error_details,
+            },
+        )
         if outcome == FailOutcome.REQUEUED and self.monitor:
             unit = self._unit_from_id(unit_id)
             if unit:
@@ -275,10 +337,44 @@ class Controller:
             flushed += 1
         return flushed
 
+    def _fail_unit(self, worker_id: str, unit_id: str, error: str, record: dict):
+        # A fast replacement worker must not publish before the previous
+        # failure is recorded. _write takes this lock before reading history.
+        with self._failure_lock:
+            outcome = self.queue.fail(unit_id, error, worker_id=worker_id)
+            if outcome != FailOutcome.STALE:
+                self._remember_failure(unit_id, record)
+            return outcome
+
+    def _remember_failure(self, unit_id: str, record: dict) -> None:
+        """Keep compact attempt causes before a failed unit is requeued."""
+        run = self._run_for_unit(unit_id)
+        with self._failure_lock:
+            rows = self._failure_history.setdefault(unit_id, [])
+            rows.append({"attempt": len(rows) + 1, "timestamp": get_now(), **record})
+            if run is not None and run.save_dir is not None:
+                path = (
+                    run.save_dir
+                    / "artifacts"
+                    / "worker_failures"
+                    / (digest(unit_id) + ".json")
+                )
+                try:
+                    write_json(path, {"unit_id": unit_id, "attempts": rows})
+                except OSError as exc:
+                    # Reporting must not alter lease/requeue policy.
+                    logger.warning(
+                        "Could not save unit failure record: {}", type(exc).__name__
+                    )
+
     def _write(self, run: ControllerRun, unit_id: str, sim: SimulationRun) -> None:
         with self._write_lock:
             if unit_id in self._written:
                 return
+            with self._failure_lock:
+                history = list(self._failure_history.get(unit_id, []))
+            if history:
+                sim.info = dict(sim.info or {}) | {"worker_attempt_errors": history}
             self._written.add(unit_id)
             if run.save_fn:
                 run.save_fn(sim)
@@ -331,6 +427,7 @@ class Controller:
                 body["unit_id"],
                 body.get("error", ""),
                 fatal=body.get("fatal") is True,
+                error_details=body.get("error_detail"),
             )
 
         @app.post("/heartbeat")
@@ -442,9 +539,7 @@ def drive_batches(
             (run.save_dir for run in runs if run.save_dir is not None), None
         )
         worker_log_dir = (
-            first_save_dir / "workers"
-            if first_save_dir
-            else RESULTS_DIR / "workers"
+            first_save_dir / "workers" if first_save_dir else RESULTS_DIR / "workers"
         )
 
     procs = [
