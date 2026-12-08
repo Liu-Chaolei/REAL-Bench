@@ -1,6 +1,6 @@
 # 精简反馈评测：实现规划
 
-> 历史设计说明：下文记录 `/1` 设计。当前 `/2` 已按 [反馈指标收拢计划](../feedback-score-simplification-plan.md) 合并 raw/最终反馈分，删除独立真实性状态、重大错误清零和错误率统计；陈述真实性由 Grounding 负责。下文旧公式、字段和相关验证设想不再定义当前行为。中文与英文现有预算沿用各自配置，使用方式以 [当前说明](../concise-feedback.md) 为准。
+> 历史设计说明：下文记录 `/1` 设计。当前 `/2` 已按 [反馈指标收拢计划](../archive/feedback-score-simplification-plan.md) 合并 raw/最终反馈分，删除独立真实性状态、重大错误清零和错误率统计；陈述真实性由 Grounding 负责。下文旧公式、字段和相关验证设想不再定义当前行为。中文与英文现有预算沿用各自配置，使用方式以 [当前说明](../concise-feedback.md) 为准。
 
 状态：设计记录，2026-11-07。第一版离线实现已完成，使用方法及当前限制见 [精简反馈评测](../concise-feedback.md)。用户已基于中文示例选定初始预算 `10 + 20N`，记录为 `zh-feedback-user-initial-v1`；真实窗口人工复核、实际模型语义验收与留出听评验证尚未完成。下文包含后续验证目标，不代表这些目标已有实测成绩。
 
@@ -12,7 +12,7 @@
 
 第一版决策：
 
-- 新增可选 measure `conciseness`，独立版本 `tau-feedback-conciseness/1`。
+- 新增可选 measure `conciseness`，独立版本 `realbench-feedback-conciseness/1`。
 - 离线读取已保存的实际送达文本和执行证据，不重跑 Agent、用户或业务工具。
 - 两阶段 LLM：先独立建立反馈信息点清单，再冻结清单、对齐待测回复；数值由程序计算。
 - 请求窗口为最小计分单位，trial 为主汇总单位；Gaia2 第一版复用实际送达的 scenario stages。
@@ -322,7 +322,7 @@ conciseness/
 
 ```json
 {
-  "version": "tau-feedback-conciseness/1",
+  "version": "realbench-feedback-conciseness/1",
   "status": "measured",
   "evaluation_mode": "request_window_batch",
   "diagnostic_only": false,
@@ -372,7 +372,7 @@ conciseness/
 
 ## 12. 代码集成计划
 
-新增 `src/tau2/diagnostics/conciseness/`：
+新增 `src/realbench/diagnostics/conciseness/`：
 
 | 文件 | 职责 |
 |---|---|
@@ -389,7 +389,7 @@ conciseness/
 现有接入点：
 
 - `diagnostics/config.py`：可选 `conciseness` measure，`feedback_nuggets` / `feedback_alignment` roles，独立配置与 calibration id。默认 measure 列表仍为现有三项。
-- `tau2/config.py`：必要默认值集中定义，业务规则和校准数据不要散落硬编码。
+- `realbench/config.py`：必要默认值集中定义，业务规则和校准数据不要散落硬编码。
 - `diagnostics/model.py`：保留原始失败响应、可审计 attempts、必要重试控制；复用现有 provider 和缓存，不引入另一套客户端。
 - `diagnostics/suite.py`：新增分发、结果保持与同 profile 汇总，不将其他 measures 的缺失当成本指标失败。
 - `diagnostics/cli.py`：`--only conciseness`、dry-run 显示窗口/阶段请求数上界、字符与证据情况。
@@ -400,12 +400,12 @@ conciseness/
 规划命令（当前尚不可用）：
 
 ```bash
-UV_FROZEN=1 uv run tau2 metrics run RUN_DIR \
+UV_FROZEN=1 uv run realbench metrics run RUN_DIR \
   --config examples/concise-feedback.yaml --only conciseness --dry-run
-UV_FROZEN=1 uv run tau2 metrics run RUN_DIR \
+UV_FROZEN=1 uv run realbench metrics run RUN_DIR \
   --config examples/concise-feedback.yaml --only conciseness
-UV_FROZEN=1 uv run tau2 metrics summarize RUN_DIR
-UV_FROZEN=1 uv run tau2 metrics export RUN_DIR --output feedback-report.json
+UV_FROZEN=1 uv run realbench metrics summarize RUN_DIR
+UV_FROZEN=1 uv run realbench metrics export RUN_DIR --output feedback-report.json
 ```
 
 只写 sidecar，不改已保存的结果、task、manifest pins 或任务 reward。后续如果确需改变运行时采集，必须遵守 Gaia2 runtime verify/seal 要求，不能为了新诊断绕过参考验证。

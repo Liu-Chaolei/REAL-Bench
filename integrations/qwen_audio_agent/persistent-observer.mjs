@@ -10,7 +10,7 @@ export const PERSISTENT_CAPABILITIES = Object.freeze({
   waiting: 'unsupported: no dedicated waiting lifecycle state in pinned runtime',
 })
 
-export function observePersistentTasks({ taskManager, AgentTaskRuntime, emit }) {
+export function observePersistentTasks({ taskManager, AgentTaskRuntime, emit, getStage = () => undefined }) {
   let sequence = 0
   const safe = event => {
     try { emit({ ...event, sequence: ++sequence, event_id: randomUUID(), provider_timestamp: performance.now() / 1000, provider_clock: 'bridge_monotonic' }) }
@@ -56,7 +56,7 @@ export function observePersistentTasks({ taskManager, AgentTaskRuntime, emit }) 
       }
       const call = { operation, tool_name: tool, call_id: input.callId,
         session_id: host.sessionId, task_id: input.args?.task_id || null,
-        arguments: input.args || {}, turn_id: input.turnId }
+        arguments: input.args || {}, turn_id: input.turnId, source_stage: getStage() }
       hosts.get(host).calls.set(input.callId, call)
       safe({ ...call, type: 'backend_native_operation', kind: 'native_operation_started' })
       // Preserve the original return object/promise and synchronous exceptions.

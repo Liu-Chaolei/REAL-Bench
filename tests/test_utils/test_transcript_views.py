@@ -7,14 +7,14 @@ all transcript text, ordering, metadata, spans and reviewer rendering are exact.
 import json
 from pathlib import Path
 
-from tau2.data_model.message import (
+from realbench.data_model.message import (
     AssistantMessage,
     Tick,
     ToolCall,
     ToolMessage,
     UserMessage,
 )
-from tau2.data_model.simulation import SimulationRun, TerminationReason
+from realbench.data_model.simulation import SimulationRun, TerminationReason
 
 
 def sample_simulation():
@@ -76,7 +76,7 @@ def sample_simulation():
 
 
 def snapshot():
-    from tau2.utils.transcript.views import (
+    from realbench.utils.transcript.views import (
         agent_messages,
         agent_utterance_tick_spans,
         build_agent_turns,
@@ -90,7 +90,7 @@ def snapshot():
     def dump(items):
         return [item.model_dump(mode="json", exclude={"timestamp"}) for item in items]
 
-    from tau2.utils.display import MarkdownDisplay
+    from realbench.utils.display import MarkdownDisplay
 
     runtime, asr = edge_snapshots()
     return {
@@ -120,7 +120,7 @@ def test_reconstruction_matches_recorded_pre_refactor_views():
 
 
 def test_absent_ids_have_explicit_view_semantics():
-    from tau2.utils.transcript.views import agent_messages, extract_spoken_turns
+    from realbench.utils.transcript.views import agent_messages, extract_spoken_turns
 
     sim = sample_simulation()
     # Delivery/audio indexing treats absent IDs as separate utterances; raw call
@@ -132,9 +132,11 @@ def test_absent_ids_have_explicit_view_semantics():
 
 
 def edge_snapshots():
-    from tau2.agent.base.streaming import StreamingState
-    from tau2.data_model.transcript import ParticipantTick
-    from tau2.voice.utils.transcript_utils import compute_proportional_user_transcripts
+    from realbench.agent.base.streaming import StreamingState
+    from realbench.data_model.transcript import ParticipantTick
+    from realbench.voice.utils.transcript_utils import (
+        compute_proportional_user_transcripts,
+    )
 
     call = ToolCall(id="lookup", name="lookup", arguments={})
     state = StreamingState(

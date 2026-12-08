@@ -15,7 +15,7 @@ Frontend LLM remains MiniMax-M3 with the existing fallback. Agent TTS and the
 evaluation-side caller/played-audio observer retain their MiMo configuration.
 No hotword list was added. The private dotenv file was verified unchanged.
 
-Image `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2` is built locally:
+Image `0.5.2` is built locally:
 `sha256:d4aaa3419c03059458b37bfcd5535600b9d082fe902b721a53c4d3c08c6b6366`.
 It inherits the exact filesystem layers of the verified `0.5.1` image after
 checking the Qwen source revision/archive and dependency locks. Images without
@@ -45,6 +45,6 @@ Rebuild with the same verified dependency base:
 ```bash
 PYTHONNOUSERSITE=True UV_FROZEN=1 .venv/bin/python \
   integrations/qwen_audio_agent/build_image.py /path/to/qwen-audio-agent \
-  --base-image docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.1 \
-  --tag docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2
+  --base-image qwen-audio-agent:0.5.1 \
+  --tag qwen-audio-agent:0.5.2
 ```

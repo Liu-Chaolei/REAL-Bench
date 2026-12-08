@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.utils.api_config import ApiConfiguration, get_api_configuration
-from tau2.utils.env_config import read_config_environment
+from realbench.utils.api_config import ApiConfiguration, get_api_configuration
+from realbench.utils.env_config import read_config_environment
 
 
 @pytest.fixture
@@ -63,10 +63,10 @@ def test_run_uses_the_shared_followup_policy(
 ):
     import sys
 
-    from tau2.cli import main
+    from realbench.cli import main
 
     argv = [
-        "tau2",
+        "realbench",
         "run",
         "--benchmark",
         "none",
@@ -188,9 +188,9 @@ def test_invalid_configuration_fails_without_credentials(api_dir, extra, match):
 
 
 def test_qwen_config_routes_agent_and_observer_independently_from_caller(api_dir):
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-    from tau2.data_model.user_simulation import UserSimulationConfig
-    from tau2.voice.qwen_tts import _resolve_key
+    from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.data_model.user_simulation import UserSimulationConfig
+    from realbench.voice.qwen_tts import _resolve_key
 
     config = QwenAgentConfig.model_validate({"api_config_dir": api_dir})
     caller = UserSimulationConfig.model_validate({"api_config_dir": api_dir})
@@ -199,7 +199,7 @@ def test_qwen_config_routes_agent_and_observer_independently_from_caller(api_dir
     assert env["OPENAI_API_KEY"] == "secret-beta"
     assert "REALBENCH_JUDGE_API_KEY" not in env
     assert caller.user_llm_settings()[0] == "openai/alpha"
-    from tau2.data_model.played_audio_asr import PlaybackASRConfig
+    from realbench.data_model.played_audio_asr import PlaybackASRConfig
 
     observer = PlaybackASRConfig.from_api_config(api_dir)
     assert observer.asr_base_url == "https://asr.invalid"
@@ -213,9 +213,9 @@ def test_qwen_config_routes_agent_and_observer_independently_from_caller(api_dir
 
 
 def test_diagnostics_use_their_own_connections(api_dir, tmp_path, monkeypatch):
-    from tau2.data_model.semantic_communication import SemanticCommunicateSettings
-    from tau2.diagnostics.config import MetricsConfig
-    from tau2.diagnostics.model import RequestBudget, TauJsonModel
+    from realbench.data_model.semantic_communication import SemanticCommunicateSettings
+    from realbench.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.model import DiagnosticJsonModel, RequestBudget
 
     calls = []
 
@@ -223,9 +223,9 @@ def test_diagnostics_use_their_own_connections(api_dir, tmp_path, monkeypatch):
         calls.append(kwargs)
         return SimpleNamespace(content='{"ok":true}', usage=None, cost=None)
 
-    monkeypatch.setattr("tau2.utils.llm_utils.generate", generate)
+    monkeypatch.setattr("realbench.utils.llm_utils.generate", generate)
     metrics = MetricsConfig.model_validate({"api_config_dir": api_dir})
-    TauJsonModel(
+    DiagnosticJsonModel(
         metrics, "execution", tmp_path / "requests", RequestBudget(2)
     ).complete_sync("test", {})
     assert calls[0]["model"] == "openai/responses/beta"
@@ -243,7 +243,7 @@ def test_diagnostics_use_their_own_connections(api_dir, tmp_path, monkeypatch):
 
 
 def test_cache_identity_changes_for_model_but_not_key(api_dir):
-    from tau2.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.config import MetricsConfig
 
     first = MetricsConfig.model_validate({"api_config_dir": api_dir}).fingerprint()
     # A fresh directory stands for a new process with a new startup snapshot.
@@ -279,9 +279,9 @@ def test_json_references_escape_credentials_correctly(api_dir):
 
 
 def test_saved_configuration_is_readable_without_private_files(api_dir):
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-    from tau2.data_model.semantic_communication import SemanticCommunicateSettings
-    from tau2.diagnostics.config import MetricsConfig
+    from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.data_model.semantic_communication import SemanticCommunicateSettings
+    from realbench.diagnostics.config import MetricsConfig
 
     values = [
         (QwenAgentConfig, {"api_config_dir": api_dir}),
@@ -296,7 +296,7 @@ def test_saved_configuration_is_readable_without_private_files(api_dir):
     ]
     import shutil
 
-    from tau2.utils.api_config import _configuration_snapshot
+    from realbench.utils.api_config import _configuration_snapshot
 
     shutil.rmtree(api_dir)
     _configuration_snapshot.cache_clear()
@@ -305,8 +305,8 @@ def test_saved_configuration_is_readable_without_private_files(api_dir):
 
 
 def test_judge_from_user_affects_only_judges(api_dir):
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-    from tau2.diagnostics.config import MetricsConfig
+    from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.diagnostics.config import MetricsConfig
 
     metrics = MetricsConfig.model_validate(
         {"api_config_dir": api_dir, "api_judge_role": "USER"}
@@ -319,7 +319,7 @@ def test_judge_from_user_affects_only_judges(api_dir):
 def test_active_generator_overrides_directory_before_loading(api_dir, tmp_path):
     import yaml
 
-    from tau2.metrics.active.config import ActiveMetricsConfig
+    from realbench.metrics.active.config import ActiveMetricsConfig
 
     config = yaml.safe_load(
         Path("examples/active-metrics.persistent-task.yaml").read_text()
@@ -335,7 +335,7 @@ def test_active_generator_overrides_directory_before_loading(api_dir, tmp_path):
 def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch):
     import importlib.util
 
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
 
     spec = importlib.util.spec_from_file_location(
         "api_smoke_test", "integrations/qwen_audio_agent/smoke.py"
@@ -360,7 +360,7 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
             return 0
 
     monkeypatch.setattr(smoke.subprocess, "Popen", Process)
-    monkeypatch.setattr("tau2.utils.utils.RESULTS_DIR", tmp_path)
+    monkeypatch.setattr("realbench.utils.utils.RESULTS_DIR", tmp_path)
     args = SimpleNamespace(
         save_to="test",
         dry_run=True,
@@ -397,8 +397,8 @@ def test_smoke_launch_keeps_credentials_off_argv(api_dir, tmp_path, monkeypatch)
 
 
 def test_role_timeout_reaches_diagnostic_request(api_dir, tmp_path, monkeypatch):
-    from tau2.diagnostics.config import MetricsConfig
-    from tau2.diagnostics.model import RequestBudget, TauJsonModel
+    from realbench.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.model import DiagnosticJsonModel, RequestBudget
 
     path = Path(api_dir) / "realbench.env"
     path.write_text(path.read_text() + "REALBENCH_EXECUTION_TIMEOUT_SECONDS=17\n")
@@ -408,9 +408,9 @@ def test_role_timeout_reaches_diagnostic_request(api_dir, tmp_path, monkeypatch)
         captured.append(kwargs)
         return SimpleNamespace(content='{"ok": true}', usage=None, cost=None)
 
-    monkeypatch.setattr("tau2.utils.llm_utils.generate", generate)
+    monkeypatch.setattr("realbench.utils.llm_utils.generate", generate)
     config = MetricsConfig.model_validate({"api_config_dir": api_dir})
-    TauJsonModel(
+    DiagnosticJsonModel(
         config, "execution", tmp_path / "cache", RequestBudget(1)
     ).complete_sync("test", {})
     assert captured[0]["timeout"] == 17

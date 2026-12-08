@@ -6,11 +6,11 @@ from concurrent.futures import Future
 
 import pytest
 
-from tau2.data_model.message import Tick, ToolCall, ToolMessage
-from tau2.data_model.scenario import ScenarioAction, ScenarioSpec
-from tau2.environment.execution import ToolExecutionQueue
-from tau2.environment.scenario import ScenarioRuntime, resolve_references
-from tau2.utils.transcript.views import tool_messages
+from realbench.data_model.message import Tick, ToolCall, ToolMessage
+from realbench.data_model.scenario import ScenarioAction, ScenarioSpec
+from realbench.environment.execution import ToolExecutionQueue
+from realbench.environment.scenario import ScenarioRuntime, resolve_references
+from realbench.utils.transcript.views import tool_messages
 
 
 def spec(events):
@@ -264,7 +264,7 @@ def test_result_reference_decoder_never_executes_strings():
 
 
 def test_tool_queue_keeps_scenario_events_running_and_executes_once():
-    from tau2.data_model.message import ToolMessage
+    from realbench.data_model.message import ToolMessage
 
     state = []
     runtime = ScenarioRuntime(
@@ -317,7 +317,7 @@ def test_tool_queue_keeps_scenario_events_running_and_executes_once():
 
 
 def test_tool_effect_and_journal_cannot_be_overtaken_by_environment(monkeypatch):
-    from tau2.environment.environment import Environment
+    from realbench.environment.environment import Environment
 
     ready = threading.Event()
     attempted = threading.Event()
@@ -389,7 +389,7 @@ def test_tool_replay_pairs_results_across_ticks():
 
 
 def test_old_task_serialization_has_no_scenario_field():
-    from tau2.data_model.tasks import Task, UserScenario
+    from realbench.data_model.tasks import Task, UserScenario
 
     task = Task(id="old", user_scenario=UserScenario(instructions="old instructions"))
     assert "scenario" not in task.model_dump(mode="json")

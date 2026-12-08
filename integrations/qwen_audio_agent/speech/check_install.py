@@ -44,17 +44,18 @@ def main():
         "request_timeout_seconds": 60,
     }
     env = {
-        "TAU_S2S_LLM_API_KEY": "fake",
-        "TAU_S2S_LLM_BASE_URL": "http://127.0.0.1:1/v1",
-        "TAU_S2S_LLM_MODEL": "frontend-test",
-        "TAU_S2S_AUDIO_TOKEN": "local",
+        "REALBENCH_S2S_LLM_API_KEY": "fake",
+        "REALBENCH_S2S_LLM_BASE_URL": "http://127.0.0.1:1/v1",
+        "REALBENCH_S2S_LLM_MODEL": "frontend-test",
+        "REALBENCH_S2S_AUDIO_TOKEN": "local",
     }
     document = ConfigDocument(
-        Path("/opt/tau-bridge/speech/pipeline.yaml"), pipeline_document(settings, env)
+        Path("/opt/realbench-bridge/speech/pipeline.yaml"),
+        pipeline_document(settings, env),
     )
     validate_config(document)
     resolve_config(document, environ=os.environ)
-    print("TAU_S2S_INSTALL_VERIFIED", flush=True)
+    print("REALBENCH_S2S_INSTALL_VERIFIED", flush=True)
 
 
 if __name__ == "__main__":

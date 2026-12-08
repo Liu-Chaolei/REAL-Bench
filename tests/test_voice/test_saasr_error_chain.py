@@ -12,14 +12,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.message import UserMessage
-from tau2.data_model.simulation import CommunicationMode, TerminationReason
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-from tau2.user.grounding import GroundingCheckError
-from tau2.utils.errors import ProviderRequestError, error_detail
-from tau2.voice.saasr import SaasrSession, SaasrStream
-from tau2.voice.saasr_worker import SaasrWorkerError, Worker, WorkerPool, saasr_failure
+from realbench.data_model.message import UserMessage
+from realbench.data_model.simulation import CommunicationMode, TerminationReason
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.user.grounding import GroundingCheckError
+from realbench.utils.errors import ProviderRequestError, error_detail
+from realbench.voice.saasr import SaasrSession, SaasrStream
+from realbench.voice.saasr_worker import (
+    SaasrWorkerError,
+    Worker,
+    WorkerPool,
+    saasr_failure,
+)
 
 
 def worker_result(outcome):
@@ -134,7 +139,7 @@ def test_completed_future_timeout_is_not_polled_forever():
     future.set_exception(original)
     session = SaasrSession.__new__(SaasrSession)
     session.cancelled = threading.Event()
-    session.config = SimpleNamespace(model_dir="unused")
+    session.config = SimpleNamespace(model_dir="unused", main_speaker_only=True)
     session.scene_yaml = Path("unused.yaml")
     session.seed = 1
     session.pool = SimpleNamespace(submit=lambda *args, **kwargs: future)

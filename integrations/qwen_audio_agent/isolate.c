@@ -109,15 +109,15 @@ static void drop_privileges(void) {
     BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM)
 static void lock_view(void) {
 #if defined(__x86_64__)
-#define TAU_ARCH AUDIT_ARCH_X86_64
+#define REALBENCH_ARCH AUDIT_ARCH_X86_64
 #elif defined(__aarch64__)
-#define TAU_ARCH AUDIT_ARCH_AARCH64
+#define REALBENCH_ARCH AUDIT_ARCH_AARCH64
 #else
 #error Unsupported architecture
 #endif
     struct sock_filter filter[] = {
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
-        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, TAU_ARCH, 1, 0),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, REALBENCH_ARCH, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
 #if defined(__x86_64__)
@@ -155,10 +155,14 @@ static int reap(pid_t main_child) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
 }
 int main(int argc, char **argv) {
-    if (argc < 5) { fputs("Usage: tau-isolate ROOT DENIED COMMAND [ARGS...]\n", stderr); return 125; }
+    if (argc < 5) { fputs("Usage: realbench-isolate ROOT DENIED COMMAND [ARGS...]\n", stderr); return 125; }
     char trial[PATH_MAX];
     if (!realpath(argv[1], trial)) die("private trial root");
-    if (strncmp(trial, "/tmp/tau-qwen-", 14)) { errno = EINVAL; die("private trial root prefix"); }
+    static const char trial_prefix[] = "/tmp/realbench-qwen-";
+    if (strncmp(trial, trial_prefix, sizeof(trial_prefix) - 1)) {
+        errno = EINVAL;
+        die("private trial root prefix");
+    }
     int marker = open(argv[2], O_RDONLY | O_CLOEXEC);
     check(marker, "pre-isolation denied marker"); close(marker);
     uid_t uid = getuid(); gid_t gid = getgid();
@@ -171,7 +175,7 @@ int main(int argc, char **argv) {
     write_mapping("/proc/self/gid_map", mapping);
     check(unshare(CLONE_NEWNS | CLONE_NEWPID), "mount and PID namespaces");
     check(mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL), "private mount propagation");
-    char view[] = "/tmp/tau-qwen-view-XXXXXX";
+    char view[] = "/tmp/realbench-qwen-view-XXXXXX";
     if (!mkdtemp(view)) die("view root");
     check(mount("tmpfs", view, "tmpfs", MS_NOSUID | MS_NODEV, "mode=0755"), "view tmpfs");
     const char *roots[] = {"/opt", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/sys", NULL};
@@ -190,7 +194,7 @@ int main(int argc, char **argv) {
         drop_privileges(); lock_view();
         /* Do not inherit any handle to a path outside the view. */
         check(syscall(SYS_close_range, 3, ~0U, 0), "close external handles");
-        check(setenv("TAU_FILESYSTEM_BOUNDARY", "namespace-v1", 1), "boundary marker");
+        check(setenv("REALBENCH_FILESYSTEM_BOUNDARY", "namespace-v1", 1), "boundary marker");
         pid_t agent = fork(); check(agent, "Agent fork");
         if (!agent) {
             char *workspace;

@@ -3,7 +3,7 @@
 异步交互只保留运行时动态机制。主数据目录没有固定 `async` split，原 100 道 async
 变体和 10 道 Persistent Tasks 固定样例材料已经移除。
 
-主文件 `data/tau2/domains/gaia2/tasks.json` 保留1000题：base800、mind_change100、
+主文件 `data/realbench/domains/gaia2/tasks.json` 保留1000题：base800、mind_change100、
 repetition100。动态异步可挂载到普通任务，不额外增加数据集题数。
 
 ## 启用方式
@@ -35,7 +35,7 @@ integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
 4. 记录实际后台操作、结果和对应回复。
 5. 分别计算结果与回复分数，保留运行日志。
 
-公共语言回退模板保留在 `data/tau2/metrics/persistent_task/templates/en.json`。
+公共语言回退模板保留在 `data/realbench/metrics/persistent_task/templates/en.json`。
 它们按请求类型复用，不是固定题库。
 
 运行参数、证据和当前机制见 [动态异步机制](active-persistent-task-metric-plan.md)。

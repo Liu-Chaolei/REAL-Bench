@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.diagnostics import model as model_module
-from tau2.diagnostics.config import MetricsConfig, ModelProfile
-from tau2.diagnostics.model import RequestBudget, TauJsonModel
-from tau2.utils import llm_utils
+from realbench.diagnostics import model as model_module
+from realbench.diagnostics.config import MetricsConfig, ModelProfile
+from realbench.diagnostics.model import DiagnosticJsonModel, RequestBudget
+from realbench.utils import llm_utils
 
 
 def response(text='{"ok":true}'):
@@ -27,7 +27,7 @@ def test_schema_fallback_records_both_requests_and_preserves_input(
         model=ModelProfile(api_key_env="TAU_TEST_DIAGNOSTIC_KEY", args={})
     )
     budget = RequestBudget(2)
-    model = TauJsonModel(config, "state_interaction", tmp_path, budget)
+    model = DiagnosticJsonModel(config, "state_interaction", tmp_path, budget)
     calls = []
 
     def generate(**kwargs):
@@ -74,7 +74,7 @@ async def test_expired_call_cannot_overlap_or_publish_late_cache(
     monkeypatch, tmp_path, cancel
 ):
     config = MetricsConfig(timeout_seconds=0.1, model=ModelProfile(args={}))
-    model = TauJsonModel(config, "prediction", tmp_path, RequestBudget(4))
+    model = DiagnosticJsonModel(config, "prediction", tmp_path, RequestBudget(4))
     model.OUTER_TIMEOUT_GRACE_SECONDS = 0
     entered, release = threading.Event(), threading.Event()
     calls = []
@@ -118,7 +118,9 @@ async def test_expired_call_cannot_overlap_or_publish_late_cache(
 
 @pytest.mark.asyncio
 async def test_completed_provider_timeout_still_retries_once(monkeypatch, tmp_path):
-    model = TauJsonModel(MetricsConfig(), "prediction", tmp_path, RequestBudget(2))
+    model = DiagnosticJsonModel(
+        MetricsConfig(), "prediction", tmp_path, RequestBudget(2)
+    )
     calls = []
 
     def generate(**kwargs):
@@ -141,7 +143,9 @@ async def test_completed_provider_timeout_still_retries_once(monkeypatch, tmp_pa
 async def test_cancellation_after_parsing_still_cannot_publish_cache(
     monkeypatch, tmp_path
 ):
-    model = TauJsonModel(MetricsConfig(), "prediction", tmp_path, RequestBudget(1))
+    model = DiagnosticJsonModel(
+        MetricsConfig(), "prediction", tmp_path, RequestBudget(1)
+    )
     prepared, release = threading.Event(), threading.Event()
     once = model._complete_once
 
@@ -171,7 +175,9 @@ async def test_cancellation_after_parsing_still_cannot_publish_cache(
 
 
 def test_native_checker_empty_response_is_audited_without_cache(monkeypatch, tmp_path):
-    model = TauJsonModel(MetricsConfig(), "execution", tmp_path, RequestBudget(1))
+    model = DiagnosticJsonModel(
+        MetricsConfig(), "execution", tmp_path, RequestBudget(1)
+    )
     monkeypatch.setattr(llm_utils, "generate", lambda **kw: response(""))
     with pytest.raises(ValueError, match="empty_native_checker_response"):
         model.text_engine([{"role": "user", "content": "original"}])
@@ -183,7 +189,7 @@ def test_native_checker_empty_response_is_audited_without_cache(monkeypatch, tmp
 
 def test_failed_error_record_write_preserves_provider_failure(monkeypatch, tmp_path):
     original = RuntimeError("provider failure")
-    model = TauJsonModel(
+    model = DiagnosticJsonModel(
         MetricsConfig(), "state_interaction", tmp_path, RequestBudget(1)
     )
     write = model_module.write_json

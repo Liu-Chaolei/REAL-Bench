@@ -1,5 +1,5 @@
 // The bridge exposes a standard, stateless Streamable HTTP MCP server.
-// It transports requests; only tau's orchestrator executes business operations.
+// It transports requests; only realbench's orchestrator executes business operations.
 import { randomUUID } from 'node:crypto'
 
 export class ToolBroker {
@@ -24,7 +24,7 @@ export class ToolBroker {
         return {
           protocolVersion: '2025-03-26',
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'tau', version: '1.0.0' },
+          serverInfo: { name: 'realbench', version: '1.0.0' },
           instructions: this.policy,
         }
       case 'ping': return {}
@@ -93,7 +93,7 @@ export function gatewayMedia(event) {
 export function composePolicy(originalPrompt, policy) {
   // Keep Qwen's original routing, task, permission and voice rules byte-for-byte.
   const combined = `${originalPrompt}\n\n# Evaluation business environment\n\n`
-    + 'Your existing Qwen Code backend has an additional MCP server named tau exposing the business tools referenced by this policy. '
+    + 'Your existing Qwen Code backend has an additional MCP server named realbench exposing the business tools referenced by this policy. '
     + 'Respond to the user in English. The following policy governs the simulated application environment. '
     + 'Its scenario dates and authoritative clock take precedence over the host computer date.\n\n'
     + policy
@@ -154,7 +154,7 @@ export function gatewayFailure(event) {
 }
 
 /** Passive evidence at native BackendPort and ACP request boundaries. */
-export function observeBackend(backend, emit) {
+export function observeBackend(backend, emit, getStage = () => undefined) {
   const pending = new Map()
   const safe = event => { try { emit(event) } catch { /* observer never changes work */ } }
   const coordinator = sessionId => [...backend.coordinatorSessions.values()]
@@ -175,7 +175,7 @@ export function observeBackend(backend, emit) {
     const id = randomUUID()
     const event = { type: 'diagnostic_backend', id, role: method === 'session/prompt' ? 'prompt' : 'steer',
       session_id: params.sessionId, content: params.prompt, time: performance.now() / 1000,
-      internal: !coordinator(params.sessionId), accepted: null }
+      internal: !coordinator(params.sessionId), accepted: null, stage: getStage() }
     pending.set(params.sessionId, event)
     safe(event)
     const promise = request(method, params, options)
@@ -203,8 +203,8 @@ export function observeBackend(backend, emit) {
     for (const item of result?.items || []) safe({ type: 'diagnostic_backend',
       id: randomUUID(), role: 'steer', session_id: params.sessionId,
       content: item.content, time: performance.now() / 1000,
-      accepted: true, internal: !coordinator(params.sessionId) })
+      accepted: true, internal: !coordinator(params.sessionId), stage: getStage() })
     return result
   }
-  safe({ type: 'diagnostic_backend_ready', version: 1 })
+  safe({ type: 'diagnostic_backend_ready', version: 2 })
 }

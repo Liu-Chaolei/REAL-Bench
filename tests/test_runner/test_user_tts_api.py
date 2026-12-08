@@ -9,16 +9,16 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.data_model.run_config import AudioNativeConfig
-from tau2.data_model.simulation import VoiceRunConfig
-from tau2.data_model.user_simulation import UserSimulationConfig
-from tau2.domains.gaia2.language_runtime import task_context
-from tau2.registry import registry
-from tau2.runner.batch import make_voice_run_settings
-from tau2.runner.build import build_voice_user
-from tau2.voice.mimo import pcm_wav
-from tau2.voice.saasr import SaasrSession
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.simulation import VoiceRunConfig
+from realbench.data_model.user_simulation import UserSimulationConfig
+from realbench.domains.gaia2.language_runtime import task_context
+from realbench.registry import registry
+from realbench.runner.batch import make_voice_run_settings
+from realbench.runner.build import build_voice_user
+from realbench.voice.mimo import pcm_wav
+from realbench.voice.saasr import SaasrSession
 
 
 @pytest.mark.parametrize("provider", ["mimo", "qwen"])
@@ -27,7 +27,7 @@ def test_builder_routes_main_user_speech_to_configured_tts_api(
 ):
     monkeypatch.setitem(
         sys.modules,
-        "tau2.user.user_simulator_streaming",
+        "realbench.user.user_simulator_streaming",
         SimpleNamespace(
             VoiceStreamingUserSimulator=lambda **kwargs: SimpleNamespace(**kwargs)
         ),

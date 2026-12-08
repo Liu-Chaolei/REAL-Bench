@@ -15,7 +15,7 @@ clean:
 ## Run core tests (requires: uv sync --extra dev)
 .PHONY: test
 test:
-	uv run pytest tests/ --ignore=tests/test_voice --ignore=tests/test_streaming --ignore=tests/test_domains/test_banking_knowledge
+	uv run pytest tests/ --ignore=tests/test_voice --ignore=tests/test_streaming
 
 ## Run REAL-derived diagnostic tests (requires: diagnostics, gaia2, voice, dev extras)
 .PHONY: test-diagnostics
@@ -40,7 +40,7 @@ test-all:
 ## Start the Environment CLI for interacting with domain environments
 .PHONY: env-cli
 env-cli:
-	uv run python -m tau2.environment.utils.interface_agent
+	uv run python -m realbench.environment.utils.interface_agent
 
 ## Lint code with ruff
 .PHONY: lint

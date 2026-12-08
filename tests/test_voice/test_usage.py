@@ -4,8 +4,8 @@ No network access: provider payloads are synthetic fixtures matching each
 provider's wire format.
 """
 
-from tau2.adapters.nova.events import NovaUsageEvent, parse_nova_event
-from tau2.data_model.usage import UsageRecord, aggregate_usage
+from realbench.adapters.nova.events import NovaUsageEvent, parse_nova_event
+from realbench.data_model.usage import UsageRecord, aggregate_usage
 
 # =============================================================================
 # Parsing: provider payloads -> UsageRecord

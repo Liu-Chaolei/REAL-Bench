@@ -1,8 +1,8 @@
 import pytest
 
-from tau2.data_model.message import AssistantMessage, UserMessage
-from tau2.user.user_simulator import DummyUser, UserSimulator
-from tau2.user.user_simulator_base import UserError
+from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.user.user_simulator import DummyUser, UserSimulator
+from realbench.user.user_simulator_base import UserError
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def test_control_signals_bypass_grounding(monkeypatch, first_agent_message, cont
         lambda *args: UserMessage(role="user", content=content, cost=0.25),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: pytest.fail("Control signals must not be sent to grounding"),
     )
 
@@ -106,7 +106,7 @@ def test_ordinary_user_reply_still_requires_grounding(monkeypatch, first_agent_m
         lambda *args: UserMessage(role="user", content="Book October 22 instead."),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: AssistantMessage(
             role="assistant", content='{"valid":false,"reason":"Changed the date"}'
         ),

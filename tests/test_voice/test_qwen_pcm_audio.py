@@ -12,21 +12,25 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from tau2.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.agent.discrete_time_audio_native_agent import (
+from realbench.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.agent.discrete_time_audio_native_agent import (
     DiscreteTimeAgentState,
     DiscreteTimeAudioNativeAgent,
 )
-from tau2.data_model.audio import TELEPHONY_AUDIO_FORMAT, AudioEncoding, AudioFormat
-from tau2.data_model.message import Tick, UserMessage
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.data_model.transcript import LiveTranscriptFragment
-from tau2.orchestrator.full_duplex_orchestrator import _merge_final_live_transcript
-from tau2.voice.audio_activity import MediaPlayback
-from tau2.voice.audio_native.tick_result import TickResult
-from tau2.voice.transcription.played_audio.observer import PlaybackObserver
-from tau2.voice.transcription.played_audio.qwen import QwenPlayedAudioTranscriber
+from realbench.data_model.audio import (
+    TELEPHONY_AUDIO_FORMAT,
+    AudioEncoding,
+    AudioFormat,
+)
+from realbench.data_model.message import Tick, UserMessage
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.data_model.transcript import LiveTranscriptFragment
+from realbench.orchestrator.full_duplex_orchestrator import _merge_final_live_transcript
+from realbench.voice.audio_activity import MediaPlayback
+from realbench.voice.audio_native.tick_result import TickResult
+from realbench.voice.transcription.played_audio.observer import PlaybackObserver
+from realbench.voice.transcription.played_audio.qwen import QwenPlayedAudioTranscriber
 
 
 def config():

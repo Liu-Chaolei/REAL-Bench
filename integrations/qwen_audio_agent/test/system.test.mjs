@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { WebSocketServer, WebSocket } from 'ws'
 
 for (const mode of ['realtime', 'mimo', 'qwen']) test(`complete ${mode === 'realtime' ? 'realtime' : `stock HF cascaded (${mode} ASR)`} system delegates over native ACP and returns an MCP result as audio`, {
-  skip: !process.env.TAU_QWEN_SYSTEM_TEST && 'Run in the isolated build with model stubs',
+  skip: !process.env.REALBENCH_QWEN_SYSTEM_TEST && 'Run in the isolated build with model stubs',
   timeout: 120000,
 }, async () => {
   const cascade = mode !== 'realtime'
@@ -204,21 +204,21 @@ for (const mode of ['realtime', 'mimo', 'qwen']) test(`complete ${mode === 'real
   const endpoint = `127.0.0.1:${fake.address().port}`
   const controlPort = 18787
   const child = spawn(process.execPath, ['bootstrap.mjs'], {
-    cwd: '/opt/tau-bridge',
-    env: { ...process.env, TAU_BRIDGE_PORT: String(controlPort), TAU_BRIDGE_TOKEN: 'contract-token',
+    cwd: '/opt/realbench-bridge',
+    env: { ...process.env, REALBENCH_BRIDGE_PORT: String(controlPort), REALBENCH_BRIDGE_TOKEN: 'contract-token',
       QWEN_AUDIO_REALTIME_API_KEY: 'fake-key', QWEN_AUDIO_REALTIME_MODEL: 'qwen-audio-3.1-realtime-plus',
       QWEN_AUDIO_REALTIME_URL: `ws://${endpoint}/realtime`,
       OPENAI_API_KEY: 'fake-key', OPENAI_BASE_URL: `http://${endpoint}/v1`, OPENAI_MODEL: 'qwen-test', QWEN_CODE_REASONING_EFFORT: 'low',
       ...(cascade ? { QWEN_AUDIO_REALTIME_PROVIDER: 'speech-to-speech',
         QWEN_AUDIO_REALTIME_URL: 'ws://127.0.0.1:8765/v1/realtime', QWEN_AUDIO_REALTIME_MODEL: '', QWEN_AUDIO_REALTIME_API_KEY: '',
-        TAU_S2S_CONFIG: JSON.stringify({ llm_api: 'responses-api', reasoning_effort: 'low', mimo_base_url: `http://${endpoint}/mimo`,
+        REALBENCH_S2S_CONFIG: JSON.stringify({ llm_api: 'responses-api', reasoning_effort: 'low', mimo_base_url: `http://${endpoint}/mimo`,
           asr_model: mode === 'qwen' ? 'qwen-audio-3.1-asr-flash' : 'mimo-v2.5-asr',
           tts_model: 'mimo-v2.5-tts', voice: 'Dean', language: 'en', request_timeout_seconds: 10 }),
-        TAU_S2S_LLM_API_KEY: 'fake-primary', TAU_S2S_LLM_BASE_URL: `http://${endpoint}/primary/v1`,
-        TAU_S2S_LLM_FALLBACK_API_KEY: 'fake-frontend', TAU_S2S_LLM_FALLBACK_BASE_URL: `http://${endpoint}/v1`,
-        TAU_S2S_LLM_MODEL: 'frontend-test', TAU_S2S_MIMO_API_KEY: 'fake-mimo',
-        ...(mode === 'qwen' ? { TAU_S2S_ASR_API_KEY: 'fake-qwen-asr',
-          TAU_S2S_ASR_BASE_URL: `http://${endpoint}/qwen/api-ws/v1/realtime` } : {}),
+        REALBENCH_S2S_LLM_API_KEY: 'fake-primary', REALBENCH_S2S_LLM_BASE_URL: `http://${endpoint}/primary/v1`,
+        REALBENCH_S2S_LLM_FALLBACK_API_KEY: 'fake-frontend', REALBENCH_S2S_LLM_FALLBACK_BASE_URL: `http://${endpoint}/v1`,
+        REALBENCH_S2S_LLM_MODEL: 'frontend-test', REALBENCH_S2S_MIMO_API_KEY: 'fake-mimo',
+        ...(mode === 'qwen' ? { REALBENCH_S2S_ASR_API_KEY: 'fake-qwen-asr',
+          REALBENCH_S2S_ASR_BASE_URL: `http://${endpoint}/qwen/api-ws/v1/realtime` } : {}),
       } : {}),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -233,8 +233,8 @@ for (const mode of ['realtime', 'mimo', 'qwen']) test(`complete ${mode === 'real
     }
   }
   let control, interval, source, offset = 0
-  const consentAudio = cascade ? readFileSync('/opt/tau-bridge/test/fixtures/consent.pcm') : null
-  if (cascade) source = readFileSync('/opt/tau-bridge/test/fixtures/order.pcm')
+  const consentAudio = cascade ? readFileSync('/opt/realbench-bridge/test/fixtures/consent.pcm') : null
+  if (cascade) source = readFileSync('/opt/realbench-bridge/test/fixtures/order.pcm')
   try {
     // Wait for the child to bind without requiring a second application session.
     await new Promise((resolve, reject) => {

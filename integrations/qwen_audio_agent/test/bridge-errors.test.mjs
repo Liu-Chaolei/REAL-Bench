@@ -20,7 +20,7 @@ async function start() {
   const port = server.address().port
   await new Promise(resolve => server.close(resolve))
   const child = spawn(process.execPath, [fileURLToPath(new URL('../bridge.mjs', import.meta.url))], {
-    env: { ...process.env, TAU_TRIAL_ROOT: directory, TAU_BRIDGE_TOKEN: token, TAU_BRIDGE_PORT: String(port) },
+    env: { ...process.env, REALBENCH_TRIAL_ROOT: directory, REALBENCH_BRIDGE_TOKEN: token, REALBENCH_BRIDGE_PORT: String(port) },
     stdio: ['ignore', 'ignore', 'pipe'],
   })
   const exited = once(child, 'exit')

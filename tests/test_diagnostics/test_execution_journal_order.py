@@ -6,18 +6,18 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
-from tau2.data_model.simulation import SimulationRun
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.diagnostics.collect import finalize_evidence
-from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
-from tau2.diagnostics.execution.order import (
+from realbench.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
+from realbench.data_model.simulation import SimulationRun
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.diagnostics.collect import finalize_evidence
+from realbench.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
+from realbench.diagnostics.execution.order import (
     JOURNAL_ORDER_VERSION,
     journal_scope,
     with_journal_order,
 )
-from tau2.diagnostics.execution.scoring import order_score
-from tau2.diagnostics.suite import load_evidence
+from realbench.diagnostics.execution.scoring import order_score
+from realbench.diagnostics.suite import load_evidence
 
 TASK_ID = "0130_qlwh8i3a0fiqehqfbqw8wqqr7em8p4gc"
 
@@ -236,7 +236,7 @@ def test_finalization_seals_the_sequences_for_new_runs(tmp_path, monkeypatch):
         ),
     )
     monkeypatch.setattr(
-        "tau2.diagnostics.collect.collect_audio",
+        "realbench.diagnostics.collect.collect_audio",
         lambda *args: {"status": "not_applicable"},
     )
     finalize_evidence(orchestrator, simulation, recorder, tmp_path)

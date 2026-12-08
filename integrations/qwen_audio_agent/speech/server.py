@@ -19,7 +19,7 @@ from provider_errors import audio_request_timeout
 def pipeline_document(settings: dict, env: dict) -> dict:
     """Select native backends without changing their prompts or tool semantics."""
     audio_url = "http://127.0.0.1:8766/v1"
-    fallback = bool(env.get("TAU_S2S_LLM_FALLBACK_API_KEY"))
+    fallback = bool(env.get("REALBENCH_S2S_LLM_FALLBACK_API_KEY"))
     return {
         "schema_version": 1,
         "runtime": {
@@ -41,7 +41,7 @@ def pipeline_document(settings: dict, env: dict) -> dict:
                 "backend": "openai",
                 "settings": {
                     "openai_stt_base_url": audio_url,
-                    "openai_stt_api_key": env["TAU_S2S_AUDIO_TOKEN"],
+                    "openai_stt_api_key": env["REALBENCH_S2S_AUDIO_TOKEN"],
                     "openai_stt_model": settings["asr_model"],
                     "openai_stt_language": settings["language"],
                     "openai_stt_timeout": audio_request_timeout(settings),
@@ -51,13 +51,13 @@ def pipeline_document(settings: dict, env: dict) -> dict:
                 "kind": "llm",
                 "backend": settings["llm_api"],
                 "settings": {
-                    "model_name": env["TAU_S2S_LLM_MODEL"],
+                    "model_name": env["REALBENCH_S2S_LLM_MODEL"],
                     "responses_api_base_url": audio_url
                     if fallback
-                    else env["TAU_S2S_LLM_BASE_URL"],
-                    "responses_api_api_key": env["TAU_S2S_AUDIO_TOKEN"]
+                    else env["REALBENCH_S2S_LLM_BASE_URL"],
+                    "responses_api_api_key": env["REALBENCH_S2S_AUDIO_TOKEN"]
                     if fallback
-                    else env["TAU_S2S_LLM_API_KEY"],
+                    else env["REALBENCH_S2S_LLM_API_KEY"],
                     "responses_api_stream": True,
                     "responses_api_reasoning_effort": settings["reasoning_effort"],
                     "stream_batch_sentences": 1,
@@ -68,7 +68,7 @@ def pipeline_document(settings: dict, env: dict) -> dict:
                 "backend": "openai",
                 "settings": {
                     "openai_tts_base_url": audio_url,
-                    "openai_tts_api_key": env["TAU_S2S_AUDIO_TOKEN"],
+                    "openai_tts_api_key": env["REALBENCH_S2S_AUDIO_TOKEN"],
                     "openai_tts_model": settings["tts_model"],
                     "openai_tts_voice": settings["voice"],
                     "openai_tts_response_format": "pcm",
@@ -96,30 +96,33 @@ def main():
     from speech_to_speech.config import ConfigDocument, resolve_config, validate_config
     from speech_to_speech.configured_runtime import build_configured_server
 
-    settings = json.loads(os.environ["TAU_S2S_CONFIG"])
+    settings = json.loads(os.environ["REALBENCH_S2S_CONFIG"])
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
     logging.basicConfig(level=logging.WARNING)
     app = create_app(
         settings,
-        os.environ["TAU_S2S_MIMO_API_KEY"],
-        os.environ["TAU_S2S_AUDIO_TOKEN"],
-        asr_key=os.environ.get("TAU_S2S_ASR_API_KEY"),
-        asr_base_url=os.environ.get("TAU_S2S_ASR_BASE_URL"),
+        os.environ["REALBENCH_S2S_MIMO_API_KEY"],
+        os.environ["REALBENCH_S2S_AUDIO_TOKEN"],
+        asr_key=os.environ.get("REALBENCH_S2S_ASR_API_KEY"),
+        asr_base_url=os.environ.get("REALBENCH_S2S_ASR_BASE_URL"),
         on_error=lambda detail: print(
-            "TAU_S2S_PROVIDER_ERROR " + json.dumps(detail), flush=True
+            "REALBENCH_S2S_PROVIDER_ERROR " + json.dumps(detail), flush=True
         ),
     )
-    if os.environ.get("TAU_S2S_LLM_FALLBACK_API_KEY"):
+    if os.environ.get("REALBENCH_S2S_LLM_FALLBACK_API_KEY"):
         install_llm_fallback(
             app,
-            os.environ["TAU_S2S_AUDIO_TOKEN"],
+            os.environ["REALBENCH_S2S_AUDIO_TOKEN"],
             [
-                (os.environ["TAU_S2S_LLM_BASE_URL"], os.environ["TAU_S2S_LLM_API_KEY"]),
                 (
-                    os.environ["TAU_S2S_LLM_FALLBACK_BASE_URL"],
-                    os.environ["TAU_S2S_LLM_FALLBACK_API_KEY"],
+                    os.environ["REALBENCH_S2S_LLM_BASE_URL"],
+                    os.environ["REALBENCH_S2S_LLM_API_KEY"],
+                ),
+                (
+                    os.environ["REALBENCH_S2S_LLM_FALLBACK_BASE_URL"],
+                    os.environ["REALBENCH_S2S_LLM_FALLBACK_API_KEY"],
                 ),
             ],
         )
@@ -137,7 +140,7 @@ def main():
             if not thread.is_alive() or time.monotonic() > deadline or stop.wait(0.05):
                 raise RuntimeError("Local MiMo audio service did not start")
         document = ConfigDocument(
-            Path("/opt/tau-bridge/speech/pipeline.yaml"),
+            Path("/opt/realbench-bridge/speech/pipeline.yaml"),
             pipeline_document(settings, os.environ),
         )
         validate_config(document)
@@ -158,7 +161,7 @@ def main():
                     try:
                         reply = client.get("http://127.0.0.1:8765/v1/pool")
                         if reply.is_success:
-                            print("TAU_S2S_READY", flush=True)
+                            print("REALBENCH_S2S_READY", flush=True)
                             break
                     except httpx.HTTPError:
                         pass

@@ -8,8 +8,8 @@ import wave
 
 import httpx
 
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.voice.transcription.played_audio.mimo import (
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.voice.transcription.played_audio.mimo import (
     MiMoPlayedAudioTranscriber,
 )
 

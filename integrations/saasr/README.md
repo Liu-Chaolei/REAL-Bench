@@ -51,12 +51,13 @@ Each render includes the background WAV, the playback arrays, and the scene
 metadata. The renderer uses a fixed per-task seed derived from the first trial
 of the default benchmark seed, so changing a trial's seed still reuses its
 prepared background. Match the runtime configuration's worker and scene inputs
-to the ones used for preparation.
+to the ones used for preparation. After installing an updated renderer,
+rerun the preparation command to populate its cache directories.
 
 Pass the same configuration to the Qwen voice runner.
 
 ```bash
-UV_FROZEN=1 uv run tau2 run --audio-native --benchmark compact \
+UV_FROZEN=1 uv run realbench run --audio-native --benchmark compact \
   --audio-native-provider qwen_agent \
   --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --metrics-config examples/real-metrics.unified.yaml \
@@ -70,6 +71,12 @@ using another task set requires its own explicit scene mappings. The original
 
 When using `run_hpc.sh smoke`, select explicit `--task-ids` from compact and pass
 the same `--saasr-config`; the smoke helper does not accept `--benchmark`.
+
+The generated Compact runtime config sets `main_speaker_only` to `true`.
+SAASR renders the caller, room response and environmental noise in this mode.
+Use `--no-main-speaker-only` with `prepare_config.py` to include scripted
+background conversations. Prepare scenes for the selected mode because it is
+part of the cache identity.
 
 The worker uses Qwen3-TTS for scene voices. With `prepared_scene_dir` set,
 evaluation reads the saved background and noise arrays. Live caller speech

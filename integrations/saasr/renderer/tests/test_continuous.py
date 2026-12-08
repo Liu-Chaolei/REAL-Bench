@@ -19,7 +19,7 @@ class FakeSpeech:
 
 
 @pytest.fixture
-def config(tmp_path):
+def scene_path(tmp_path):
     for name, index, lines in (
         ("main", 0, ["OLD MAIN TEXT MUST NOT BE USED"]),
         ("side", 1, ["Background A.", "Background B."]),
@@ -86,7 +86,12 @@ def config(tmp_path):
             }
         )
     )
-    return load_scene(path)
+    return path
+
+
+@pytest.fixture
+def config(scene_path):
+    return load_scene(scene_path)
 
 
 def test_background_once_and_new_foreground_ignores_old_main_text(config, tmp_path):
@@ -111,6 +116,30 @@ def test_background_once_and_new_foreground_ignores_old_main_text(config, tmp_pa
     assert [c[2] for c in backend.calls[-2:]] == [123, 124]
     assert len(list((tmp_path / "prepared").glob("background_*.wav"))) == 1
     assert np.load(tmp_path / "prepared/background.npy").ndim == 1
+
+
+def test_main_speaker_only_prepares_without_background_tts(scene_path, tmp_path):
+    from saasr_mini.worker import Worker
+
+    prepared = tmp_path / "prepared"
+    worker = Worker()
+    scene = worker.handle(
+        {
+            "op": "prepare",
+            "scene_yaml": str(scene_path),
+            "main_speaker_only": True,
+            "model_dir": None,
+            "device": "cpu",
+            "scene_seed": 42,
+            "output_dir": str(prepared),
+        }
+    )
+    assert worker.backend is None
+    assert scene["speaker_refs"] == [0]
+    assert scene["dialogues"] == scene["turns"] == []
+    assert not np.load(prepared / "background.npy").any()
+    assert np.load(prepared / "noise.npy").any()
+    assert np.load(prepared / "main_rir.npy").any()
 
 
 def test_noise_source_shorter_than_scene_remains_a_loopable_source(config, tmp_path):

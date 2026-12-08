@@ -8,30 +8,38 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence, UserInput
-from tau2.diagnostics.conciseness import VERSION
-from tau2.diagnostics.conciseness.calibration import fit_calibration
-from tau2.diagnostics.conciseness.evaluator import (
+from realbench.data_model.diagnostics import (
+    DiagnosticEvidence,
+    OperationEvidence,
+    UserInput,
+)
+from realbench.diagnostics.conciseness import VERSION
+from realbench.diagnostics.conciseness.calibration import fit_calibration
+from realbench.diagnostics.conciseness.evaluator import (
     delivered_history,
     evaluate_feedback,
     validate_alignment,
     validate_inventory,
 )
-from tau2.diagnostics.conciseness.evidence import (
+from realbench.diagnostics.conciseness.evidence import (
     build_windows,
     generation_input,
     preflight,
 )
-from tau2.diagnostics.conciseness.models import Alignment, FeedbackConfig, LengthBudget
-from tau2.diagnostics.conciseness.scoring import (
+from realbench.diagnostics.conciseness.models import (
+    Alignment,
+    FeedbackConfig,
+    LengthBudget,
+)
+from realbench.diagnostics.conciseness.scoring import (
     aggregate_reports,
     response_length,
     score_window,
     trial_summary,
 )
-from tau2.diagnostics.config import MetricsConfig
-from tau2.diagnostics.intent.io import canonical, digest
-from tau2.diagnostics.model import RequestBudget
+from realbench.diagnostics.config import MetricsConfig
+from realbench.diagnostics.intent.io import canonical, digest
+from realbench.diagnostics.model import RequestBudget
 
 
 @pytest.fixture
@@ -336,7 +344,9 @@ def test_two_stages_freeze_inventory_across_target_rewrites(
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     config = MetricsConfig(measures=["conciseness"])
     directory = tmp_path / "diagnostics/evidence"
     first = evaluate_feedback(
@@ -381,7 +391,9 @@ def test_alignment_failure_resumes_without_redrawing_standard(
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     for name in ("failed", "resumed"):
         result = evaluate_feedback(
             evidence,
@@ -406,7 +418,9 @@ def test_verified_silence_is_zero_coverage(evidence, tmp_path, monkeypatch):
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     result = evaluate_feedback(
         evidence,
         MetricsConfig(),
@@ -472,7 +486,7 @@ def reviews():
         }
 
     return {
-        "version": "tau-feedback-review/1",
+        "version": "realbench-feedback-review/1",
         "cases": [
             case("a", "development", 1, "Cancelled"),
             case("b", "development", 2, "Cancelled. Refund pending."),
@@ -506,7 +520,7 @@ def test_calibration_rejects_task_leakage(tmp_path):
 
 
 def test_cli_opt_in_and_default_compatibility():
-    from tau2.diagnostics.cli import add_metrics_args
+    from realbench.diagnostics.cli import add_metrics_args
 
     parser = argparse.ArgumentParser()
     add_metrics_args(parser)
@@ -530,7 +544,7 @@ def test_cli_opt_in_and_default_compatibility():
 
 
 def test_suite_integration_keeps_original_reward(evidence, tmp_path, monkeypatch):
-    from tau2.diagnostics.suite import evaluate_evidence, summarize
+    from realbench.diagnostics.suite import evaluate_evidence, summarize
 
     expected = {
         "version": VERSION,
@@ -539,7 +553,7 @@ def test_suite_integration_keeps_original_reward(evidence, tmp_path, monkeypatch
         "trial": {"feedback_score": None},
     }
     monkeypatch.setattr(
-        "tau2.diagnostics.conciseness.evaluator.evaluate_feedback",
+        "realbench.diagnostics.conciseness.evaluator.evaluate_feedback",
         lambda *args: copy.deepcopy(expected),
     )
     task = SimpleNamespace(model_dump=lambda **kw: {"id": "task"})
@@ -554,9 +568,157 @@ def test_suite_integration_keeps_original_reward(evidence, tmp_path, monkeypatch
     assert report["evaluation_log"]["records"][0]["reward"] == 0
 
 
+def test_suite_scores_fixed_required_and_optional_windows(tmp_path, monkeypatch):
+    from realbench.data_model.tasks import Task
+    from realbench.diagnostics.conciseness import FIXED_VERSION, fixed
+    from realbench.diagnostics.state.fixed_graph import reference_key
+    from realbench.diagnostics.suite import evaluate_evidence
+
+    requests = [("find", "Find the contacts"), ("report", "Tell me the name")]
+    task = Task.model_validate(
+        {
+            "id": "compact-example",
+            "user_scenario": {"instructions": "Find the contacts and tell me the name"},
+            "scenario": {
+                "start_time": 0,
+                "source_id": "compact-example",
+                "source_sha256": "x",
+                "snapshot": "fixture",
+                "category": "search",
+                "events": [
+                    {
+                        "id": event,
+                        "kind": "user",
+                        "tool": "request",
+                        "arguments": {"content": text},
+                    }
+                    for event, text in requests
+                ],
+                "stages": [
+                    {
+                        "stage": index,
+                        "request": text,
+                        "event_ids": [event],
+                        "criteria": {},
+                    }
+                    for index, (event, text) in enumerate(requests)
+                ],
+            },
+        }
+    )
+    optional = inventory(1, 1)["nuggets"][1]
+    stages = [
+        {
+            "stage": 0,
+            "inventory": {
+                "status": "not_applicable",
+                "reason": "Prepared",
+                "nuggets": [],
+            },
+            "optional_points": [optional],
+        },
+        {
+            "stage": 1,
+            "inventory": inventory(1),
+            "optional_points": [optional],
+            "reference_answers": {"n0": "PRIVATE_REFERENCE"},
+        },
+    ]
+    inputs = []
+    for i, (stage, (event, request)) in enumerate(zip(stages, requests, strict=True)):
+        stage.update(request_event_id=event, request=request)
+        inputs.extend(
+            [
+                UserInput(
+                    id=f"delivered-{event}",
+                    event_id=event,
+                    text=request,
+                    started=2 * i,
+                    ended=2 * i,
+                ),
+                UserInput(
+                    id=f"reply-{event}",
+                    role="assistant_context",
+                    text="Actual response",
+                    started=2 * i + 1,
+                    ended=2 * i + 1,
+                ),
+            ]
+        )
+    catalog = tmp_path / fixed.CATALOG
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text(
+        canonical(
+            {
+                "version": "realbench-fixed-feedback-points/2",
+                "tasks": {
+                    task.id: {
+                        "reference_key": digest(
+                            [task.scenario.snapshot, reference_key(task)]
+                        ),
+                        "stages": stages,
+                    }
+                },
+            }
+        )
+    )
+    monkeypatch.setattr(fixed, "DATA_DIR", tmp_path)
+    evidence = DiagnosticEvidence(
+        simulation_id="sim", task_id=task.id, domain="gaia2", user_inputs=inputs
+    )
+    fixed_stages = fixed.load_fixed_stages(task, evidence)
+    request_plan = preflight(evidence, FeedbackConfig(), fixed_stages=fixed_stages)
+    assert request_plan["initial_model_requests"] == 2
+    assert request_plan["max_new_model_requests"] == 6
+    changed = task.model_copy(deep=True)
+    changed.scenario.snapshot = "different"
+    assert fixed.load_fixed_stages(changed, evidence) is None
+
+    class Model:
+        def __init__(self, config, role, directory, budget):
+            assert role == "feedback_alignment"
+            self.budget = budget
+
+        def complete_sync(self, prompt, schema, *, validate):
+            self.budget.take()
+            assert "PRIVATE_REFERENCE" not in prompt
+            payload = json.loads(prompt.split("\nINPUT:\n")[1])
+            inv = payload["inventory"]
+            reply = payload["replies"][0]
+            event = reply["id"].removeprefix("reply-")
+            assert all(
+                n["evidence_refs"] == [f"user:delivered-{event}"]
+                for n in inv["nuggets"]
+            )
+            raw = alignment(inv)
+            for row in raw["matches"]:
+                row["quotes"] = [{"utterance_id": reply["id"], "text": reply["text"]}]
+            output = canonical(raw)
+            validate(output)
+            return output
+
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
+    config = MetricsConfig(measures=["conciseness"])
+    result = evaluate_evidence(task, evidence, tmp_path / "evidence", config)["summary"]
+    feedback = result["measures"]["conciseness"]
+    assert result["requests_this_run"] == 2
+    assert feedback["version"] == FIXED_VERSION
+    optional_only, mixed = feedback["windows"]
+    assert (
+        optional_only["optional_only"] is True
+        and optional_only["optional_matched"] == 1
+    )
+    assert optional_only["feedback_score"] is None
+    assert mixed["required_matched"] == mixed["optional_matched"] == 1
+    assert feedback["trial"]["scored_windows"] == 1
+    assert feedback["trial"]["required_coverage"] == 1
+
+
 def test_malformed_model_response_is_audited_without_retry(tmp_path, monkeypatch):
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.utils import llm_utils
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.utils import llm_utils
 
     calls = []
 
@@ -566,7 +728,7 @@ def test_malformed_model_response_is_audited_without_retry(tmp_path, monkeypatch
 
     monkeypatch.setattr(llm_utils, "generate", generate)
     config = MetricsConfig()
-    model = TauJsonModel(config, "feedback_nuggets", tmp_path, RequestBudget(2))
+    model = DiagnosticJsonModel(config, "feedback_nuggets", tmp_path, RequestBudget(2))
     with pytest.raises(ValueError):
         model.complete_sync("evidence", {})
     assert len(calls) == 1
@@ -591,8 +753,8 @@ def test_calibration_file_is_resolved_and_fingerprinted(tmp_path):
 
 
 def test_provider_timeout_retries_and_audits_attempts(tmp_path, monkeypatch):
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.utils import llm_utils
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.utils import llm_utils
 
     def fail(**kwargs):
         raise TimeoutError()
@@ -600,7 +762,7 @@ def test_provider_timeout_retries_and_audits_attempts(tmp_path, monkeypatch):
     monkeypatch.setattr(llm_utils, "generate", fail)
     requests = RequestBudget(2)
     with pytest.raises(TimeoutError):
-        TauJsonModel(
+        DiagnosticJsonModel(
             MetricsConfig(), "feedback_nuggets", tmp_path, requests
         ).complete_sync("test", {})
     assert requests.used == 2
@@ -614,7 +776,7 @@ def test_provider_timeout_retries_and_audits_attempts(tmp_path, monkeypatch):
 def test_audio_duration_uses_delivered_waveform_without_changing_text_score(
     evidence, tmp_path, monkeypatch
 ):
-    from tau2.diagnostics.conciseness.evaluator import _audio_stats
+    from realbench.diagnostics.conciseness.evaluator import _audio_stats
 
     evidence.audio = {
         "status": "collected",
@@ -629,7 +791,7 @@ def test_audio_duration_uses_delivered_waveform_without_changing_text_score(
     def forbidden(*args):
         pytest.fail("conciseness must not invoke voice scoring")
 
-    monkeypatch.setattr("tau2.diagnostics.voice.evaluate_voice", forbidden)
+    monkeypatch.setattr("realbench.diagnostics.voice.evaluate_voice", forbidden)
     window = build_windows(evidence)[0]
     audio = _audio_stats(evidence, tmp_path, [window])[window["id"]]
     assert audio["agent_speech_seconds"] == pytest.approx(0.8)
@@ -639,7 +801,7 @@ def test_audio_duration_uses_delivered_waveform_without_changing_text_score(
 def test_calibrated_measure_roundtrip_reuses_successful_suite_result(
     evidence, tmp_path, monkeypatch
 ):
-    from tau2.diagnostics.suite import evaluate_evidence, summarize
+    from realbench.diagnostics.suite import evaluate_evidence, summarize
 
     calls = []
 
@@ -658,7 +820,9 @@ def test_calibrated_measure_roundtrip_reuses_successful_suite_result(
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     config = MetricsConfig.model_validate(
         {
             "measures": ["conciseness"],
@@ -700,9 +864,9 @@ def test_partial_review_has_no_implicit_human_approval(tmp_path):
 
 
 def test_collector_preserves_spoken_audio_without_transcript_as_unavailable():
-    from tau2.data_model.message import AssistantMessage, Tick
-    from tau2.data_model.transcript import LiveTranscriptTick
-    from tau2.diagnostics.collect import delivered_inputs
+    from realbench.data_model.message import AssistantMessage, Tick
+    from realbench.data_model.transcript import LiveTranscriptTick
+    from realbench.diagnostics.collect import delivered_inputs
 
     tick = Tick(
         tick_id=0,
@@ -730,7 +894,7 @@ def test_collector_preserves_spoken_audio_without_transcript_as_unavailable():
 
 
 def test_query_effect_does_not_treat_missing_asr_as_model_failure():
-    from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
+    from realbench.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
 
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -766,7 +930,7 @@ def test_query_effect_does_not_treat_missing_asr_as_model_failure():
 
 
 def test_query_still_ignores_explicitly_incomplete_reply():
-    from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
+    from realbench.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
 
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -799,7 +963,7 @@ def test_query_still_ignores_explicitly_incomplete_reply():
 def test_diagnostic_cache_identity_covers_shared_transcript_code(monkeypatch):
     from pathlib import Path
 
-    from tau2.diagnostics.suite import implementation_digest
+    from realbench.diagnostics.suite import implementation_digest
 
     before = implementation_digest()
     original = Path.read_bytes
@@ -869,12 +1033,12 @@ def test_expression_uncertainty_does_not_invalidate_matched_information(evidence
 
 
 def test_current_frozen_inventory_is_reused(evidence, tmp_path, monkeypatch):
-    from tau2.diagnostics.conciseness.evaluator import _rubric
+    from realbench.diagnostics.conciseness.evaluator import _rubric
 
     config = MetricsConfig(measures=["conciseness"])
     window = build_windows(evidence)[0]
     blind = generation_input(window, [])
-    from tau2.diagnostics.conciseness.models import NuggetInventory
+    from realbench.diagnostics.conciseness.models import NuggetInventory
 
     key = digest(
         dict(
@@ -906,7 +1070,9 @@ def test_current_frozen_inventory_is_reused(evidence, tmp_path, monkeypatch):
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     result = evaluate_feedback(
         evidence, config, tmp_path / "evidence", tmp_path / "out", RequestBudget(2)
     )
@@ -972,7 +1138,9 @@ def test_history_flows_to_next_window_without_truth_gate(
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     report = evaluate_feedback(
         evidence,
         MetricsConfig(),
@@ -1037,7 +1205,9 @@ def test_invalid_feedback_output_repairs_with_identifiers_and_keeps_frozen_stand
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     report = evaluate_feedback(
         evidence,
         MetricsConfig(),
@@ -1111,7 +1281,9 @@ def test_feedback_format_repairs_stop_after_two_and_keep_failure_evidence(
             validate(raw)
             return raw
 
-    monkeypatch.setattr("tau2.diagnostics.conciseness.evaluator.TauJsonModel", Model)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.DiagnosticJsonModel", Model
+    )
     report = evaluate_feedback(
         evidence,
         MetricsConfig(),
@@ -1154,7 +1326,7 @@ def test_feedback_format_repairs_stop_after_two_and_keep_failure_evidence(
 def test_format_repair_does_not_retry_transport_budget_or_input_errors(
     tmp_path, failure
 ):
-    from tau2.diagnostics.conciseness.evaluator import _stage
+    from realbench.diagnostics.conciseness.evaluator import _stage
 
     calls = []
 
@@ -1179,10 +1351,10 @@ def test_format_repair_does_not_retry_transport_budget_or_input_errors(
 
 
 def test_feedback_json_syntax_repair_uses_actual_model_boundary(tmp_path, monkeypatch):
-    from tau2.diagnostics.conciseness.evaluator import _stage
-    from tau2.diagnostics.conciseness.models import NuggetInventory
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.utils import llm_utils
+    from realbench.diagnostics.conciseness.evaluator import _stage
+    from realbench.diagnostics.conciseness.models import NuggetInventory
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.utils import llm_utils
 
     replies = iter(["not JSON", canonical(inventory())])
     calls = []
@@ -1193,7 +1365,7 @@ def test_feedback_json_syntax_repair_uses_actual_model_boundary(tmp_path, monkey
 
     monkeypatch.setattr(llm_utils, "generate", generate)
     budget = RequestBudget(2)
-    model = TauJsonModel(
+    model = DiagnosticJsonModel(
         MetricsConfig(), "feedback_nuggets", tmp_path / "requests", budget
     )
     recovery = {}
@@ -1219,10 +1391,10 @@ def test_feedback_json_syntax_repair_uses_actual_model_boundary(tmp_path, monkey
 def test_feedback_repair_accepts_third_valid_output_and_accounts_for_budget(
     tmp_path, monkeypatch
 ):
-    from tau2.diagnostics.conciseness.evaluator import _stage
-    from tau2.diagnostics.conciseness.models import NuggetInventory
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.utils import llm_utils
+    from realbench.diagnostics.conciseness.evaluator import _stage
+    from realbench.diagnostics.conciseness.models import NuggetInventory
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.utils import llm_utils
 
     invalid = inventory()
     invalid["nuggets"][0]["evidence_refs"] = ["wrong-id"]
@@ -1235,7 +1407,7 @@ def test_feedback_repair_accepts_third_valid_output_and_accounts_for_budget(
     budget = RequestBudget(3)
     recovery = {}
     value = _stage(
-        TauJsonModel(
+        DiagnosticJsonModel(
             MetricsConfig(), "feedback_nuggets", tmp_path / "requests", budget
         ),
         "input",
@@ -1252,11 +1424,11 @@ def test_feedback_repair_accepts_third_valid_output_and_accounts_for_budget(
 def test_feedback_repair_audit_and_prompt_keep_provider_credential_redacted(
     tmp_path, monkeypatch
 ):
-    from tau2.diagnostics.conciseness.evaluator import _stage
-    from tau2.diagnostics.conciseness.models import NuggetInventory
-    from tau2.diagnostics.config import ModelProfile
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.utils import llm_utils
+    from realbench.diagnostics.conciseness.evaluator import _stage
+    from realbench.diagnostics.conciseness.models import NuggetInventory
+    from realbench.diagnostics.config import ModelProfile
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.utils import llm_utils
 
     secret = "private-feedback-credential"
     monkeypatch.setenv("TAU_TEST_FEEDBACK_KEY", secret)
@@ -1271,7 +1443,7 @@ def test_feedback_repair_audit_and_prompt_keep_provider_credential_redacted(
         return SimpleNamespace(content=next(outputs), usage={}, cost=0)
 
     monkeypatch.setattr(llm_utils, "generate", generate)
-    model = TauJsonModel(
+    model = DiagnosticJsonModel(
         MetricsConfig(model=profile),
         "feedback_nuggets",
         tmp_path / "requests",

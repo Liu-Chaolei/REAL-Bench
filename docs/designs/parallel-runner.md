@@ -1,24 +1,24 @@
-# Parallel runner: a shared task queue for tau-bench, tau-voice, and tau-multi
+# Shared task queue for text and voice evaluations
 
 Historical design from 2026-08-04. The multi-provider `run_multiple.py` launcher
 described here has been retired.
 
-**Scope**: standard tau (text), tau-voice, and tau-multi (the multilingual
-pool/preset drivers on `soham/tau-multilingual`). Hyper-tau is explicitly
+**Scope**: text and voice benchmarks and the historical multilingual pool and preset drivers.
+Nested evaluation is
 out of current scope — the seam covers it structurally (see Coverage), and
-it joins later once its own `tau2 run` integration lands. A separate
-follow-up item, after this ships and the tau-multi drivers are ported:
-**remove the tau-multi-specific orchestration** (`pool_driver.py`'s
+it joins later once its own `realbench run` integration lands. A separate
+follow-up item, after this ships and the multilingual drivers are ported:
+**remove the multilingual-driver-specific orchestration** (`pool_driver.py`'s
 subprocess-per-cell launching, host-wide process-table budget, cell flock
 locks), keeping the pool *spec* and census/reporting logic, which become
 producer-side code.
 
 ## Background: what exists today, and why it caps out
 
-A `tau2 run` process executes simulations on a `ThreadPoolExecutor` bounded by
-`--max-concurrency` (`src/tau2/runner/batch.py`). The bottleneck is not the
-providers — it is Python compute in the main process. `tau2 bench-concurrency`
-(private repo, `soham/tau-multilingual`, 2026-07-28) measured this directly:
+A `realbench run` process executes simulations on a `ThreadPoolExecutor` bounded by
+`--max-concurrency` (`src/realbench/runner/batch.py`). The bottleneck is not the
+providers — it is Python compute in the main process. `realbench bench-concurrency`
+(historical multilingual driver, 2026-07-28) measured this directly:
 
 - 1 process at concurrency 30: 272.7 sims/hr, ~100 ms asyncio tick overrun,
   and it could not even fill its own pool (21.6 of 30 slots busy).
@@ -26,8 +26,8 @@ providers — it is Python compute in the main process. `tau2 bench-concurrency`
   60 simulations genuinely in flight. Zero provider errors at any level.
 
 So the ceiling is **per process**, and useful parallelism above ~10 means
-**more processes**. The private repo's `tau2 pool` verb builds on that: a
-driver loop launches one `tau2 run --auto-resume` subprocess per (language ×
+**more processes**. The private repo's `realbench pool` verb builds on that: a
+driver loop launches one `realbench run --auto-resume` subprocess per (language ×
 arm) cell, each at concurrency 10, bounded by a host-wide budget of 8 cells,
 with per-cell `flock` locks so two drivers never put two writers on one
 results directory.
@@ -35,8 +35,8 @@ results directory.
 That works, but the unit of parallelism is a *cell* (a whole run config), and
 the coordination is indirect: process-table scans, lock files, censusing
 results.json between rounds. It is specific to the multilingual pool layout,
-and the same need exists in plain tau-bench runs, tau-voice runs, and
-hyper-tau. This design generalizes it.
+and the same need exists in plain REAL-Bench runs, realbench-voice runs, and
+nested evaluations. This design generalizes it.
 
 ## Goal
 
@@ -61,8 +61,8 @@ existing deps only.
 **One work unit = one simulation attempt**: `(run_id, task_id, trial, seed)`
 plus a reference to the run's config. This is naturally in the target
 granularity band — text sims run seconds to a couple of minutes, voice sims
-minutes. Nothing in tau-bench, tau-voice, or hyper-tau needs a finer or
-coarser unit; hyper-tau runs are still per-simulation `tau2 run` executions
+minutes. Nothing in REAL-Bench, realbench-voice, or nested evaluations needs a finer or
+coarser unit; nested evaluations runs are still per-simulation `realbench run` executions
 over different task representations.
 
 Seeds are computed by the **producer**, never the worker, using the stable
@@ -112,7 +112,7 @@ infrastructure-error files convincing `--auto-resume` a cell was complete.
 
 ### Controller
 
-- **Producer**: expands one or more `RunConfig`s into work units. `tau2 run`
+- **Producer**: expands one or more `RunConfig`s into work units. `realbench run`
   produces units for one run; a pool/preset/matrix driver produces units for
   many runs into the *same* queue. The queue is heterogeneous by design —
   interleaving across providers falls out of the lease policy instead of
@@ -144,7 +144,7 @@ infrastructure-error files convincing `--auto-resume` a cell was complete.
 
 ### Workers
 
-A worker is `tau2 worker --controller <addr> --slots 10`. Its loop:
+A worker is `realbench worker --controller <addr> --slots 10`. Its loop:
 
 1. Ask the controller for a lease (blocking long-poll, one request per free slot).
 2. Build and run the simulation — the existing Layer 1/2 code
@@ -169,7 +169,7 @@ class TaskSource(Protocol):
 
 Two implementations:
 
-- **`LocalTaskSource`** — plain in-process object. `tau2 run` without
+- **`LocalTaskSource`** — plain in-process object. `realbench run` without
   `--workers` keeps today's behavior exactly (the ThreadPool calls it
   directly); zero new moving parts for the common case.
 - **`HttpTaskSource`** — the controller serves the same four calls over HTTP
@@ -177,7 +177,7 @@ Two implementations:
   client is ~50 lines of `httpx`. In local multi-process mode the controller
   binds `127.0.0.1:<random port>` and spawns its own workers as subprocesses
   with the address in an env var. **Multi-machine later is only**: bind a
-  routable address, add a bearer token, and start `tau2 worker` on other
+  routable address, add a bearer token, and start `realbench worker` on other
   hosts pointed at it. No new protocol, no new code paths.
 
 Result payloads are JSON (`SimulationRun` already serializes). Voice audio
@@ -190,47 +190,47 @@ so it needs no version bump.
 ## CLI surface
 
 ```
-tau2 run ... --workers 6                     # 6 processes × --max-concurrency = in flight
-tau2 run ... --provider-limit openai=40      # cap at lease time
-tau2 worker --controller http://host:8321 --slots 10   # remote/extra workers
+realbench run ... --workers 6                     # 6 processes × --max-concurrency = in flight
+realbench run ... --provider-limit openai=40      # cap at lease time
+realbench worker --controller http://host:8321 --slots 10   # remote/extra workers
 ```
 
 - Per-worker slots reuse the existing `--max-concurrency` knob (default 10)
   rather than adding a second flag: `--workers 6 --max-concurrency 10` = 60
   in flight, and the flag keeps its exact current meaning when
-  `--workers 0`. The standalone `tau2 worker` verb takes `--slots` since it
+  `--workers 0`. The standalone `realbench worker` verb takes `--slots` since it
   has no run config of its own.
 - `--workers 0` (default): today's in-process ThreadPool, unchanged.
 - `--workers N`: controller mode; the run's own process does no simulation
   work, matching the finding that main-process compute is the bottleneck.
-- Pool / preset / hyper-tau drivers stop launching subprocess-per-cell and
+- Pool / preset / nested evaluations drivers stop launching subprocess-per-cell and
   instead register their runs with one controller and produce units. The
   pool's *census* logic (usable vs infrastructure_error, dedup, coverage)
   stays — it becomes the producer's "what units do I still owe" question at
   startup and after each round, computed from checkpoints exactly as now.
 
-## Coverage: standard tau, tau-voice, hyper-tau
+## Coverage: standard benchmark, realbench-voice, nested evaluations
 
-Standard tau (text) and tau-voice are covered **by construction**: both
+Standard benchmark (text) and realbench-voice are covered **by construction**: both
 execute through `run_tasks` in `runner/batch.py`, which is exactly where the
-`TaskSource` seam goes. The hyper-tau branch's `batch.py` is unchanged from
+`TaskSource` seam goes. The nested evaluations branch's `batch.py` is unchanged from
 main (its runner diff touches only `build.py` and `simulation.py`), so the
 seam lands identically there.
 
-Tau-multi is covered at both layers: its cells are ordinary `tau2 run`
-invocations (so the seam applies), and its drivers (`run-preset`, `tau2
+benchmark-multi is covered at both layers: its cells are ordinary `realbench run`
+invocations (so the seam applies), and its drivers (`run-preset`, `realbench
 pool`) become producers in the driver-port step.
 
-Hyper-tau is **out of current scope** but structurally covered, with two
+Nested evaluation is **out of current scope** but structurally covered, with two
 paths for later:
 
-1. **`tau2 run --domain hyper_*`** — hyper-tau's own README declares wiring
+1. **`realbench run --domain hyper_*`** — nested evaluations's own README declares wiring
    hyper domains through `runner.batch.run_tasks` as its follow-up (the
-   registered factory is currently a placeholder; `tau2 hyper-tau` is the
+   registered factory is currently a placeholder; `the nested-evaluation command` is the
    working CLI). Once that wiring lands, a hyper episode flows through the
    same seam with zero parallel-runner work: one outer episode = one
    WorkUnit.
-2. **The current `tau2 hyper-tau` orchestration** (outer_orchestrator,
+2. **The current `the nested-evaluation command` orchestration** (outer_orchestrator,
    eval_transfer) runs its own ThreadPools and would be a driver port, same
    shape as `run_multiple.py` and the pool driver.
 
@@ -242,8 +242,8 @@ solved here:
   `heartbeat`, so long units are safe — a hyper run just sets its lease TTL
   from its own ceiling. Splitting inner evals into sub-units is a possible
   later refinement, not needed for correctness.
-- **Weight**: one hyper unit fans out inner tau sims inside the worker
-  (`TAU2_HYPER_INNER_MAX_WORKERS`, default 32), so it consumes far more
+- **Weight**: one hyper unit fans out inner benchmark sims inside the worker
+  (`REALBENCH_HYPER_INNER_MAX_WORKERS`, default 32), so it consumes far more
   provider quota and CPU than one text sim. Leases carry an optional
   `weight` so a hyper unit can count as more than 1 against slots and
   provider caps; until inner evals are sub-units, that weight is an
@@ -263,7 +263,7 @@ never persisted because it is recomputable from the checkpoint.
   `(trial, task_id, seed)`. The producer emits WorkUnits only for cells not
   in `done_runs`. `--auto-resume` keeps its meaning (skip the prompt).
 - **Grid runs resume per run, exactly as `run_multiple.py` does today**
-  (`src/experiments/tau_voice/run_multiple.py`): each (domain × provider ×
+  (`src/experiments/voice/run_multiple.py`): each (domain × provider ×
   complexity) combo keeps its own results dir under the base dir, and
   re-invoking the driver re-registers every combo — `try_resume` per combo
   skips what is done. A killed grid resumes mid-grid with nothing special.
@@ -279,7 +279,7 @@ Supported, with one rule: **one controller per results directory**. The
 preferred shape for "many runs at once" (a pool, a preset matrix, unrelated
 experiments) is many runs registered in **one** controller — that is the
 whole point of the heterogeneous queue, and it is what makes provider caps
-and the host budget actually global. Two independent `tau2 run` invocations
+and the host budget actually global. Two independent `realbench run` invocations
 with different `save_to` targets also work (each is its own controller), but
 their caps are per-controller: two controllers each capped at
 `openai=40` are 80 against the provider. So: fine to do, but split the
@@ -328,7 +328,7 @@ the pool driver uses today.
   entry (controller is the single writer); an `infrastructure_error` result
   is requeued, then written once attempts are exhausted; `/fail` requeues
   then produces a placeholder infra sim when dead; duplicate/stale completes
-  are ignored. Worker-loop test drives `tau2.runner.worker` against the same
+  are ignored. Worker-loop test drives `realbench.runner.worker` against the same
   ASGI app with `run_unit` monkeypatched to return fabricated sims: all
   units complete, worker exits on done, results land in the checkpoint.
 - `tests/test_runner/test_local_seam.py` — `run_tasks` with `workers=0` and
@@ -338,7 +338,7 @@ the pool driver uses today.
 
 ### Manual
 
-1. Baseline: `tau2 run --domain mock --agent llm_agent --user user_simulator
+1. Baseline: `realbench run --domain mock --agent llm_agent --user user_simulator
    --num-tasks 2 --num-trials 2 --max-concurrency 2 --save-to <dir A>`
    (workers=0, requires LLM keys).
 2. Same command with `--workers 2 --save-to <dir B>`: completes, per-task
@@ -355,22 +355,22 @@ the pool driver uses today.
 
 1. **Extract the seam** — introduce `TaskSource` + `LocalTaskSource`, refactor
    `run_tasks` to consume it. Pure refactor, no behavior change (public repo).
-2. **Controller + worker** — `HttpTaskSource`, `tau2 worker`, `--workers N`
+2. **Controller + worker** — `HttpTaskSource`, `realbench worker`, `--workers N`
    spawn path, lease TTL/retry, per-provider limits. Validate against
    `bench-concurrency` numbers: 6×10 should reproduce ~626 sims/hr.
-3. **Port the drivers** — `run_multiple.py` (public, tau-voice) and
-   pool/preset (private, tau-multilingual) become producers over the shared
+3. **Port the drivers** — `run_multiple.py` (public, realbench-voice) and
+   pool/preset (historical multilingual evaluation) become producers over the shared
    controller. `run_multiple.py` is the simplest port and the proof of the
    "multiple top-level runs" story: today it runs its grid combos
-   *sequentially*, one `tau2 run --auto-resume` subprocess at a time; as a
+   *sequentially*, one `realbench run --auto-resume` subprocess at a time; as a
    producer it registers all combos in one controller and the grid runs
    concurrently under the global caps.
-4. **Remove the tau-multi-specific implementation** (separate item, after 3
+4. **Remove the multilingual-driver-specific implementation** (separate item, after 3
    has soaked) — delete `pool_driver.py`'s subprocess-per-cell launching,
    the host-wide process-table budget (`live_cell_targets`), and the cell
    flock/pid machinery; keep `pools.py` (the spec is the record of what ran)
    and the census/dedup/coverage logic as producer-side code.
-5. **(Later, out of scope) hyper-tau** — rides the seam once its
-   `tau2 run --domain hyper_*` wiring lands; the `tau2 hyper-tau`
+5. **(Later, out of scope) nested evaluations** — rides the seam once its
+   `realbench run --domain hyper_*` wiring lands; the `the nested-evaluation command`
    orchestration port is its own item.
 6. **(Later) multi-machine** — auth token, routable bind, artifact upload.

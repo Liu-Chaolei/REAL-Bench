@@ -8,22 +8,22 @@ from unittest.mock import patch
 
 import websockets
 
-from tau2.adapters.launa import (
+from realbench.adapters.launa import (
     DiscreteTimeLaunaAdapter,
     LaunaRealtimeWSProvider,
 )
-from tau2.adapters.launa.config import validate_endpoint
-from tau2.adapters.launa.provider import _NoRedirectConnect
-from tau2.adapters.openai.events import (
+from realbench.adapters.launa.config import validate_endpoint
+from realbench.adapters.launa.provider import _NoRedirectConnect
+from realbench.adapters.openai.events import (
     AudioDeltaEvent,
     AudioTranscriptDoneEvent,
     FunctionCallArgumentsDoneEvent,
     ResponseCancelledEvent,
     SpeechStartedEvent,
 )
-from tau2.config import TELEPHONY_ULAW_SILENCE
-from tau2.environment.tool import Tool
-from tau2.voice.audio_native.tick_result import TickResult
+from realbench.config import TELEPHONY_ULAW_SILENCE
+from realbench.environment.tool import Tool
+from realbench.voice.audio_native.tick_result import TickResult
 
 
 def lookup(ids: list[str]) -> str:
@@ -65,7 +65,7 @@ class LaunaTestCase(unittest.IsolatedAsyncioTestCase):
             endpoint=self.url, api_key="test-token", allow_insecure_local=True
         )
         with patch(
-            "tau2.adapters.launa.provider._NoRedirectConnect",
+            "realbench.adapters.launa.provider._NoRedirectConnect",
             wraps=_NoRedirectConnect,
         ) as connect:
             await self.provider.connect()

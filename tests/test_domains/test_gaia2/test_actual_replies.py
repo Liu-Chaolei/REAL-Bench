@@ -6,9 +6,9 @@ from concurrent.futures import Future
 
 import pytest
 
-from tau2.data_model.message import ToolCall
-from tau2.domains.gaia2.environment import get_environment, get_tasks
-from tau2.environment.replay import replay_environment
+from realbench.data_model.message import ToolCall
+from realbench.domains.gaia2.environment import get_environment, get_tasks
+from realbench.environment.replay import replay_environment
 
 
 def environment():
@@ -47,7 +47,7 @@ def test_email_search_null_folder_uses_default_and_preserves_historical_replay()
             "null",
         }
 
-        query = "tau2-null-folder-regression"
+        query = "realbench-null-folder-regression"
         call = ToolCall(
             id="null", name=name, arguments={"query": query, "folder_name": None}
         )

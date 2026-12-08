@@ -11,7 +11,7 @@ export function createScenarioTimeProvider(broker, formatSnapshot) {
     const result = await broker.call({ name: SCENARIO_TIME_TOOL, arguments: {} })
     if (result.isError) throw new Error('Scenario time query failed')
     const value = JSON.parse(result.content.map(item => item.text || '').join(''))
-    // tau's tool serializer also represents numeric fields as JSON strings.
+    // realbench's tool serializer also represents numeric fields as JSON strings.
     const raw = value?.current_timestamp
     const timestamp = typeof raw === 'number' || (typeof raw === 'string' && raw.trim())
       ? Number(raw) : NaN

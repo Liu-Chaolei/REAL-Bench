@@ -6,7 +6,7 @@ score is claimed.
 
 The 2026-11-07 intent v2 implementation, live duplicate-delegation examples and
 saved-call regrading are recorded separately in
-[duplicate delegation validation](intent-repetition-validation.md).
+[duplicate delegation validation](archive/intent-repetition-validation.md).
 
 ## Verified behavior
 

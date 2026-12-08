@@ -105,7 +105,7 @@ test('socket close during requested shutdown cannot downgrade an existing error'
 })
 
 test('remote error details retain only bounded public fields and redact credentials', () => {
-  const environment = { OPENAI_API_KEY: 'private-test-key', TAU_BRIDGE_TOKEN: 'control-secret',
+  const environment = { OPENAI_API_KEY: 'private-test-key', REALBENCH_BRIDGE_TOKEN: 'control-secret',
     OTHER_CONFIG: 'not-a-secret', EMPTY_TOKEN: '' }
   const secrets = credentialValues(environment)
   assert.deepEqual(secrets, ['private-test-key', 'control-secret'])

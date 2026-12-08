@@ -49,10 +49,15 @@ class Worker:
             Path(request["scene_yaml"]),
             model_dir=request["model_dir"],
             device=request["device"],
+            main_speaker_only=request.get("main_speaker_only", False),
         )
         config = replace(config, seed=request["scene_seed"])
         if config.speech.backend != "qwen3_tts_base":
             raise ValueError("Continuous worker supports qwen3_tts_base scenes")
+        if request["op"] == "prepare" and not config.scenes[0].dialogues:
+            return prepare_scene(
+                config, None, Path(request["output_dir"]), seed=config.seed
+            )
         key = (
             str(config.speech.model_dir),
             config.speech.dtype,

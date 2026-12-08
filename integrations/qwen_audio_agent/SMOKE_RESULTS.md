@@ -22,7 +22,7 @@ existing configured MiniMax Responses service.
 
 Task 1 executed `find_user_id_by_name_zip`, `get_user_details`,
 `get_order_details` and seven `get_product_details` calls through the real
-Qwen Code backend and tau MCP server. Results were returned to the native
+Qwen Code backend and realbench MCP server. Results were returned to the native
 backend, and Agent speech was observed through actual played audio. This
 validates the full business-tool path in addition to real two-way speech.
 The calls did not finish their business objectives in the short budget; no

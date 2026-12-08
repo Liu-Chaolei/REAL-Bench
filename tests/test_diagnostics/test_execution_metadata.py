@@ -3,7 +3,7 @@
 import json
 from types import SimpleNamespace
 
-from tau2.diagnostics.execution import gaia2
+from realbench.diagnostics.execution import gaia2
 
 
 class _FakeTool:
@@ -48,8 +48,8 @@ def test_task_metadata_uses_one_snapshot_and_persistent_cache(tmp_path, monkeypa
     _FakeTools.snapshots = []
     # Patch the providers at their import locations; the optimized path imports
     # them lazily so ordinary module import remains inexpensive.
-    from tau2.domains.gaia2 import tools as tools_module
-    from tau2.domains.gaia2 import utils as utils_module
+    from realbench.domains.gaia2 import tools as tools_module
+    from realbench.domains.gaia2 import utils as utils_module
 
     monkeypatch.setattr(tools_module, "Gaia2Tools", _FakeTools)
     monkeypatch.setattr(
@@ -79,8 +79,8 @@ def test_task_metadata_uses_one_snapshot_and_persistent_cache(tmp_path, monkeypa
 def test_full_metadata_keeps_explicit_all_snapshot_path(tmp_path, monkeypatch):
     root = _root(tmp_path, ["snapshot-b", "snapshot-a"])
     _FakeTools.snapshots = []
-    from tau2.domains.gaia2 import tools as tools_module
-    from tau2.domains.gaia2 import utils as utils_module
+    from realbench.domains.gaia2 import tools as tools_module
+    from realbench.domains.gaia2 import utils as utils_module
 
     monkeypatch.setattr(tools_module, "Gaia2Tools", _FakeTools)
     monkeypatch.setattr(

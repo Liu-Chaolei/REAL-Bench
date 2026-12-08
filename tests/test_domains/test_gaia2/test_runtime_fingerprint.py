@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tau2.domains.gaia2.utils import runtime_digest
+from realbench.domains.gaia2.utils import runtime_digest
 
 
 @pytest.mark.parametrize(

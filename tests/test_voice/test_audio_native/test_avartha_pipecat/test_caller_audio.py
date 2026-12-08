@@ -3,7 +3,7 @@ import audioop
 import numpy as np
 import pytest
 
-from tau2.voice.audio_native.audio_converter import (
+from realbench.voice.audio_native.audio_converter import (
     CallerAudioUpsampler,
     StreamingTelephonyConverter,
 )

@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock
 import pytest
 from websockets.protocol import State
 
-from tau2.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.qwen_audio_agent.provider import QwenAgentProvider
-from tau2.utils.errors import error_detail
-from tau2.voice.audio_native.async_loop import BackgroundAsyncLoop
+from realbench.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.adapters.qwen_audio_agent.provider import QwenAgentProvider
+from realbench.utils.errors import error_detail
+from realbench.voice.audio_native.async_loop import BackgroundAsyncLoop
 
 
 class Runtime:
@@ -64,7 +64,7 @@ def inline_runtime_calls(monkeypatch):
         return function(*args, **kwargs)
 
     monkeypatch.setattr(
-        "tau2.adapters.qwen_audio_agent.provider.asyncio.to_thread", inline
+        "realbench.adapters.qwen_audio_agent.provider.asyncio.to_thread", inline
     )
 
 
@@ -191,7 +191,7 @@ def test_socket_close_failure_does_not_skip_runtime_or_trace():
 
 
 def test_moved_observer_cleanup_preserves_flush_error_and_closes_transcriber():
-    from tau2.voice.transcription.played_audio.observer import PlaybackObserver
+    from realbench.voice.transcription.played_audio.observer import PlaybackObserver
 
     async def scenario():
         original = OSError("Observer flush failed")
@@ -213,7 +213,7 @@ def test_moved_observer_cleanup_preserves_flush_error_and_closes_transcriber():
 def test_docker_log_error_preserves_cause_and_still_attempts_removal(
     monkeypatch, tmp_path
 ):
-    from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
+    from realbench.adapters.qwen_audio_agent.runtime import DockerRuntime
 
     primary, secondary = OSError("Log capture failed"), RuntimeError("Remove failed")
     runtime = DockerRuntime(QwenAgentConfig())
@@ -228,7 +228,9 @@ def test_docker_log_error_preserves_cause_and_still_attempts_removal(
         calls.append(args[0])
         raise secondary
 
-    monkeypatch.setattr("tau2.adapters.qwen_audio_agent.runtime.subprocess.run", logs)
+    monkeypatch.setattr(
+        "realbench.adapters.qwen_audio_agent.runtime.subprocess.run", logs
+    )
     monkeypatch.setattr(runtime, "_command", remove)
     with pytest.raises(OSError) as caught:
         runtime.close()

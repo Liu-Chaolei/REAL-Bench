@@ -1,7 +1,7 @@
 {
   "calibration": {
     "id": "zh-feedback-user-initial-v1",
-    "version": "tau-feedback-calibration/1",
+    "version": "realbench-feedback-calibration/1",
     "length_rule": "nfc_nonwhitespace/1",
     "reviewed": true,
     "provenance": "Single-user approval of the initial Chinese 10 + 20N budget after reviewing illustrative examples. This approval covers budget selection only; corpus calibration, independent annotation and held-out listening validation remain pending. See selection in this file.",

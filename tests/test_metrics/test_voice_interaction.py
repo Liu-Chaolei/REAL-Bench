@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from tau2.metrics.voice_interaction import (
+from realbench.metrics.voice_interaction import (
     EVENT_VERSION,
     METRIC_FIELDS,
     VERSION,
@@ -115,6 +115,22 @@ def test_two_interruption_rates_and_real_overlap():
     assert value(report, "speech_overlap_duration") == pytest.approx(0.7)
 
 
+@pytest.mark.parametrize("agent_end, overlap", [(3, 0), (4.5, 0.5)])
+def test_agent_start_during_user_pause_is_logged_separately(agent_end, overlap):
+    user = dict(id="u", kind="formal", intervals=[[1, 2], [4, 5]])
+    report = score([user], [[2.5, agent_end]])
+    assert value(report, "agent_interruption_event_rate") == 0
+    assert value(report, "agent_interrupted_turn_rate") == 0
+    assert value(report, "speech_overlap_duration") == overlap
+    assert value(report, "response_rate") == 0
+    log = report["evaluation_log"]
+    assert log["interruptions"] == []
+    assert log["agent_starts_during_user_pause"] == [
+        dict(user_id="u", group_id=0, start=2.5)
+    ]
+    assert log["counts"]["agent_starts_during_user_pause"] == 1
+
+
 @pytest.mark.parametrize("kind", ["backchannel", "vocal_tic", "non_directed"])
 def test_selectivity_confirms_one_second_after_candidate_window(kind):
     report = score([event("e", 0.5, 0.7, kind)], [[0, 1.1]], cutoff=3)
@@ -173,16 +189,17 @@ def test_original_input_intervals_are_not_filled_in_place():
     assert agent == expected
 
 
-def test_classified_media_flows_through_all_output_entries(tmp_path):
+@pytest.mark.parametrize("event_version", [EVENT_VERSION, "tau-user-audio-events/1"])
+def test_classified_media_flows_through_all_output_entries(tmp_path, event_version):
     import base64
     from types import SimpleNamespace
 
-    from tau2.data_model.audio import TELEPHONY_AUDIO_FORMAT
-    from tau2.data_model.diagnostics import DiagnosticEvidence
-    from tau2.data_model.message import AssistantMessage, Tick, UserMessage
-    from tau2.diagnostics.collect import collect_audio
-    from tau2.diagnostics.suite import summarize
-    from tau2.diagnostics.voice import evaluate_voice
+    from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
+    from realbench.data_model.diagnostics import DiagnosticEvidence
+    from realbench.data_model.message import AssistantMessage, Tick, UserMessage
+    from realbench.diagnostics.collect import collect_audio
+    from realbench.diagnostics.suite import summarize
+    from realbench.diagnostics.voice import evaluate_voice
 
     fmt = TELEPHONY_AUDIO_FORMAT.model_dump(mode="json")
 
@@ -194,7 +211,7 @@ def test_classified_media_flows_through_all_output_entries(tmp_path):
             speech_intervals=[[a, b]],
             utterance_ids=[uid],
             user_event_kind=kind,
-            user_event_version=EVENT_VERSION,
+            user_event_version=event_version,
             format=fmt,
             audio=base64.b64encode(b"\xff" * 80).decode(),
         )
@@ -229,6 +246,8 @@ def test_classified_media_flows_through_all_output_entries(tmp_path):
     assert (
         len(audio["activity"]["user_events"]) == 3
     )  # one formal, one continuer, one cough
+    assert audio["activity"]["user_event_version"] == EVENT_VERSION
+    audio["activity"]["user_event_version"] = event_version
     evidence = DiagnosticEvidence(
         simulation_id="s", task_id="a", domain="mock", audio=audio
     )

@@ -3,10 +3,10 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
-from tau2.data_model.simulation import AudioNativeConfig, VoiceRunConfig
-from tau2.evaluator.evaluator import EvaluationType
-from tau2.runner.controller import ControllerRun
+from realbench.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+from realbench.data_model.simulation import AudioNativeConfig, VoiceRunConfig
+from realbench.evaluator.evaluator import EvaluationType
+from realbench.runner.controller import ControllerRun
 
 AGENT_URL = "https://platform.example/inference/serverless/pipecat/v1/public/agent-1"
 
@@ -44,17 +44,18 @@ def test_audio_native_config_records_the_avartha_label():
 def test_realtime_user_generation_is_selected_by_run_configuration():
     settings = AvarthaPipecatConfig(base_url=AGENT_URL)
 
-    config = AudioNativeConfig(
+    config = AudioNativeConfig(provider="avartha_pipecat", avartha_config=settings)
+    assert config.realtime_generation_enabled is True
+    assert not AudioNativeConfig(
         provider="avartha_pipecat", avartha_config=settings, realtime_generation=False
-    )
-    assert config.realtime_generation_enabled is False
+    ).realtime_generation_enabled
 
     config = AudioNativeConfig(
         provider="avartha_pipecat",
         avartha_config=settings,
-        realtime_generation=True,
+        realtime_generation=False,
     )
-    assert config.realtime_generation_enabled is True
+    assert config.realtime_generation_enabled is False
 
 
 def test_avartha_config_is_rejected_for_other_providers():

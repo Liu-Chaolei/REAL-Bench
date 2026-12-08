@@ -12,7 +12,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from tau2.adapters.qwen_audio_agent.config import (
+from realbench.adapters.qwen_audio_agent.config import (
     QwenAgentConfig,
     SpeechToSpeechConfig,
 )
@@ -226,22 +226,22 @@ UNRELATED_JUDGE_KEY=judge-private
         speech_to_speech=SpeechToSpeechConfig(asr_model="qwen-audio-3.1-asr-flash"),
     )
     resolved = config.resolved_environment()
-    assert resolved["TAU_S2S_ASR_API_KEY"] == "qwen-private"
-    assert resolved["TAU_S2S_ASR_BASE_URL"] == (
+    assert resolved["REALBENCH_S2S_ASR_API_KEY"] == "qwen-private"
+    assert resolved["REALBENCH_S2S_ASR_BASE_URL"] == (
         "wss://dashscope.aliyuncs.com/api-ws/v1/realtime"
     )
-    assert resolved["TAU_S2S_MIMO_API_KEY"] == "mimo-private"
-    assert resolved["TAU_S2S_LLM_API_KEY"] == "frontend-private"
+    assert resolved["REALBENCH_S2S_MIMO_API_KEY"] == "mimo-private"
+    assert resolved["REALBENCH_S2S_LLM_API_KEY"] == "frontend-private"
     assert resolved["OPENAI_API_KEY"] == "backend-private"
     assert resolved["QWEN_AUDIO_REALTIME_PROVIDER"] == "speech-to-speech"
     assert "UNRELATED_JUDGE_KEY" not in resolved
     assert "private" not in config.model_dump_json()
-    assert "private" not in resolved["TAU_S2S_CONFIG"]
+    assert "private" not in resolved["REALBENCH_S2S_CONFIG"]
     assert path.read_text() == original
 
 
 def test_old_image_is_rejected_before_launching_a_qwen_asr_frontend(monkeypatch):
-    from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
+    from realbench.adapters.qwen_audio_agent.runtime import DockerRuntime
 
     runtime = DockerRuntime(
         QwenAgentConfig(
@@ -257,9 +257,9 @@ def test_old_image_is_rejected_before_launching_a_qwen_asr_frontend(monkeypatch)
                 {
                     "Config": {
                         "Labels": {
-                            "org.tau.qwen-agent.protocol": "1",
-                            "org.tau.qwen-agent.confinement": "mount-namespace-v1",
-                            "org.tau.speech-to-speech": "1.1.0",
+                            "org.realbench.qwen-agent.protocol": "1",
+                            "org.realbench.qwen-agent.confinement": "mount-namespace-v1",
+                            "org.realbench.speech-to-speech": "1.1.0",
                         }
                     }
                 }

@@ -4,7 +4,7 @@
 
 第一版只做一件事：一通对话调用一次 LLM Judge，列出有效和无效的交互，再用程序计算比例。
 
-实现形式为现有 diagnostics 的可选 `interaction` measure，当前版本 `tau-interaction-effectiveness/2`。一次任务 trial 是一个样本；连续三个请求仍按一通对话评分，不拆成三次请求。
+实现形式为现有 diagnostics 的可选 `interaction` measure，当前版本 `realbench-interaction-effectiveness/2`。一次任务 trial 是一个样本；连续三个请求仍按一通对话评分，不拆成三次请求。
 
 ## 输入
 
@@ -89,7 +89,7 @@
 
 ```json
 {
-  "version": "tau-interaction-effectiveness/2",
+  "version": "realbench-interaction-effectiveness/2",
   "status": "complete",
   "evaluation_mode": "whole_call_batch",
   "evidence_mode": "recorded_events",
@@ -118,8 +118,8 @@
 
 先只新增两个实现文件：
 
-- `src/tau2/diagnostics/interaction.py`：数据模型、输入投影、调用、基本解析、计分与汇总。
-- `src/tau2/diagnostics/interaction_prompt.md`：固定评分标准和提示词。
+- `src/realbench/diagnostics/interaction.py`：数据模型、输入投影、调用、基本解析、计分与汇总。
+- `src/realbench/diagnostics/interaction_prompt.md`：固定评分标准和提示词。
 
 单个模块的主要函数可以为：
 
@@ -138,12 +138,12 @@ summarize_interaction(results) -> dict
 | `diagnostics/config.py` | 允许 measure 和模型 role 使用 `interaction`；原默认 measure 列表保持不变 |
 | `config.py` | 放置必要的短结果字符上限默认值 |
 | `diagnostics/suite.py` | 调用新函数；汇总新增结果；支持 interaction-only 的历史对话回退 |
-| `diagnostics/model.py` | 复用 `TauJsonModel.complete_sync`，仅为 interaction 关闭 provider 自动重试 |
+| `diagnostics/model.py` | 复用 `DiagnosticJsonModel.complete_sync`，仅为 interaction 关闭 provider 自动重试 |
 | `diagnostics/cli.py` | `--only` 和帮助文本增加 `interaction` |
 | `utils/display.py` | 新增有效率、U/I/Q、覆盖率及明细路径展示 |
 | `examples/effective-interaction.yaml` | 提供只运行该 measure 的配置 |
 
-路径表中省略了共同前缀 `src/tau2/`。示例和说明放进本方案或一份简短使用文档，不扩展排行榜发布、runner 或数据集格式。
+路径表中省略了共同前缀 `src/realbench/`。示例和说明放进本方案或一份简短使用文档，不扩展排行榜发布、runner 或数据集格式。
 
 历史回退仅在本次请求只包含 `interaction` 时启用，避免把缺少的工具证据带入现有 execution/voice 评分。已有证据损坏则沿用现有报错，不静默改用较少的对话证据。其他指标保持原有行为。
 
@@ -157,7 +157,7 @@ summarize_interaction(results) -> dict
 2. `evaluate_evidence()` 复用已有 profile、输出目录和成功结果缓存。
 3. `build_input()` 投影完整对话与短事件表，列出目标发言 ID。
 4. 无目标直接返回；输入超过已有 `max_characters` 上限则返回不可评分，不自动切块。
-5. 用 role=`interaction` 的 `TauJsonModel` 发一次请求；显式关闭 provider 重试，不使用带自动修复的 `generate_json()`。
+5. 用 role=`interaction` 的 `DiagnosticJsonModel` 发一次请求；显式关闭 provider 重试，不使用带自动修复的 `generate_json()`。
 6. 解析 `InteractionJudgment`，做上述基本检查；通过后用程序计算比例。
 7. 由现有 suite 保存 `interaction.json`、summary 和 latest；请求原文、回复、usage/cost 复用已有日志。
 
@@ -184,12 +184,12 @@ max_characters: 200000
 
 dry-run 沿用当前命令，最多补充目标发言数与输入字符数，不做付费预评分或复杂费用估算。
 
-结果沿用 `artifacts/task_<id>/sim_<id>/diagnostics/evaluations/<profile>/interaction.json`。`tau2 view` 展示概览，逐条原文和理由保存在 JSON 导出中；第一版不新建交互式页面。
+结果沿用 `artifacts/task_<id>/sim_<id>/diagnostics/evaluations/<profile>/interaction.json`。`realbench view` 展示概览，逐条原文和理由保存在 JSON 导出中；第一版不新建交互式页面。
 
 ## 实现顺序
 
 1. 在 `interaction.py` 写数据模型、计数与聚合，在提示词文件固定边界规则。
-2. 实现对话与短事件投影，接入 `TauJsonModel` 的一次调用。
+2. 实现对话与短事件投影，接入 `DiagnosticJsonModel` 的一次调用。
 3. 接入 config、suite、CLI，以及 interaction-only 的旧轨迹回退。
 4. 添加概览展示、独立 YAML 示例和使用说明。
 5. 用几条典型样例确认必要提问、无关提问、混合发言、未知证据和格式失败的行为；在已有 pytest 中用假模型覆盖计数、一次调用和缓存即可。

@@ -15,16 +15,16 @@ Usage:
 
 from typing import Optional
 
-from tau2.agent.base_agent import HalfDuplexAgent
-from tau2.data_model.message import (
+from realbench.agent.base_agent import HalfDuplexAgent
+from realbench.data_model.message import (
     APICompatibleMessage,
     AssistantMessage,
     Message,
     SystemMessage,
     UserMessage,
 )
-from tau2.environment.toolkit import Tool
-from tau2.utils.llm_utils import generate
+from realbench.environment.toolkit import Tool
+from realbench.utils.llm_utils import generate
 
 # =============================================================================
 # A slightly more sophisticated agent
@@ -102,9 +102,9 @@ class VerboseAgent(HalfDuplexAgent[list]):
 # =============================================================================
 
 if __name__ == "__main__":
-    from tau2.evaluator.evaluator import EvaluationType
-    from tau2.orchestrator.orchestrator import Orchestrator
-    from tau2.runner import (
+    from realbench.metrics.outcome import are_value
+    from realbench.orchestrator.orchestrator import Orchestrator
+    from realbench.runner import (
         build_environment,
         build_user,
         get_tasks,
@@ -155,14 +155,14 @@ if __name__ == "__main__":
     print("=" * 60)
     print("Running simulation...")
     print("=" * 60)
-    result = run_simulation(orchestrator, evaluation_type=EvaluationType.ALL)
+    result = run_simulation(orchestrator)
 
     # Inspect the results
     print()
     print("=" * 60)
     print("Results")
     print("=" * 60)
-    print(f"Reward: {result.reward_info.reward}")
+    print(f"ARE: {are_value(result)}")
     print(f"Total messages: {len(result.messages)}")
     print(f"Agent calls: {agent.call_count}")
 
@@ -176,14 +176,5 @@ if __name__ == "__main__":
 
     # Print evaluation details
     if result.reward_info:
-        print()
-        print("Evaluation:")
-        print(f"  Reward: {result.reward_info.reward}")
-        if result.reward_info.db_check:
-            print(f"  DB check: {result.reward_info.db_check}")
-        if result.reward_info.action_checks:
-            for check in result.reward_info.action_checks:
-                print(f"  Action check: {check}")
-        if result.reward_info.env_assertions:
-            for assertion in result.reward_info.env_assertions:
-                print(f"  Env assertion: {assertion}")
+        for turn in (result.reward_info.info or {}).get("are_turns", []):
+            print(turn)

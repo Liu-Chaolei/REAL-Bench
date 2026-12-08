@@ -4,7 +4,7 @@ The integration evaluates the complete Qwen Audio Agent through its original
 Gateway, ACP adapter and Qwen Code. The Qwen checkout remains clean; the existing
 qwaudio configuration and shared Qwen settings were verified unchanged.
 
-- Image: `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.1.0`.
+- Image: `0.1.0`.
 - Image ID: `sha256:936542d867a08d434214b01c9b457c6b29e2f3f21fbb45c59815c60eb81e8e47`.
 - Qwen source: `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`.
 - Qwen Code: `0.26.0`; evaluator: CPython `3.12.12`, independent `.venv`,
@@ -40,7 +40,7 @@ handling remain in the original system.
 
 No real control/regular five-task voice scores were produced. This environment
 lacks `ELEVENLABS_API_KEY`, `DEEPGRAM_API_KEY` and caller voice configuration;
-the evaluator's simulator/judge must also be configured through normal tau
+the evaluator's simulator/judge must also be configured through normal realbench
 settings. The supplied Agent config is not automatically exported into those
 separate services. The real remote backend endpoint's response to the reasoning
 parameter has not been tested here.

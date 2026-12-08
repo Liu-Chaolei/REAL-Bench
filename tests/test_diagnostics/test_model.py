@@ -4,15 +4,17 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from litellm import ModelResponse
 
-from tau2.diagnostics.config import MetricsConfig, ModelProfile
-from tau2.diagnostics.intent.config import IntentConfig
-from tau2.diagnostics.intent.extraction import extraction_schema
-from tau2.diagnostics.model import (
+from realbench.diagnostics.config import MetricsConfig, ModelProfile
+from realbench.diagnostics.intent.config import IntentConfig
+from realbench.diagnostics.intent.extraction import extraction_schema
+from realbench.diagnostics.model import (
+    DiagnosticJsonModel,
     RequestBudget,
-    TauJsonModel,
     _is_structured_output_unsupported,
 )
+from realbench.utils.llm_utils import get_response_usage
 
 
 def test_uncapped_requests_are_counted_and_still_stop_when_closed():
@@ -27,7 +29,7 @@ def test_uncapped_requests_are_counted_and_still_stop_when_closed():
 
 
 def test_non_timeout_is_not_retried(monkeypatch, tmp_path):
-    model = TauJsonModel(
+    model = DiagnosticJsonModel(
         MetricsConfig(timeout_seconds=0.01), "prediction", tmp_path, RequestBudget(4)
     )
     calls = []
@@ -46,8 +48,10 @@ def test_state_model_requests_schema_transport_and_other_roles_keep_json_object(
     tmp_path,
 ):
     config = MetricsConfig()
-    state = TauJsonModel(config, "state_interaction", tmp_path, RequestBudget(None))
-    other = TauJsonModel(config, "evaluation", tmp_path, RequestBudget(1))
+    state = DiagnosticJsonModel(
+        config, "state_interaction", tmp_path, RequestBudget(None)
+    )
+    other = DiagnosticJsonModel(config, "evaluation", tmp_path, RequestBudget(1))
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
 
     assert (
@@ -60,16 +64,31 @@ def test_state_model_requests_schema_transport_and_other_roles_keep_json_object(
 
 
 def test_state_cache_reuses_response_without_storing_prompt(monkeypatch, tmp_path):
+    provider = ModelResponse(
+        usage={
+            "prompt_tokens": 20,
+            "completion_tokens": 15,
+            "total_tokens": 35,
+            "completion_tokens_details": {"reasoning_tokens": 10},
+        }
+    )
+    usage = get_response_usage(provider, include_reasoning=True)
     monkeypatch.setattr(
-        "tau2.utils.llm_utils.generate",
-        lambda **_: SimpleNamespace(content="{}", usage={}, cost=None),
+        "realbench.utils.llm_utils.generate",
+        lambda **_: SimpleNamespace(content="```json\n{}\n```", usage=usage, cost=None),
     )
     budget = RequestBudget(None)
-    model = TauJsonModel(MetricsConfig(), "state_interaction", tmp_path, budget)
+    model = DiagnosticJsonModel(MetricsConfig(), "state_interaction", tmp_path, budget)
     schema = {"type": "object"}
     assert model.complete_sync("recorded tool results", schema) == "{}"
     cache = json.loads(model.cache_path("recorded tool results", schema).read_text())
     assert not {"prompt", "schema", "profile"} & cache.keys()
+    assert cache["raw_response_characters"] > len(cache["output"])
+    assert cache["usage"] == {
+        "prompt_tokens": 20,
+        "completion_tokens": 15,
+        "reasoning_tokens": 10,
+    }
     assert model.complete_sync("recorded tool results", schema) == "{}"
     assert budget.used == 1
 
@@ -78,7 +97,7 @@ def test_state_cache_reuses_response_without_storing_prompt(monkeypatch, tmp_pat
 def test_dashscope_intent_uses_compatible_schema(tmp_path, role):
     profile = ModelProfile(api_base="https://dashscope.aliyuncs.com/compatible-mode/v1")
     config = MetricsConfig(model=profile)
-    model = TauJsonModel(config, role, tmp_path, RequestBudget(1))
+    model = DiagnosticJsonModel(config, role, tmp_path, RequestBudget(1))
     schema = extraction_schema(IntentConfig(definition_set="gaia2").load_schema())
 
     response_format = model._response_format(schema, profile)
@@ -113,7 +132,9 @@ def test_structured_output_capability_errors_trigger_fallback(message):
 
 
 def test_sync_provider_timeout_retries_once(monkeypatch, tmp_path):
-    model = TauJsonModel(MetricsConfig(), "prediction", tmp_path, RequestBudget(4))
+    model = DiagnosticJsonModel(
+        MetricsConfig(), "prediction", tmp_path, RequestBudget(4)
+    )
     calls = []
 
     def once(prompt, schema, *, validate=None):
@@ -129,7 +150,7 @@ def test_sync_provider_timeout_retries_once(monkeypatch, tmp_path):
 
 def test_provider_timeout_consumes_budget_for_each_attempt(monkeypatch, tmp_path):
     budget = RequestBudget(2)
-    model = TauJsonModel(MetricsConfig(), "prediction", tmp_path, budget)
+    model = DiagnosticJsonModel(MetricsConfig(), "prediction", tmp_path, budget)
 
     def once(prompt, schema, *, validate=None):
         budget.take()

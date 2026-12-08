@@ -1,6 +1,6 @@
 """Current Provider adapters preserve native evidence without the retired runtime."""
 
-from tau2.persistent_tasks.adapters import GPTLiveEventAdapter, QwenEventAdapter
+from realbench.persistent_tasks.adapters import GPTLiveEventAdapter, QwenEventAdapter
 
 
 def test_adapter_does_not_confuse_acknowledgement_and_completion():

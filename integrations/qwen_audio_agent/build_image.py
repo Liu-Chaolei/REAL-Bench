@@ -19,9 +19,7 @@ def main():
     """Archive the tested revision, include the bridge, and build the image."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("qwen_root", type=Path)
-    parser.add_argument(
-        "--tag", default="docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2"
-    )
+    parser.add_argument("--tag", default="realbench-qwen-agent:local")
     parser.add_argument(
         "--base-image",
         help="Reuse a verified image with identical Qwen source and dependency locks",
@@ -45,44 +43,43 @@ def main():
             subprocess.check_output(["docker", "image", "inspect", args.base_image])
         )[0]
         labels = base.get("Config", {}).get("Labels") or {}
+        legacy = "org.realbench.qwen-agent.protocol" not in labels
+        namespace = "org.tau" if legacy else "org.realbench"
+        bridge_dir = "/opt/tau-bridge" if legacy else "/opt/realbench-bridge"
         required = {
-            "org.tau.qwen-agent.source-revision": revision,
-            "org.tau.qwen-agent.source-sha256": digest,
-            "org.tau.qwen-agent.protocol": "1",
-            "org.tau.qwen-agent.confinement": "mount-namespace-v1",
-            "org.tau.qwen-agent.domains": "retail,gaia2",
-            "org.tau.speech-to-speech": "1.1.0",
-            "org.tau.speech-llm-fallback": "1",
+            f"{namespace}.qwen-agent.source-revision": revision,
+            f"{namespace}.qwen-agent.source-sha256": digest,
+            f"{namespace}.qwen-agent.protocol": "1",
+            f"{namespace}.qwen-agent.confinement": "mount-namespace-v1",
+            f"{namespace}.qwen-agent.domains": "retail,gaia2",
+            f"{namespace}.speech-to-speech": "1.1.0",
+            f"{namespace}.speech-llm-fallback": "1",
         }
         if any(labels.get(key) != value for key, value in required.items()):
             parser.error(
                 "The base image must match the Qwen source and runtime profile"
             )
-        locks = {
-            "/opt/s2s-requirements.lock": here / "speech/requirements.lock",
-            "/opt/tau-bridge/package-lock.json": here / "package-lock.json",
-        }
-        checksums = subprocess.check_output(
-            [
-                "docker",
-                "run",
-                "--rm",
-                "--entrypoint",
-                "sha256sum",
-                args.base_image,
-                *locks,
-            ],
-            text=True,
-        )
-        expected = {
-            name: hashlib.sha256(path.read_bytes()).hexdigest()
-            for name, path in locks.items()
-        }
-        actual = dict(reversed(line.split()) for line in checksums.splitlines())
-        if actual != expected:
+
+        def image_file(path):
+            return subprocess.check_output(
+                ["docker", "run", "--rm", "--entrypoint", "cat", args.base_image, path]
+            )
+
+        def npm_dependencies(contents):
+            lock = json.loads(contents)
+            # npm records the root package name twice in the lock.
+            lock.pop("name")
+            lock["packages"][""].pop("name")
+            return lock
+
+        if image_file("/opt/s2s-requirements.lock") != (
+            here / "speech/requirements.lock"
+        ).read_bytes() or npm_dependencies(
+            image_file(f"{bridge_dir}/package-lock.json")
+        ) != npm_dependencies((here / "package-lock.json").read_bytes()):
             parser.error("The base image's dependency locks differ; use a full build")
         print(f"Reusing verified image {base['Id']}", flush=True)
-    with tempfile.TemporaryDirectory(prefix="tau-qwen-image-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="realbench-qwen-image-") as temporary:
         context = Path(temporary)
         source = context / "qwen-source"
         source.mkdir()
@@ -95,7 +92,9 @@ def main():
         shutil.copytree(
             here,
             context / "bridge",
-            ignore=shutil.ignore_patterns("node_modules", "__pycache__", "*.pyc"),
+            ignore=shutil.ignore_patterns(
+                "node_modules", "__pycache__", "*.pyc", "testdata", ".env*"
+            ),
         )
         shutil.copy(
             here / ("Dockerfile.frontend" if base else "Dockerfile"),
@@ -103,7 +102,7 @@ def main():
         )
         fixtures = context / "bridge/test/fixtures"
         fixtures.mkdir(exist_ok=True)
-        public_audio = here.parents[1] / "tests/test_voice/test_audio_native/testdata"
+        public_audio = here / "testdata"
         # Generic speech drives the real VAD; remote ASR replies are stubbed.
         for name, filename in [
             ("order", "check_order_12345.wav"),
@@ -146,6 +145,8 @@ def main():
                         f"BASE_IMAGE={args.base_image}",
                         "--build-arg",
                         f"BASE_IMAGE_ID={base['Id']}",
+                        "--build-arg",
+                        f"BASE_BRIDGE_DIR={bridge_dir}",
                     ]
                     if base
                     else []
@@ -185,22 +186,22 @@ def main():
                 "--security-opt",
                 "systempaths=unconfined",
                 "--env",
-                "TAU_QWEN_TEST_ROOT=/opt/qwen-audio-agent",
+                "REALBENCH_QWEN_TEST_ROOT=/opt/qwen-audio-agent",
                 "--env",
-                "TAU_QWEN_CODE_TEST=1",
+                "REALBENCH_QWEN_CODE_TEST=1",
                 "--env",
-                "TAU_QWEN_SYSTEM_TEST=1",
+                "REALBENCH_QWEN_SYSTEM_TEST=1",
                 "--entrypoint",
                 "node",
                 args.tag,
-                "/opt/tau-bridge/test/verify-image.mjs",
+                "/opt/realbench-bridge/test/verify-image.mjs",
             ],
             capture_output=True,
             text=True,
             timeout=300,
         )
         print(result.stdout, end="")
-        if result.returncode or "TAU_IMAGE_VERIFIED" not in result.stdout:
+        if result.returncode or "REALBENCH_IMAGE_VERIFIED" not in result.stdout:
             raise RuntimeError("Image verification failed: " + result.stderr)
 
 

@@ -3,24 +3,22 @@
 import gzip
 import hashlib
 import json
+from contextlib import closing
 
 import pytest
 
 pytest.importorskip("termcolor")
 
-from tau2.data_model.message import ToolCall
-from tau2.data_model.scenario import ScenarioAction, ScenarioSpec
-from tau2.data_model.tasks import (
-    EnvAssertion,
-    EvaluationCriteria,
-    RewardType,
+from realbench.data_model.message import ToolCall
+from realbench.data_model.scenario import ScenarioAction, ScenarioSpec
+from realbench.data_model.tasks import (
     Task,
     UserScenario,
 )
-from tau2.domains.gaia2.environment import get_environment
-from tau2.domains.gaia2.scoring import check_goal
-from tau2.domains.gaia2.utils import canonical_json
-from tau2.evaluator.scenario import calculate_scenario_reward
+from realbench.domains.gaia2.environment import get_environment
+from realbench.domains.gaia2.scoring import check_goal
+from realbench.domains.gaia2.utils import canonical_json
+from realbench.environment.replay import replay_environment
 
 
 def make_environment(tmp_path, snapshot, actions, resources=None):
@@ -57,17 +55,6 @@ def make_environment(tmp_path, snapshot, actions, resources=None):
         id="fixture",
         scenario=scene,
         user_scenario=UserScenario(instructions="Perform the requested work"),
-        evaluation_criteria=EvaluationCriteria(
-            actions=[],
-            env_assertions=[
-                EnvAssertion(
-                    env_type="assistant",
-                    func_name="assert_scenario_goal",
-                    arguments={"source_id": "fixture"},
-                )
-            ],
-            reward_basis=[RewardType.ENV_ASSERTION],
-        ),
     )
     environment = get_environment(task=task, root=tmp_path)
     environment.scenario_runtime.delivered(
@@ -77,7 +64,7 @@ def make_environment(tmp_path, snapshot, actions, resources=None):
 
 
 def test_environment_loads_snapshot_without_digest_match(tmp_path):
-    from tau2.domains.gaia2.utils import read_snapshot
+    from realbench.domains.gaia2.utils import read_snapshot
 
     task, env = make_environment(tmp_path, [], [])
     env.close()
@@ -143,36 +130,24 @@ def test_missing_and_wrong_state_fail_but_correct_state_replays(tmp_path):
         trace = [
             row.model_dump(mode="json") for row in environment.scenario_runtime.records
         ]
-        reward = calculate_scenario_reward(
-            get_environment,
-            task,
-            trace,
-            env_kwargs={"task": task, "root": tmp_path, "allow_unverified": True},
-        )
-        assert reward.reward == 1
+        with closing(get_environment(task=task, root=tmp_path)) as replayed:
+            replay_environment(replayed, trace)
+            assert check_goal(replayed.tools)
         bad = list(trace)
         bad = [
             dict(row, result="a forged output") if row["kind"] == "tool" else row
             for row in bad
         ]
-        with pytest.raises(ValueError, match="replay differs"):
-            calculate_scenario_reward(
-                get_environment,
-                task,
-                bad,
-                env_kwargs={"task": task, "root": tmp_path, "allow_unverified": True},
+        with closing(get_environment(task=task, root=tmp_path)) as replayed:
+            with pytest.raises(ValueError, match="replay differs"):
+                replay_environment(replayed, bad)
+        with closing(get_environment(task=task, root=tmp_path)) as replayed:
+            warnings = []
+            replay_environment(
+                replayed, bad, compare_tool_results=False, replay_warnings=warnings
             )
-        relaxed = calculate_scenario_reward(
-            get_environment,
-            task,
-            bad,
-            env_kwargs={"task": task, "root": tmp_path, "allow_unverified": True},
-            compare_tool_results=False,
-        )
-        assert relaxed.reward == 1
-        assert relaxed.info["replay_warnings"] == [
-            {"tool": "Contacts__edit_contact", "count": 2}
-        ]
+            assert check_goal(replayed.tools)
+            assert [row["tool"] for row in warnings] == ["Contacts__edit_contact"] * 2
     finally:
         environment.close()
 

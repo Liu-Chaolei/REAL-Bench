@@ -19,11 +19,11 @@ import wave
 # Add src to path
 sys.path.insert(0, "src")
 
-from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
-from tau2.data_model.voice import ElevenLabsTTSConfig
-from tau2.data_model.voice_personas import get_elevenlabs_voice_id
-from tau2.voice.utils.audio_preprocessing import convert_to_ulaw, resample_audio
-from tau2.voice.utils.elevenlabs_utils import tts_elevenlabs
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.data_model.voice import ElevenLabsTTSConfig
+from realbench.data_model.voice_personas import get_elevenlabs_voice_id
+from realbench.voice.utils.audio_preprocessing import convert_to_ulaw, resample_audio
+from realbench.voice.utils.elevenlabs_utils import tts_elevenlabs
 
 # Test utterances to generate
 TEST_UTTERANCES = [

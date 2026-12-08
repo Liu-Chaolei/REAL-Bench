@@ -103,7 +103,7 @@ Generation has a timeout and bounded attempts. On failure, the metric selects a
 stable request from:
 
 ```text
-data/tau2/metrics/persistent_task/templates/<language>.json
+data/realbench/metrics/persistent_task/templates/<language>.json
 ```
 
 The template catalog is versioned and hashed in evidence. A missing language
@@ -196,7 +196,7 @@ UV_FROZEN=1 .venv/bin/pytest -q \
   -p no:ddtrace
 
 UV_FROZEN=1 .venv/bin/ruff check \
-  src/tau2/metrics/active \
+  src/realbench/metrics/active \
   integrations/qwen_audio_agent/smoke.py
 ```
 

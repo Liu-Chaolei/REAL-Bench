@@ -4,16 +4,16 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from tau2.adapters.qwen_audio_agent.adapter import (
+from realbench.adapters.qwen_audio_agent.adapter import (
     DiscreteTimeQwenAgentAdapter,
 )
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.data_model.asr import HotwordSettings
-from tau2.data_model.audio import AudioEncoding
-from tau2.data_model.message import UserMessage
-from tau2.data_model.tasks import Task
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-from tau2.user.stage_asr_hotwords import load_stage_hotword_profile
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.data_model.asr import HotwordSettings
+from realbench.data_model.audio import AudioEncoding
+from realbench.data_model.message import UserMessage
+from realbench.data_model.tasks import Task
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.user.stage_asr_hotwords import load_stage_hotword_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,7 +30,7 @@ def test_current_stage_catalog_has_only_current_tasks_and_loads_a_profile():
     assert not any("__async_" in path.name for path in profile_files)
 
     task = Task.model_validate(
-        json.loads((ROOT / "data/tau2/domains/gaia2/tasks.json").read_text())[0]
+        json.loads((ROOT / "data/realbench/domains/gaia2/tasks.json").read_text())[0]
     )
     profile = load_stage_hotword_profile(
         task,

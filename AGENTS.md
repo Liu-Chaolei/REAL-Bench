@@ -4,14 +4,14 @@
 
 ## Project scope
 
-The active benchmark is Gaia2. The registry exposes the `gaia2` domain and the
-`gaia2_hidden` task set. Historical τ-bench domains, multilingual packs, judges,
-and task subsets are retained only when a saved-result compatibility path names
-them explicitly. New code and documentation should target Gaia2 and English.
+The primary benchmark is Gaia2. The registry exposes its `gaia2` domain and
+`gaia2_hidden` task set. Historical domains,
+multilingual packs, judges, and task subsets are supported by explicit
+saved-result compatibility paths. Main benchmark development targets Gaia2 and English.
 
 The canonical Qwen implementation lives under
-`src/tau2/adapters/qwen_audio_agent/`. Use that path in new imports. The old
-`src/tau2/voice/audio_native/qwen_agent/` compatibility package has been removed.
+`src/realbench/adapters/qwen_audio_agent/`. Use that path in new imports. The old
+`src/realbench/voice/audio_native/qwen_agent/` compatibility package has been removed.
 
 ## Setup and commands
 
@@ -19,13 +19,13 @@ The canonical Qwen implementation lives under
 UV_FROZEN=1 uv sync --extra dev
 UV_FROZEN=1 uv sync --extra voice --extra dev
 UV_FROZEN=1 uv sync --all-extras
-UV_FROZEN=1 uv run tau2 check-data
+UV_FROZEN=1 uv run realbench check-data
 ```
 
 Run text and voice smoke tests with the Gaia2 configs:
 
 ```bash
-UV_FROZEN=1 uv run tau2 run --domain gaia2 --num-tasks 1
+UV_FROZEN=1 uv run realbench run --domain gaia2 --num-tasks 1
 
 integrations/qwen_audio_agent/run_hpc.sh smoke \
   --domain gaia2 \
@@ -36,21 +36,21 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
 ```
 
 Results from new runs go under `data/results/`. Historical `data/simulations/`
-and `data/tau2/results/final/` artifacts are not active runtime inputs.
+and `data/realbench/results/final/` artifacts are not active runtime inputs.
 
 ## Architecture
 
-- `src/tau2/agent/` — half-duplex and full-duplex agent protocols.
-- `src/tau2/domains/gaia2/` — Gaia2 environment, tools, scenarios, and task loading.
-- `src/tau2/domains/gaia2_hidden/` — hidden-intent task loading.
-- `src/tau2/adapters/` — external Agent adapters, including Qwen.
-- `src/tau2/diagnostics/` — intent, execution, voice, interaction, state, and conciseness measures.
-- `src/tau2/runner/` — batch execution, checkpoints, workers, and benchmark plans.
-- `src/tau2/voice/` — synthesis, transcription, audio effects, and native providers.
+- `src/realbench/agent/` — half-duplex and full-duplex agent protocols.
+- `src/realbench/domains/gaia2/` — Gaia2 environment, tools, scenarios, and task loading.
+- `src/realbench/domains/gaia2_hidden/` — hidden-intent task loading.
+- `src/realbench/adapters/` — external Agent adapters, including Qwen.
+- `src/realbench/diagnostics/` — intent, execution, voice, interaction, state, and conciseness measures.
+- `src/realbench/runner/` — batch execution, checkpoints, workers, and benchmark plans.
+- `src/realbench/voice/` — synthesis, transcription, audio effects, and native providers.
 - `integrations/qwen_audio_agent/` — local Qwen build/runtime integration.
-- `requirements/bridge/` — published bridge bundle; keep it synchronized with its release workflow.
+- `requirements/build_image.py` — forwards to the canonical Qwen image builder.
 
-Every active domain must be registered in `src/tau2/registry.py`. Gaia2 data is
+Every active domain must be registered in `src/realbench/registry.py`. Gaia2 data is
 sealed by its manifest; run reference verification after changing task, resource,
 or runtime files.
 
@@ -71,8 +71,8 @@ fixtures for domain behavior and small in-memory doubles for protocol tests.
 ## Code style and safety
 
 Use Python 3.12+, Pydantic models for serialized data, and Ruff's configured rules.
-Keep public APIs documented. Treat `data/tau2/domains/gaia2/` and benchmark manifests
-as sealed data: make data changes deliberately and run `tau2 check-data` plus the
+Keep public APIs documented. Treat `data/realbench/domains/gaia2/` and benchmark manifests
+as sealed data: make data changes deliberately and run `realbench check-data` plus the
 relevant Gaia2 verification command.
 
 Preserve historical serialized fields and compatibility readers when they are still

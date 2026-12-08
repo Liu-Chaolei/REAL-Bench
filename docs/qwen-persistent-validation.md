@@ -19,7 +19,7 @@ Build a local overlay on the verified Qwen integration image:
 
 ```bash
 docker build -f integrations/qwen_audio_agent/Dockerfile.persistent \
-  -t tau-qwen-persistent:0.1 integrations/qwen_audio_agent
+  -t realbench-qwen-persistent:0.1 integrations/qwen_audio_agent
 ```
 
 The base image's fixed Qwen source and dependencies are inherited; the overlay
@@ -69,7 +69,7 @@ For a saved sidecar artifact:
 
 ```python
 import json
-from tau2.persistent_tasks.backend_runtime import replay
+from realbench.persistent_tasks.backend_runtime import replay
 
 summary = json.load(open("path/to/persistent_tasks.json"))
 replayed = replay(summary)  # No models, wall clock or business tool calls.
@@ -169,7 +169,7 @@ both real jobs to finish. Both actual requests and both target queries passed
 with management reward 1.0; prior unsuccessful drafts and traces remain intact.
 
 The complete results and remaining two failed-state data gaps are recorded in
-[the delivery report](qwen-persistent-results.md). The package remains draft:
+[the delivery report](archive/qwen-persistent-results.md). The package remains draft:
 eight scenarios have complete measurements, four pass native behavior checks,
 and two failure-query candidates remain unverified. This is not a claim that
 all ten samples passed acceptance.

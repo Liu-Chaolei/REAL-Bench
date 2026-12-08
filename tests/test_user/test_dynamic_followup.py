@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from tau2.data_model.dynamic_followup import DynamicFollowupConfig
-from tau2.data_model.message import AssistantMessage, SystemMessage, UserMessage
-from tau2.user.dynamic_followup import (
+from realbench.data_model.dynamic_followup import DynamicFollowupConfig
+from realbench.data_model.message import AssistantMessage, SystemMessage, UserMessage
+from realbench.user.dynamic_followup import (
     classify_status_affect,
     generate_dynamic_followup,
     infer_status_affect,
@@ -14,7 +14,7 @@ from tau2.user.dynamic_followup import (
 
 
 def test_user_dynamic_followup_config_defaults_off_and_validates_stages():
-    from tau2.data_model.user_simulation import UserSimulationConfig
+    from realbench.data_model.user_simulation import UserSimulationConfig
 
     assert UserSimulationConfig().dynamic_followup.enabled is False
     with pytest.raises(ValueError, match="stages"):
@@ -56,7 +56,7 @@ def test_llm_context_classifier_uses_only_dialogue_and_structured_labels(monkeyp
             generation_time_seconds=0.2,
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     context, reply = classify_status_affect(
         model="test-model",
         model_args={},
@@ -131,7 +131,7 @@ def test_dynamic_followup_preserves_goal_values(monkeypatch):
             generation_time_seconds=0.4,
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     candidate, reply, verification, verification_reply = result = (
         generate_dynamic_followup(
             model="test-model",
@@ -215,7 +215,7 @@ def test_dynamic_followup_rejects_unsupported_historical_claim(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     try:
         generate_dynamic_followup(
             model="test-model",
@@ -255,7 +255,7 @@ def test_dynamic_followup_rejects_new_requirements(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     try:
         generate_dynamic_followup(
             model="test-model",
@@ -310,7 +310,7 @@ def test_dynamic_followup_retries_after_failed_semantic_check(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     _, _, verification, _ = generate_dynamic_followup(
         model="test-model",
         model_args={},
@@ -367,7 +367,7 @@ def test_dynamic_followup_rejects_answer_leakage_from_tool_gt(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("tau2.user.dynamic_followup.generate", generate)
+    monkeypatch.setattr("realbench.user.dynamic_followup.generate", generate)
     candidate, _, verification, _ = generate_dynamic_followup(
         model="test-model",
         model_args={},

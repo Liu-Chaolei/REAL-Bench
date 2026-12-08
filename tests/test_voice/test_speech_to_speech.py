@@ -15,7 +15,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from tau2.adapters.qwen_audio_agent.config import (
+from realbench.adapters.qwen_audio_agent.config import (
     QwenAgentConfig,
     SpeechToSpeechConfig,
 )
@@ -447,7 +447,7 @@ UNRELATED_JUDGE_KEY=judge-secret
     assert env["QWEN_AUDIO_REALTIME_PROVIDER"] == "speech-to-speech"
     assert env["QWEN_AUDIO_REALTIME_API_KEY"] == ""
     assert env["QWEN_AUDIO_REALTIME_MODEL"] == env["QWEN_AUDIO_REALTIME_VOICE"] == ""
-    assert env["TAU_S2S_LLM_API_KEY"] == "frontend-secret"
+    assert env["REALBENCH_S2S_LLM_API_KEY"] == "frontend-secret"
     assert env["OPENAI_API_KEY"] == "backend-secret"
     assert env["OPENAI_MODEL"] == "MiniMax-M3"
     assert "UNRELATED_JUDGE_KEY" not in env
@@ -653,8 +653,8 @@ GAIA2_BACKEND_MODEL=backend-model
     )
     config = QwenAgentConfig(api_config_dir=str(tmp_path), speech_to_speech=speech)
     env = config.resolved_environment()
-    assert env["TAU_S2S_LLM_FALLBACK_API_KEY"] == "secondary-secret"
-    assert env["TAU_S2S_LLM_FALLBACK_BASE_URL"] == "https://secondary.invalid/v1"
+    assert env["REALBENCH_S2S_LLM_FALLBACK_API_KEY"] == "secondary-secret"
+    assert env["REALBENCH_S2S_LLM_FALLBACK_BASE_URL"] == "https://secondary.invalid/v1"
     assert env["OPENAI_API_KEY"] == "backend-secret"
     assert "secret" not in config.model_dump_json()
     assert path.read_text() == original
@@ -709,15 +709,15 @@ def test_native_pipeline_uses_local_proxy_only_when_fallback_is_configured(monke
     server = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(server)
     env = {
-        "TAU_S2S_AUDIO_TOKEN": "local-token",
-        "TAU_S2S_LLM_API_KEY": "primary-secret",
-        "TAU_S2S_LLM_BASE_URL": "https://primary.invalid/v1",
-        "TAU_S2S_LLM_MODEL": "MiniMax-M3",
+        "REALBENCH_S2S_AUDIO_TOKEN": "local-token",
+        "REALBENCH_S2S_LLM_API_KEY": "primary-secret",
+        "REALBENCH_S2S_LLM_BASE_URL": "https://primary.invalid/v1",
+        "REALBENCH_S2S_LLM_MODEL": "MiniMax-M3",
     }
-    settings = SpeechToSpeechConfig().model_dump()
+    settings = SpeechToSpeechConfig(reasoning_effort="low").model_dump()
     direct = server.pipeline_document(settings, env)["blocks"]["llm"]["settings"]
-    assert direct["responses_api_base_url"] == env["TAU_S2S_LLM_BASE_URL"]
-    env["TAU_S2S_LLM_FALLBACK_API_KEY"] = "secondary-secret"
+    assert direct["responses_api_base_url"] == env["REALBENCH_S2S_LLM_BASE_URL"]
+    env["REALBENCH_S2S_LLM_FALLBACK_API_KEY"] = "secondary-secret"
     proxied = server.pipeline_document(settings, env)["blocks"]["llm"]["settings"]
     assert proxied["responses_api_base_url"] == "http://127.0.0.1:8766/v1"
     assert proxied["responses_api_api_key"] == "local-token"
@@ -726,7 +726,7 @@ def test_native_pipeline_uses_local_proxy_only_when_fallback_is_configured(monke
 
 
 def test_old_image_cannot_silently_ignore_requested_fallback(monkeypatch):
-    from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
+    from realbench.adapters.qwen_audio_agent.runtime import DockerRuntime
 
     runtime = DockerRuntime(
         QwenAgentConfig(
@@ -745,9 +745,9 @@ def test_old_image_cannot_silently_ignore_requested_fallback(monkeypatch):
                 {
                     "Config": {
                         "Labels": {
-                            "org.tau.qwen-agent.protocol": "1",
-                            "org.tau.qwen-agent.confinement": "mount-namespace-v1",
-                            "org.tau.speech-to-speech": "1.1.0",
+                            "org.realbench.qwen-agent.protocol": "1",
+                            "org.realbench.qwen-agent.confinement": "mount-namespace-v1",
+                            "org.realbench.speech-to-speech": "1.1.0",
                         }
                     }
                 }

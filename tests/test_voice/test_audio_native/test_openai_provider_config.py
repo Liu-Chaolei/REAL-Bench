@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.adapters.openai.provider import OpenAIRealtimeProvider
-from tau2.config import DEFAULT_OPENAI_REALTIME_BASE_URL
+from realbench.adapters.openai.provider import OpenAIRealtimeProvider
+from realbench.config import DEFAULT_OPENAI_REALTIME_BASE_URL
 
 
 def test_openai_model_uses_openai_environment(monkeypatch):
@@ -37,8 +37,8 @@ def test_pine_model_requires_pine_base_url(monkeypatch):
 
 
 def test_language_voice_reaches_provider_without_connecting(monkeypatch):
-    from tau2.adapters.registry import create_adapter
-    from tau2.config import DEFAULT_OPENAI_VOICE
+    from realbench.adapters.registry import create_adapter
+    from realbench.config import DEFAULT_OPENAI_VOICE
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-only")
     adapter, _ = create_adapter(
@@ -68,13 +68,13 @@ def test_language_voice_reaches_provider_without_connecting(monkeypatch):
 async def test_tool_calls_use_shared_wire_validation(
     provider, call_id, name, arguments, rejection
 ):
-    from tau2.adapters.openai.events import parse_realtime_event
-    from tau2.adapters.qwen.events import parse_qwen_event
-    from tau2.adapters.registry import create_adapter
-    from tau2.adapters.xai.events import parse_xai_event
-    from tau2.environment.environment import Environment
-    from tau2.environment.execution import admit_tool_calls
-    from tau2.voice.audio_native.tick_result import TickResult
+    from realbench.adapters.openai.events import parse_realtime_event
+    from realbench.adapters.qwen.events import parse_qwen_event
+    from realbench.adapters.registry import create_adapter
+    from realbench.adapters.xai.events import parse_xai_event
+    from realbench.environment.environment import Environment
+    from realbench.environment.execution import admit_tool_calls
+    from realbench.voice.audio_native.tick_result import TickResult
 
     parse = {
         "openai": parse_realtime_event,

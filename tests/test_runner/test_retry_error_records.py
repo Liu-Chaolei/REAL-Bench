@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.simulation import SimulationRun, TerminationReason
-from tau2.runner.progress import run_with_retry
-from tau2.utils.errors import NonRetryableError
+from realbench.data_model.simulation import SimulationRun, TerminationReason
+from realbench.runner.progress import run_with_retry
+from realbench.utils.errors import NonRetryableError
 
 TASK_ID = "0002_46myz87t501b0c902dy81rlbqbye2dyi"
 
@@ -119,7 +119,7 @@ def test_fatal_configuration_error_propagates_after_configured_main_retry_budget
 
 
 def test_permanent_provider_error_stops_retry_and_saves_original_details():
-    from tau2.utils.errors import ProviderRequestError
+    from realbench.utils.errors import ProviderRequestError
 
     calls, saved = [], []
 

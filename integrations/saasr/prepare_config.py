@@ -12,6 +12,9 @@ def main():
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument(
+        "--main-speaker-only", action=argparse.BooleanOptionalAction, default=True
+    )
+    parser.add_argument(
         "--prepared-scene-dir",
         type=Path,
         default=Path(__file__).resolve().parents[2] / "data/saasr/prepared",
@@ -32,6 +35,7 @@ def main():
             Path(__file__).resolve().parent / "scenes/compact/index.json"
         ),
         "prepared_scene_dir": str(args.prepared_scene_dir.resolve()),
+        "main_speaker_only": args.main_speaker_only,
         "request_timeout_seconds": 900,
         "prepare_timeout_seconds": 3600,
     }

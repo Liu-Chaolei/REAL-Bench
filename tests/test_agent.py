@@ -1,9 +1,9 @@
 import pytest
 
-from tau2.agent.llm_agent import LLMAgent, LLMSoloAgent
-from tau2.data_model.message import AssistantMessage, UserMessage
-from tau2.registry import registry
-from tau2.run import get_tasks
+from realbench.agent.llm_agent import LLMAgent, LLMSoloAgent
+from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.registry import registry
+from realbench.runner import get_tasks
 
 GAIA2_TASK_ID = "0002_46myz87t501b0c902dy81rlbqbye2dyi"
 

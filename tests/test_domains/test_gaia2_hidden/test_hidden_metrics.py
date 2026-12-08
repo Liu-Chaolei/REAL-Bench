@@ -1,6 +1,6 @@
-from tau2.data_model.hidden_intent import HiddenGoalGraph
-from tau2.metrics.hidden_intent import score_hidden_intent
-from tau2.user.hidden_intent import HiddenIntentRuntime
+from realbench.data_model.hidden_intent import HiddenGoalGraph
+from realbench.metrics.hidden_intent import score_hidden_intent
+from realbench.user.hidden_intent import HiddenIntentRuntime
 
 
 def test_hidden_metrics_are_replayable_and_keep_task_reward_separate():

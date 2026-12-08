@@ -1,6 +1,6 @@
 """Horizontal provider suite: smoke tests for DiscreteTimeAdapter implementations.
 
-Goal: answer "will new issues arise when we run e2e simulations via tau2 run?"
+Goal: answer "will new issues arise when we run e2e simulations via realbench run?"
 Each test progressively exercises one more capability the eval framework needs.
 
 Architecture
@@ -55,11 +55,11 @@ from typing import List, Optional
 
 import pytest
 
-from tau2.adapters.base import DiscreteTimeAdapter
-from tau2.adapters.registry import create_adapter
-from tau2.config import TELEPHONY_ULAW_SILENCE
-from tau2.environment.tool import Tool
-from tau2.voice.audio_native.tick_result import TickResult
+from realbench.adapters.base import DiscreteTimeAdapter
+from realbench.adapters.registry import create_adapter
+from realbench.config import TELEPHONY_ULAW_SILENCE
+from realbench.environment.tool import Tool
+from realbench.voice.audio_native.tick_result import TickResult
 
 pytestmark = pytest.mark.full_duplex_integration
 
@@ -78,9 +78,9 @@ PROVIDERS = [
         marks=pytest.mark.skipif(
             not (
                 os.environ.get("QWEN_AGENT_TEST_ENABLED")
-                and os.environ.get("TAU2_QWEN_AGENT_CONFIG")
+                and os.environ.get("REALBENCH_QWEN_AGENT_CONFIG")
             ),
-            reason="QWEN_AGENT_TEST_ENABLED and TAU2_QWEN_AGENT_CONFIG are required",
+            reason="QWEN_AGENT_TEST_ENABLED and REALBENCH_QWEN_AGENT_CONFIG are required",
         ),
     ),
     pytest.param(
@@ -88,11 +88,11 @@ PROVIDERS = [
         marks=pytest.mark.skipif(
             not (
                 os.environ.get("AVARTHA_PIPECAT_TEST_ENABLED")
-                and os.environ.get("TAU2_AVARTHA_BASE_URL")
+                and os.environ.get("REALBENCH_AVARTHA_BASE_URL")
                 and os.environ.get("AVARTHA_API_KEY")
             ),
             reason=(
-                "AVARTHA_PIPECAT_TEST_ENABLED, TAU2_AVARTHA_BASE_URL (a hosted "
+                "AVARTHA_PIPECAT_TEST_ENABLED, REALBENCH_AVARTHA_BASE_URL (a hosted "
                 "agent's URL), and AVARTHA_API_KEY are required"
             ),
         ),
@@ -386,22 +386,22 @@ def adapter(provider_name: str):
     model = None
 
     if provider_name == "qwen_agent":
-        from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
+        from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
 
         qwen_agent_config = QwenAgentConfig.model_validate_json(
-            Path(os.environ["TAU2_QWEN_AGENT_CONFIG"]).read_text()
+            Path(os.environ["REALBENCH_QWEN_AGENT_CONFIG"]).read_text()
         )
     elif provider_name == "avartha_pipecat":
-        from tau2.adapters.avartha_pipecat.config import (
+        from realbench.adapters.avartha_pipecat.config import (
             AvarthaPipecatConfig,
         )
 
         avartha_config = AvarthaPipecatConfig(
-            base_url=os.environ["TAU2_AVARTHA_BASE_URL"]
+            base_url=os.environ["REALBENCH_AVARTHA_BASE_URL"]
         )
 
     if provider_name in CASCADED_CONFIG_ALIASES:
-        from tau2.data_model.cascaded import CASCADED_CONFIGS
+        from realbench.data_model.cascaded import CASCADED_CONFIGS
 
         real_provider, config_name = CASCADED_CONFIG_ALIASES[provider_name]
         cascaded_config = CASCADED_CONFIGS[config_name]

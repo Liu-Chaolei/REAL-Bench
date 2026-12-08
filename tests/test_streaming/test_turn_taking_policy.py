@@ -2,11 +2,11 @@
 
 import pytest
 
-from tau2.agent.base.streaming import (
+from realbench.agent.base.streaming import (
     StreamingState,
     basic_turn_taking_policy,
 )
-from tau2.data_model.message import AssistantMessage, UserMessage
+from realbench.data_model.message import AssistantMessage, UserMessage
 
 
 def _make_state(

@@ -4,12 +4,12 @@ from copy import deepcopy
 
 import pytest
 
-from tau2.diagnostics.intent.config import IntentConfig, ModelConfig
-from tau2.diagnostics.intent.evaluation import evaluate
-from tau2.diagnostics.intent.generation import GenerationError, generate_json
-from tau2.diagnostics.intent.io import digest
-from tau2.diagnostics.intent.scoring import score_batch, score_record
-from tau2.diagnostics.intent.units import build_items
+from realbench.diagnostics.intent.config import IntentConfig, ModelConfig
+from realbench.diagnostics.intent.evaluation import evaluate
+from realbench.diagnostics.intent.generation import GenerationError, generate_json
+from realbench.diagnostics.intent.io import digest
+from realbench.diagnostics.intent.scoring import score_batch, score_record
+from realbench.diagnostics.intent.units import build_items
 
 CONFIG = IntentConfig(definition_set="gaia2")
 (SCHEMA, PROFILE, VALIDATION) = (
@@ -246,7 +246,7 @@ async def test_offline_record_status_cannot_hide_legacy_uncertainty():
         SCHEMA,
         VALIDATION,
     )
-    result.update(version="tau-real-intent/3", status="uncertain")
+    result.update(version="realbench-real-intent/3", status="uncertain")
     backward = result["backward"]
     backward["status"] = "uncertain"
     backward["judgments"]["judgments"][0]["status"] = "uncertain"
@@ -305,7 +305,7 @@ async def test_ignored_bookkeeping_not_counted_and_business_cannot_be_ignored():
     score = score_record(result)
     assert score["f1"] == 1 and score["forward"]["counts"]["total"] == 1
     assert score["forward"]["counts"]["ignored"] == 2
-    from tau2.diagnostics.intent.evaluation import validate_judgments
+    from realbench.diagnostics.intent.evaluation import validate_judgments
 
     with pytest.raises(ValueError, match="cannot be ignored"):
         validate_judgments(

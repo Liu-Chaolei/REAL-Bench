@@ -2,13 +2,13 @@
 
 import itertools
 
-from tau2.data_model.message import ToolCall
-from tau2.data_model.scenario import ScenarioAction, ScenarioSpec
-from tau2.environment.db import DB
-from tau2.environment.environment import Environment
-from tau2.environment.replay import replay_environment
-from tau2.environment.scenario import ScenarioRuntime
-from tau2.environment.toolkit import ToolKitBase, is_tool
+from realbench.data_model.message import ToolCall
+from realbench.data_model.scenario import ScenarioAction, ScenarioSpec
+from realbench.environment.db import DB
+from realbench.environment.environment import Environment
+from realbench.environment.replay import replay_environment
+from realbench.environment.scenario import ScenarioRuntime
+from realbench.environment.toolkit import ToolKitBase, is_tool
 
 
 class _Tools(ToolKitBase):
@@ -180,7 +180,10 @@ def test_wait_replay_accepts_exact_string_timestamp_but_not_missing_arrival():
 def test_tool_result_mismatch_can_be_recorded_without_blocking_replay():
     environment = _environment([])
     _call(environment, "parent", "original")
-    records = [record.model_dump(mode="json") for record in environment.scenario_runtime.records]
+    records = [
+        record.model_dump(mode="json")
+        for record in environment.scenario_runtime.records
+    ]
     records[-1]["result"] = "stale-result"
     replayed = _environment([])
     warnings = []
@@ -201,7 +204,10 @@ def test_tool_result_mismatch_can_be_recorded_without_blocking_replay():
 def test_tool_error_still_blocks_when_result_comparison_is_disabled():
     environment = _environment([])
     _call(environment, "parent", "original")
-    records = [record.model_dump(mode="json") for record in environment.scenario_runtime.records]
+    records = [
+        record.model_dump(mode="json")
+        for record in environment.scenario_runtime.records
+    ]
     records[-1]["error"] = True
     replayed = _environment([])
     try:

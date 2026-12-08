@@ -13,15 +13,15 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from tau2.config import DEFAULT_RETRY_MAX_WAIT
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.data_model.voice import QwenTTSConfig
-from tau2.utils.errors import ProviderRequestError, error_detail
-from tau2.utils.retry import _is_retryable_tts_error, provider_retry_wait
-from tau2.voice import qwen_tts
-from tau2.voice.mimo import pcm_wav
-from tau2.voice.synthesis.synthesize import synthesize_voice
-from tau2.voice.transcription.played_audio.qwen import QwenPlayedAudioTranscriber
+from realbench.config import DEFAULT_RETRY_MAX_WAIT
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.data_model.voice import QwenTTSConfig
+from realbench.utils.errors import ProviderRequestError, error_detail
+from realbench.utils.retry import _is_retryable_tts_error, provider_retry_wait
+from realbench.voice import qwen_tts
+from realbench.voice.mimo import pcm_wav
+from realbench.voice.synthesis.synthesize import synthesize_voice
+from realbench.voice.transcription.played_audio.qwen import QwenPlayedAudioTranscriber
 
 PCM = struct.pack("<h", 1000) * 16000
 KEY = "synthetic-private-key"
@@ -245,7 +245,7 @@ def test_malformed_provider_details_cannot_hide_original_http_error(retry_after)
 def asr_config(monkeypatch):
     monkeypatch.setenv("QWEN_RECOVERY_KEY", KEY)
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.qwen.provider_retry_wait",
+        "realbench.voice.transcription.played_audio.qwen.provider_retry_wait",
         lambda _: 0,
     )
 
@@ -341,7 +341,7 @@ def test_http_retry_wait_is_cancelled_without_publication(asr_config, monkeypatc
         async with httpx.AsyncClient(transport=httpx.MockTransport(remote)) as client:
             observer = QwenPlayedAudioTranscriber(asr_config(), client=client)
             monkeypatch.setattr(
-                "tau2.voice.transcription.played_audio.qwen.provider_retry_wait",
+                "realbench.voice.transcription.played_audio.qwen.provider_retry_wait",
                 lambda _: 60,
             )
             await observer.connect()

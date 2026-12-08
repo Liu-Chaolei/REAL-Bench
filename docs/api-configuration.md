@@ -25,12 +25,12 @@ Gaia2 smoke 默认使用统一的 Agent 配置。运行样例保存镜像、并�
 
 指定另一目录时，向当前 run/smoke、metrics run 或 evaluate-trajs 的具体子命令传入 `--api-config-dir /path/to/config-directory`。JSON/YAML 也支持 `api_config_dir`。目录覆盖在文件解析前生效。
 
-直接使用 `tau2 run` 时，`--api-config-dir` 配置评测侧的模拟用户、裁判和已播放音频转写。模拟用户 JSON 可以指定自己的目录。Qwen Adapter 的前后台连接由同一目录下的 `qw.env` 提供。
+直接使用 `realbench run` 时，`--api-config-dir` 配置评测侧的模拟用户、裁判和已播放音频转写。模拟用户 JSON 可以指定自己的目录。Qwen Adapter 的前后台连接由同一目录下的 `qw.env` 提供。
 
 所有语音 Adapter 由评测侧使用同一份 `REALBENCH_ASR_*` 配置识别实际播放的 16 kHz 单声道音频。需要流式阶段热词时，在 `realbench.env` 中设置 `REALBENCH_ASR_MODEL=qwen-audio-3.1-asr-flash-streaming`，并使用 `--played-audio-asr-config examples/played-audio-asr.stage-hotwords.json`。
 
 ```bash
-tau2 metrics run data/results/RUN \
+realbench metrics run data/results/RUN \
   --config examples/real-metrics.unified.yaml \
   --api-config-dir /path/to/config-directory
 ```
@@ -42,7 +42,7 @@ tau2 metrics run data/results/RUN \
 Gaia2 语音评测的公共用户配置适用于所有 Agent Provider。默认按题目文本交付后续请求。
 把 `examples/user-simulation.gaia2.json` 中的 `dynamic_followup.enabled` 设为
 `true`，可根据已发生的对话改写第二、三阶段的表达，同时保留题目要求。
-`false` 使用题目文本。通过 `tau2 run` 或语音 smoke 的
+`false` 使用题目文本。通过 `realbench run` 或语音 smoke 的
 `--user-simulation-config /path/to/caller.json` 选择配置。
 
 ## Agent 选择
@@ -54,24 +54,24 @@ QWEN_AUDIO_REALTIME_PROVIDER=${QWEN_AUDIO_PROVIDER}
 QWEN_AUDIO_REALTIME_MODEL=${QWEN_AUDIO_MODEL}
 QWEN_AUDIO_REALTIME_BASE_URL=${QWEN_AUDIO_BASE_URL}
 DASHSCOPE_API_KEY=${QWEN_AUDIO_API_KEY}
-GAIA2_BACKEND_MODEL=${DEEPSEEK_MODEL}
-GAIA2_BACKEND_API_BASE=${DEEPSEEK_BASE_URL}
-GAIA2_BACKEND_API_KEY=${DEEPSEEK_API_KEY}
+GAIA2_BACKEND_MODEL=${QWEN_MODEL}
+GAIA2_BACKEND_API_BASE=${QWEN_BASE_URL}
+GAIA2_BACKEND_API_KEY=${QWEN_API_KEY}
 GAIA2_BACKEND_REASONING_EFFORT=none
 QWEN_S2S_REASONING_EFFORT=none
 ```
 
 当前评测桥接使用 Qwen Code，启动适配器将 GAIA2_BACKEND_* 映射到 OPENAI_MODEL、OPENAI_BASE_URL、OPENAI_API_KEY 与 QWEN_CODE_REASONING_EFFORT。
-`none` 关闭 DeepSeek 后台的思考模式，也用于可选的 Speech-to-Speech 前端。
+`none` 关闭后台的思考模式，也用于可选的 Speech-to-Speech 前端。
 
 ## 用户与评分选择
 
 realbench.env 示例：
 
 ```dotenv
-REALBENCH_USER_MODEL=${QWEN_MODEL}
-REALBENCH_USER_BASE_URL=${QWEN_BASE_URL}
-REALBENCH_USER_API_KEY=${QWEN_API_KEY}
+REALBENCH_USER_MODEL=${DEEPSEEK_MODEL}
+REALBENCH_USER_BASE_URL=${DEEPSEEK_BASE_URL}
+REALBENCH_USER_API_KEY=${DEEPSEEK_API_KEY}
 REALBENCH_USER_API=chat
 REALBENCH_USER_ENABLE_THINKING=false
 
@@ -127,7 +127,7 @@ Realtime、ASR、TTS 可以共用 Key，但地址、模型各自管理。ASR 地
 
 `REALBENCH_TTS_MAX_CONCURRENCY` 限制评测侧同时进行的 API TTS 合成，默认 **3**，设为 **0** 关闭。用户主语音和插话共用限制；同一 provider、端点和 model 的所有音色及 Key 共用一组名额，不假定不同 Key 对应独立账户额度。不同 provider、端点或模型分别计数。这是并发限制，不是每秒请求数限制，也不控制被测 Agent 容器内部的语音服务或 SAASR 本地背景渲染。
 
-多个 worker 通过共享文件锁协调，默认目录为 `TAU2_DATA_DIR/.tts-concurrency`；未指定 `TAU2_DATA_DIR` 时使用项目 `data/`。若 worker 使用不同数据目录，可在同一配置中设置 `REALBENCH_TTS_CONCURRENCY_DIR`，让它们指向同一个共享目录。多机需要共享同一物理目录，且文件系统支持跨主机 `flock`；互不共享的本地目录不能提供跨机器限制。运行期间不要删除锁文件。
+多个 worker 通过共享文件锁协调，默认目录为 `REALBENCH_DATA_DIR/.tts-concurrency`；未指定 `REALBENCH_DATA_DIR` 时使用项目 `data/`。若 worker 使用不同数据目录，可在同一配置中设置 `REALBENCH_TTS_CONCURRENCY_DIR`，让它们指向同一个共享目录。多机需要共享同一物理目录，且文件系统支持跨主机 `flock`；互不共享的本地目录不能提供跨机器限制。运行期间不要删除锁文件。
 
 名额只在合成调用期间占用，失败和异常退出会释放；重试退避期间不占名额，重试时重新排队。进程被杀后由系统释放锁，无需猜测过期租约。若两个运行对同一组配置了不同上限，调整只在该组没有进行中的调用时生效，避免扩容绕过当前限制；同一批 worker 应使用相同配置。
 
@@ -139,4 +139,4 @@ Realtime、ASR、TTS 可以共用 Key，但地址、模型各自管理。ASR 地
 
 结果记录实际模型、非敏感地址、协议、参数、角色与 Key 引用名。诊断缓存标识反映模型与协议变化，单纯轮换 Key 不改变模型身份。历史配置快照可在没有私有文件的机器上读取；重新调用模型时仍需要相应私有配置。
 
-当前 USER 和 JUDGE 均引用 QWEN_MODEL（qwen3.8-flash）。Reply Judge、诊断和复审默认继承 JUDGE；独立 Intent 的三个阶段也使用对应 INTENT_* 角色。文本 Agent 与 Qwen Code 后台共同读取 config/qw.env。
+默认 USER 引用 DEEPSEEK_MODEL（deepseek-flash），JUDGE 引用 QWEN_MODEL（qwen3.8-flash）。Reply Judge、诊断和复审默认继承 JUDGE，独立 Intent 的三个阶段使用对应的 INTENT_* 角色。文本 Agent 与 Qwen Code 后台共同读取 config/qw.env。

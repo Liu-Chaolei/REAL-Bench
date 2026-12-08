@@ -6,21 +6,21 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.message import AssistantMessage, UserMessage
-from tau2.data_model.scenario import (
+from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.data_model.scenario import (
     ScenarioAction,
     ScenarioRecord,
     ScenarioSpec,
     ScenarioStage,
 )
-from tau2.data_model.simulation import TerminationReason
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.data_model.watchdog import WatchdogConfig
-from tau2.environment.db import DB
-from tau2.environment.environment import Environment
-from tau2.environment.toolkit import ToolKitBase
-from tau2.orchestrator import watchdog
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.data_model.simulation import TerminationReason
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.data_model.watchdog import WatchdogConfig
+from realbench.environment.db import DB
+from realbench.environment.environment import Environment
+from realbench.environment.toolkit import ToolKitBase
+from realbench.orchestrator import watchdog
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
 
 
 @pytest.fixture

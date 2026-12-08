@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from tau2.adapters.phonic import DiscreteTimePhonicAdapter, PhonicProvider
+from realbench.adapters.phonic import DiscreteTimePhonicAdapter, PhonicProvider
 
 
 def test_conversation_created_sets_session_id():

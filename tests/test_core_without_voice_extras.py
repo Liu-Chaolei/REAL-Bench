@@ -53,9 +53,9 @@ def _run(body: str) -> subprocess.CompletedProcess:
 def test_import_and_text_run_config_without_voice_extras():
     result = _run(
         """
-        import tau2
-        import tau2.cli
-        from tau2.data_model.simulation import TextRunConfig
+        import realbench
+        import realbench.cli
+        from realbench.data_model.simulation import TextRunConfig
 
         config = TextRunConfig(domain="gaia2")
         config.validate()
@@ -70,9 +70,9 @@ def test_cli_help_without_voice_extras():
     result = _run(
         """
         import sys
-        from tau2.cli import main
+        from realbench.cli import main
 
-        sys.argv = ["tau2", "--help"]
+        sys.argv = ["realbench", "--help"]
         try:
             main()
         except SystemExit as exit_:

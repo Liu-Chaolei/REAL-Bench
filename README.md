@@ -1,17 +1,13 @@
-> 当前工作区已迁移到 Gaia2-only 评测。任务、英文 caller 配置与运行入口见 [Gaia2 English runtime](docs/gaia2-language-runtime.md)；新结果写入 `data/results/`。下文涉及旧 τ 领域的内容保留历史项目背景。
-
 # REAL-Bench
 
-面向真实世界智能体的端到端评测基准。REAL-Bench 在 τ-bench 的任务、工具和
-环境框架之上，加入 Gaia2 场景、Qwen Audio Agent 集成，以及可复现的意图、
-执行和语音交互诊断。
+REAL-Bench 是面向真实世界智能体的端到端评测基准，提供 Gaia2 任务、Qwen Audio Agent
+集成，以及可复现的意图、执行和语音交互诊断。
 
 [![Python](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://www.python.org)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Repository](https://img.shields.io/badge/GitHub-REAL--Bench-181717?logo=github)](https://github.com/Liu-Chaolei/REAL-Bench)
 
-> 项目仍使用 <code>tau2</code> 作为 Python 包名和命令行入口，这是为了兼容已有任务、
-> 结果文件和工具链。对外项目名称为 **REAL-Bench**。
+Python 包名和命令行入口均为 <code>realbench</code>。
 
 ## 项目内容
 
@@ -38,7 +34,7 @@ REAL-Bench 评测 Agent 在真实业务环境中的完整行为：理解用户�
 用户任务
    │
    ├── 文本用户模拟器 ──┐
-   └── 语音用户模拟器 ──┼── τ orchestrator ── Agent / 工具 / 应用环境
+   └── 语音用户模拟器 ──┼── REAL-Bench orchestrator ── Agent / 工具 / 应用环境
                        │
                        └── trajectory + audio + evidence
                                       │
@@ -61,7 +57,7 @@ git clone https://github.com/Liu-Chaolei/REAL-Bench.git
 cd REAL-Bench
 
 UV_FROZEN=1 uv sync --extra gaia2 --extra voice --extra diagnostics --extra dev
-UV_FROZEN=1 uv run tau2 check-data
+UV_FROZEN=1 uv run realbench check-data
 ~~~
 
 只运行核心文本任务时可以省略 <code>gaia2</code>、<code>voice</code> 和
@@ -112,12 +108,12 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
 
 使用 <code>--dry-run</code> 只查看运行计划；使用 <code>--task-ids 0</code> 固定任务；使用
 <code>--resume</code> 继续未完成的批次。结果写入
-<code>data/simulations/realbench-smoke/</code>。
+<code>data/results/realbench-smoke/</code>。
 
 运行 Gaia2 文本任务的示例：
 
 ~~~bash
-UV_FROZEN=1 uv run tau2 run \
+UV_FROZEN=1 uv run realbench run \
   --domain gaia2 \
   --num-trials 1 \
   --num-tasks 2 \
@@ -127,13 +123,13 @@ UV_FROZEN=1 uv run tau2 run \
 ### 查看和重算结果
 
 ~~~bash
-UV_FROZEN=1 uv run tau2 view --file data/simulations/realbench-smoke
+UV_FROZEN=1 uv run realbench view --file data/results/realbench-smoke
 
 # 对已有运行补算 REAL 指标
-UV_FROZEN=1 uv run tau2 metrics run data/simulations/realbench-smoke \
+UV_FROZEN=1 uv run realbench metrics run data/results/realbench-smoke \
   --config examples/real-metrics.unified.yaml
-UV_FROZEN=1 uv run tau2 metrics summarize data/simulations/realbench-smoke
-UV_FROZEN=1 uv run tau2 metrics export data/simulations/realbench-smoke \
+UV_FROZEN=1 uv run realbench metrics summarize data/results/realbench-smoke
+UV_FROZEN=1 uv run realbench metrics export data/results/realbench-smoke \
   --output realbench-metrics.json
 ~~~
 
@@ -143,15 +139,15 @@ UV_FROZEN=1 uv run tau2 metrics export data/simulations/realbench-smoke \
 
 ## Gaia2 数据和验证
 
-Gaia2 的本地任务位于 <code>data/tau2/domains/gaia2/</code>。首次导入原始数据和资源后，
+Gaia2 的本地任务位于 <code>data/realbench/domains/gaia2/</code>。首次导入原始数据和资源后，
 执行：
 
 ~~~bash
-UV_FROZEN=1 uv run tau2 gaia2 import \
+UV_FROZEN=1 uv run realbench gaia2 import \
   --source /path/to/gaia2 \
   --assets /path/to/gaia2_filesystem
 
-UV_FROZEN=1 uv run tau2 gaia2 verify \
+UV_FROZEN=1 uv run realbench gaia2 verify \
   --reference \
   --workers 8 \
   --seal
@@ -159,7 +155,7 @@ UV_FROZEN=1 uv run tau2 gaia2 verify \
 
 运行时代码、任务或资源发生变化后，必须重新验证并 seal。验证使用本地原生工具
 和严格 replay，不调用模型；seal 只表示数据和运行时已验证，不代表 Agent 已经
-取得高分。更多任务布局见 [Gaia2 数据说明](data/tau2/domains/gaia2/README.md)
+取得高分。更多任务布局见 [Gaia2 数据说明](data/realbench/domains/gaia2/README.md)
 和 [Gaia2 指南](docs/gaia2.md)。
 
 ## REAL 指标
@@ -178,7 +174,7 @@ UV_FROZEN=1 uv run tau2 gaia2 verify \
 
 REAL 指标的定义、证据目录、缓存规则和离线验证见
 [REAL-derived diagnostics](docs/real-metrics.md)。指标源文件、上游版本和哈希
-记录在 [src/tau2/diagnostics/SOURCE.json](src/tau2/diagnostics/SOURCE.json)。
+记录在 [src/realbench/diagnostics/SOURCE.json](src/realbench/diagnostics/SOURCE.json)。
 
 ## Qwen Audio Agent 集成
 
@@ -202,12 +198,11 @@ UV_FROZEN=1 uv run python integrations/qwen_audio_agent/build_image.py \
 ~~~bash
 UV_FROZEN=1 uv run pytest tests/ \
   --ignore=tests/test_voice \
-  --ignore=tests/test_streaming \
-  --ignore=tests/test_domains/test_banking_knowledge
+  --ignore=tests/test_streaming
 
 UV_FROZEN=1 uv run pytest tests/test_diagnostics
 UV_FROZEN=1 uv run ruff check .
-UV_FROZEN=1 uv run ruff format --check .
+UV_FROZEN=1 uv run ruff format --check src tests
 ~~~
 
 对应的 Make 目标见 [Makefile](Makefile)：<code>make test</code>、<code>make test-diagnostics</code>、
@@ -217,13 +212,13 @@ UV_FROZEN=1 uv run ruff format --check .
 ## 目录结构
 
 ~~~text
-src/tau2/                         评测运行时、Agent、环境、指标和 CLI
-data/tau2/domains/                任务、策略、数据库和语言数据
+src/realbench/                         评测运行时、Agent、环境、指标和 CLI
+data/realbench/domains/                任务、策略、数据库和语言数据
 integrations/qwen_audio_agent/    Qwen Audio Agent 容器与 smoke 入口
 examples/                         REAL 指标和运行配置示例
 docs/                             评测、配置、Gaia2 和指标说明
 tests/                            核心、语音、Gaia2 和诊断测试
-data/simulations/                 本地运行结果（默认不纳入版本控制）
+data/results/                     本地运行结果（默认不纳入版本控制）
 ~~~
 
 ## 相关文档
@@ -234,11 +229,11 @@ data/simulations/                 本地运行结果（默认不纳入版本控�
 - [REAL 指标](docs/real-metrics.md)：评分定义、证据和缓存
 - [Gaia2 指南](docs/gaia2.md)：数据导入、验证和运行
 - [Qwen Audio Agent](integrations/qwen_audio_agent/README.md)：完整语音 Agent 集成
-- [CLI Reference](docs/cli-reference.md)：所有 <code>tau2</code> 命令和参数
+- [CLI Reference](docs/cli-reference.md)：所有 <code>realbench</code> 命令和参数
 - [指标清单](docs/metrics-inventory.md)：当前指标版本和来源
 
 ## 许可证与来源
 
 项目代码使用 [MIT License](LICENSE)。REAL 指标中引用的上游 REAL-Bench/ARE
-实现、版本和文件哈希见 [src/tau2/diagnostics/SOURCE.json](src/tau2/diagnostics/SOURCE.json)。
+实现、版本和文件哈希见 [src/realbench/diagnostics/SOURCE.json](src/realbench/diagnostics/SOURCE.json)。
 Gaia2 数据、模型服务和第三方语音服务分别遵循其原始许可证与使用条款。

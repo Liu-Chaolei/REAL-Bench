@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from tau2.data_model.scenario import ScenarioSpec
+from realbench.data_model.scenario import ScenarioSpec
 
 
 def original_spec():

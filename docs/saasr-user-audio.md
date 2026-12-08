@@ -16,7 +16,7 @@ Qwen3-TTS 模型权重仍需单独下载。
 
 ## 准备独立运行环境
 
-τ 不需要在自己的环境安装 PyTorch 或 Qwen3-TTS。从 REAL-Bench 根目录
+REAL-Bench 不需要在自己的环境安装 PyTorch 或 Qwen3-TTS。从 REAL-Bench 根目录
 为随仓库提供的 SAASR worker 创建独立环境：
 
 ```bash
@@ -51,10 +51,10 @@ python3 integrations/saasr/prepare_config.py \
 `worker_commands` 是参数数组，不经过 shell。每条命令启动一个常驻进程，`devices`
 按顺序指定该进程使用的 GPU。可以增加多条命令分配多张 GPU；同一 GPU 的推理串行执行。
 
-若使用另外取得的场景集合，可在 τ 中建立通用索引：
+若使用另外取得的场景集合，可在 REAL-Bench 中建立通用索引：
 
 ```bash
-UV_FROZEN=1 uv run python -m tau2.voice.saasr_index \
+UV_FROZEN=1 uv run python -m realbench.voice.saasr_index \
   --root /path/to/saasr-pro/configs/gaia2 \
   --domain gaia2 --output /path/to/scenes.local.json
 ```
@@ -67,7 +67,7 @@ UV_FROZEN=1 uv run python -m tau2.voice.saasr_index \
 保留原有运行参数，再增加：
 
 ```bash
-tau2 run --audio-native --benchmark none --domain gaia2 \
+realbench run --audio-native --benchmark none --domain gaia2 \
   --audio-native-provider qwen_agent --qwen-agent-config /path/to/qwen.json \
   --saasr-config /path/to/runtime.local.json \
   --task-ids <有对应场景的任务ID> --max-concurrency 1 \
@@ -99,8 +99,8 @@ Python 调用时，在 `AudioNativeConfig` 设置
 噪声使用首条有效主声和背景构成的参考窗口校准，之后固定噪声增益；这不是对整次通话
 每一时刻都强制保持12 dB。最终混音的共同峰值增益作用于所有分轨。
 
-SAASR 负责主声和连续场景声学条件，τ 不再叠加自己的随机背景、突发声、muffling 或丢帧。
-交互间隙的非定向语音和 vocal tic 作为独立插入轨道保留；SAASR PCM 输出直接发送给 Agent，不再经过 Tau 电话格式转换。用户行为、LLM、grounding、工具和奖励定义沿用原有逻辑。
+SAASR 负责主声和连续场景声学条件，REAL-Bench 不再叠加自己的随机背景、突发声、muffling 或丢帧。
+交互间隙的非定向语音和 vocal tic 作为独立插入轨道保留；SAASR PCM 输出直接发送给 Agent，不再经过 REAL-Bench 电话格式转换。用户行为、LLM、grounding、工具和奖励定义沿用原有逻辑。
 
 背景台词真实进入 Agent 的输入音频，但不进入正式用户文本，也不标记为主用户正在说话。
 正式用户文本只对应主声区间，Gaia2 场景时钟从首次用户发声开始。
@@ -131,16 +131,16 @@ runner 结束时才回收共享 worker。
 ## 验证
 
 也可以使用已有 SAASR GPU 镜像而不在宿主机安装模型依赖。将一个 `worker_commands`
-条目设为下面的参数数组；`{worker_directory}` 会由 τ 替换为该 worker 的独立目录：
+条目设为下面的参数数组；`{worker_directory}` 会由 REAL-Bench 替换为该 worker 的独立目录：
 
 ```json
 [
-  "/path/to/tau2-bench/.venv/bin/python",
-  "/path/to/tau2-bench/integrations/saasr/docker_worker.py",
+  "/path/to/REAL-Bench/.venv/bin/python",
+  "/path/to/REAL-Bench/integrations/saasr/docker_worker.py",
   "--source", "/path/to/REAL-Bench/integrations/saasr/renderer",
   "--scene-root", "/path/to/REAL-Bench/integrations/saasr/scenes/compact",
   "--model", "/path/to/Qwen3-TTS-12Hz-1.7B-Base",
-  "--output-root", "/path/to/tau2-bench/data/simulations",
+  "--output-root", "/path/to/REAL-Bench/data/simulations",
   "--worker-directory", "{worker_directory}",
   "--gpu", "0",
   "--image", "docker.v2.aispeech.com/sjtu/sjtu_chenlu-yunzhe.zhang-saasr:0.0.1"
@@ -154,12 +154,12 @@ runner 结束时才回收共享 worker。
 
 先做不调用 Agent 或裁判的真实 TTS 音频检查：
 
-本机使用 `.venv/lib/tau-native` 的音频库；`run_hpc.sh` 已自动设置库路径。
+本机使用 `.venv/lib/realbench-native` 的音频库；`run_hpc.sh` 已自动设置库路径。
 直接执行 Python 检查时，先设置
-`LD_LIBRARY_PATH="$PWD/.venv/lib/tau-native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"`。
+`LD_LIBRARY_PATH="$PWD/.venv/lib/realbench-native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"`。
 
 ```bash
-UV_FROZEN=1 uv run python -m tau2.voice.saasr_check \
+UV_FROZEN=1 uv run python -m realbench.voice.saasr_check \
   --config /path/to/runtime.local.json --domain gaia2 --task-id <任务ID> \
   --text 'Hello, I need your help.' --text 'Yes, please.' \
   --output data/results/saasr-audio-check
@@ -168,7 +168,7 @@ UV_FROZEN=1 uv run python -m tau2.voice.saasr_check \
 该检查保存连续混音、各段主声及独立背景，不衡量 Agent 准确率。
 
 ```bash
-# τ：离线合约与语音回归
+# REAL-Bench：离线合约与语音回归
 UV_FROZEN=1 uv run pytest tests/test_voice/test_saasr_stream.py tests/test_checkpoint.py
 make test-voice
 
@@ -180,4 +180,4 @@ integrations/saasr/renderer/.venv/bin/python -m pytest \
 
 真实 GPU 与 Qwen 通话验收需另外提供完整模型和可用的 API 配置。
 离线合约通过不等于模型任务完成率通过。改变共享场景语义后，Gaia2 的 runtime seal
-需要使用现有 `tau2 gaia2 verify --reference --seal` 流程重新验证，不能直接手改 pin。
+需要使用现有 `realbench gaia2 verify --reference --seal` 流程重新验证，不能直接手改 pin。

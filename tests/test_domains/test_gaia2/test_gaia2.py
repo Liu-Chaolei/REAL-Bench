@@ -6,9 +6,9 @@ import pytest
 
 pytest.importorskip("termcolor")
 
-from tau2.data_model.message import ToolCall
-from tau2.domains.gaia2.importer import decode_arguments
-from tau2.domains.gaia2.scoring import _equivalent, business_state
+from realbench.data_model.message import ToolCall
+from realbench.domains.gaia2.importer import decode_arguments
+from realbench.domains.gaia2.scoring import _equivalent, business_state
 
 
 def test_optional_source_arguments_and_json_lists_are_decoded_safely():
@@ -81,7 +81,7 @@ def test_generated_entity_mapping_backtracks_across_creation_order():
 )
 def test_large_record_lists_anchor_unique_stable_ids(monkeypatch, collection, id_field):
     """Unchanged records must not consume the generated-record backtracking budget."""
-    from tau2 import config
+    from realbench import config
 
     monkeypatch.setattr(config, "DEFAULT_SCENARIO_STATE_MATCH_LIMIT", 200)
     historical = [
@@ -159,11 +159,11 @@ def test_records_with_shared_stable_reference_still_allow_reordering():
 
 
 def test_explicit_labels_remain_literal_while_free_text_can_be_semantic(monkeypatch):
-    from tau2.data_model.semantic_communication import CommunicateScoring
-    from tau2.data_model.simulation import CommunicateCheck
+    from realbench.data_model.semantic_communication import CommunicateScoring
+    from realbench.data_model.simulation import CommunicateCheck
 
     monkeypatch.setattr(
-        "tau2.evaluator.evaluator_communicate.CommunicateEvaluator.evaluate_communicate_info",
+        "realbench.evaluator.evaluator_communicate.CommunicateEvaluator.evaluate_communicate_info",
         lambda *args, **kwargs: [
             CommunicateCheck(
                 info="Work Party", met=True, justification="Equivalent meaning"
@@ -204,14 +204,14 @@ def test_voice_literal_matching_ignores_case_and_punctuation_but_keeps_words():
 
 
 def test_voice_literal_allowlist_covers_the_audited_sources():
-    from tau2.domains.gaia2.scoring import _VOICE_RELAXED_LITERAL_SOURCES
+    from realbench.domains.gaia2.scoring import _VOICE_RELAXED_LITERAL_SOURCES
 
     assert len(_VOICE_RELAXED_LITERAL_SOURCES) == 177
     assert "0052_snsq4rd73gytoo0wr75bgd2nyzra07z1" in (_VOICE_RELAXED_LITERAL_SOURCES)
 
 
 def test_location_source_rules_keep_environment_fragments_exact():
-    from tau2.domains.gaia2.location_rules import VOICE_LOCATION_RULES
+    from realbench.domains.gaia2.location_rules import VOICE_LOCATION_RULES
 
     source = "0097_kxccpkni1h796gejnt95f5yz1jottv2j"
     expected = "Fort Worth Flats, 9012 W 7th St, Fort Worth"
@@ -234,9 +234,9 @@ def test_location_source_rules_keep_environment_fragments_exact():
 
 
 def test_domain_uses_standard_registry_and_all_source_ids():
-    from tau2.domains.gaia2.environment import get_tasks, get_tasks_split
-    from tau2.domains.gaia2.utils import GAIA2_TASKS_PATH
-    from tau2.registry import registry
+    from realbench.domains.gaia2.environment import get_tasks, get_tasks_split
+    from realbench.domains.gaia2.utils import GAIA2_TASKS_PATH
+    from realbench.registry import registry
 
     if not GAIA2_TASKS_PATH.exists():
         pytest.skip("Gaia2 data not imported")
@@ -264,9 +264,9 @@ def test_sealed_tasks_reject_changed_bytes_and_substituted_task_objects(tmp_path
     import hashlib
     import json
 
-    from tau2.data_model.tasks import Task, UserScenario
-    from tau2.domains.gaia2.environment import get_tasks
-    from tau2.domains.gaia2.utils import canonical_json, verify_task_artifact
+    from realbench.data_model.tasks import Task, UserScenario
+    from realbench.domains.gaia2.environment import get_tasks
+    from realbench.domains.gaia2.utils import canonical_json, verify_task_artifact
 
     task = Task(id="frozen", user_scenario=UserScenario(instructions="Original task"))
     raw = canonical_json([task.model_dump(mode="json")])
@@ -291,10 +291,10 @@ def test_five_parallel_trials_keep_application_rng_clock_and_state_isolated(tmp_
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    from tau2.data_model.scenario import ScenarioSpec
-    from tau2.domains.gaia2.tools import Gaia2Tools
-    from tau2.environment.environment import Environment
-    from tau2.environment.scenario import ScenarioRuntime
+    from realbench.data_model.scenario import ScenarioSpec
+    from realbench.domains.gaia2.tools import Gaia2Tools
+    from realbench.environment.environment import Environment
+    from realbench.environment.scenario import ScenarioRuntime
 
     snapshot = [
         {
@@ -350,7 +350,7 @@ def test_five_parallel_trials_keep_application_rng_clock_and_state_isolated(tmp_
 
 
 def test_real_application_tools_mutate_only_the_selected_trial(tmp_path):
-    from tau2.domains.gaia2.tools import Gaia2Tools
+    from realbench.domains.gaia2.tools import Gaia2Tools
 
     snapshot = [
         {
@@ -373,7 +373,7 @@ def test_real_application_tools_mutate_only_the_selected_trial(tmp_path):
     first = Gaia2Tools(snapshot, assets=tmp_path)
     second = Gaia2Tools(snapshot, assets=tmp_path)
     try:
-        from tau2.environment.environment import Environment
+        from realbench.environment.environment import Environment
 
         environment = Environment("gaia2", "Fixture policy", tools=first)
         result = environment.get_response(
@@ -394,7 +394,7 @@ def test_real_application_tools_mutate_only_the_selected_trial(tmp_path):
 
 
 def test_conversation_tools_expose_attachment_names_and_preserve_downloads():
-    from tau2.domains.gaia2.environment import get_environment, get_tasks
+    from realbench.domains.gaia2.environment import get_environment, get_tasks
 
     task = next(
         task

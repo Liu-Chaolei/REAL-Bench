@@ -6,14 +6,13 @@ from io import StringIO
 import pytest
 from rich.console import Console
 
-from tau2.data_model.simulation import RewardInfo, SimulationRun
-from tau2.data_model.tasks import RewardType
-from tau2.diagnostics.suite import summarize
-from tau2.diagnostics.voice import aggregate_voice
-from tau2.metrics.outcome import env_assertion_value, result_metric
-from tau2.metrics.voice_interaction import CONFIG, EVENT_VERSION, VERSION, evaluate
-from tau2.persistent_tasks.scores import completion_score, consolidate_score
-from tau2.utils.display import ConsoleDisplay, MarkdownDisplay
+from realbench.data_model.simulation import RewardInfo, SimulationRun
+from realbench.data_model.tasks import RewardType
+from realbench.diagnostics.suite import summarize
+from realbench.metrics.outcome import are_value, env_assertion_value, result_metric
+from realbench.metrics.voice_interaction import CONFIG, EVENT_VERSION, evaluate
+from realbench.persistent_tasks.scores import completion_score, consolidate_score
+from realbench.utils.display import ConsoleDisplay, MarkdownDisplay
 
 
 def simulation(reward=None):
@@ -51,11 +50,16 @@ def test_env_display_reads_component_not_combined_reward(monkeypatch):
     assert sim.reward_info.reward == 0.2  # existing trial aggregation still reads this
 
 
-def test_missing_env_component_is_not_fabricated_from_total():
+def test_missing_are_component_is_not_fabricated_from_historical_reward():
     sim = simulation(RewardInfo(reward=1))
-    assert env_assertion_value(sim) is None
-    assert "**ENV_ASSERTION**: unavailable" in MarkdownDisplay.display_simulation(sim)
+    sim.info["evaluation_log"]["evaluation_type"] = "are"
+    sim.reward_info.reward_breakdown = {RewardType.ENV_ASSERTION: 1}
+    assert "**ARE**: unavailable" in MarkdownDisplay.display_simulation(sim)
+    sim.reward_info.reward_breakdown = {RewardType.ARE: 0}
+    assert result_metric(sim) == ("ARE", 0)
     sim.evaluation_status = "failed"
+    assert result_metric(sim) == ("ARE", None)
+    assert are_value(sim) is None
     sim.reward_info.reward_breakdown = {RewardType.ENV_ASSERTION: 1}
     assert env_assertion_value(sim) is None
     sim.info = {}
@@ -116,42 +120,3 @@ def test_same_latency_is_timely_regardless_of_tool_evidence():
     activity["agent_intervals"] = [[3.75, 4]]
     assert evaluate(activity)["metrics"]["on_time_rate"]["value"] == 0
     assert "on_time_tool_sec" not in CONFIG
-
-
-def test_saved_voice_versions_are_kept_separate_without_rescoring():
-    activity = dict(
-        user_event_version=EVENT_VERSION,
-        user_events=[dict(id="u", kind="formal", intervals=[[0, 1]])],
-        agent_intervals=[[2, 3]],
-        duration=5,
-    )
-    new = evaluate(activity, task_key=("mock", "en", "base", "t"))
-    old = deepcopy(new)
-    old.update(
-        version="tau-voice-interaction/3", config={**CONFIG, "on_time_tool_sec": 4}
-    )
-    old["metrics"]["on_time_rate"]["value"] = 0
-    assert aggregate_voice([old])["version"] == old["version"]
-    rows = [dict(task_id="t", summary={"measures": {"voice": r}}) for r in (old, new)]
-    grouped = summarize(rows)
-    assert len(grouped["groups"]) == 2
-    assert {
-        g["evaluation_log"]["voice"]["version"] for g in grouped["groups"].values()
-    } == {old["version"], VERSION}
-
-
-def test_saved_real_voice_summary_uses_recorded_samples():
-    from tau2.diagnostics.recorded_voice import SAVED_CONFIG, SAVED_VERSION
-
-    saved = {
-        "version": SAVED_VERSION,
-        "config": SAVED_CONFIG,
-        "metrics": {
-            "response_latency_mean": {"status": "measured", "samples": [1.0, 3.0]},
-            "response_rate": {"status": "measured", "numerator": 2, "denominator": 3},
-        },
-    }
-    report = aggregate_voice([saved])
-    assert report["version"] == SAVED_VERSION
-    assert report["metrics"]["response_latency_mean"]["value"] == 2.0
-    assert report["metrics"]["response_rate"]["value"] == pytest.approx(2 / 3)

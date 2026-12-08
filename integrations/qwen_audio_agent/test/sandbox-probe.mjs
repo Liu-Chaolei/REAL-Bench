@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync, symlinkSync, unlinkSync, mkdirSync, rename
   linkSync, statSync, readdirSync, readlinkSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-const root = process.env.TAU_TRIAL_ROOT
-const denied = process.env.TAU_DENIED_MARKER
-const paths = [denied, ...JSON.parse(process.env.TAU_SANDBOX_TEST_PATHS || '[]')]
+const root = process.env.REALBENCH_TRIAL_ROOT
+const denied = process.env.REALBENCH_DENIED_MARKER
+const paths = [denied, ...JSON.parse(process.env.REALBENCH_SANDBOX_TEST_PATHS || '[]')]
 for (const path of paths) {
   assert.throws(() => readFileSync(path), { code: 'ENOENT' })
   assert.throws(() => readFileSync(`/proc/1/root${path}`), { code: 'ENOENT' })
@@ -23,8 +23,8 @@ writeFileSync(join(process.env.HOME, 'home-probe'), 'private')
 const homeInode = statSync(join(process.env.HOME, 'home-probe')).ino
 renameSync(join(process.env.HOME, 'home-probe'), join(root, 'workspace', 'home-probe'))
 assert.equal(statSync(join(root, 'workspace', 'home-probe')).ino, homeInode)
-assert.throws(() => writeFileSync('/tmp/tau-outside-probe', 'no'), { code: 'EROFS' })
-assert.throws(() => writeFileSync('/opt/tau-outside-probe', 'no'), { code: 'EROFS' })
+assert.throws(() => writeFileSync('/tmp/realbench-outside-probe', 'no'), { code: 'EROFS' })
+assert.throws(() => writeFileSync('/opt/realbench-outside-probe', 'no'), { code: 'EROFS' })
 assert.throws(() => execFileSync('/bin/cat', [denied], { stdio: 'pipe' }))
 const first = join(root, 'workspace', 'a'), second = join(root, 'workspace', 'b')
 mkdirSync(first); mkdirSync(second)

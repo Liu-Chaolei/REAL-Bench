@@ -1,6 +1,6 @@
 # Gaia2 voice exactness risk audit
 
-审计对象：`data/tau2/domains/gaia2/tasks.json`。当前文件包含 **1000 条 task 记录**，按 `__repetition_v1`、`__mind_change_v1` 等后缀合并后有 **800 个基础 task**。
+审计对象：`data/realbench/domains/gaia2/tasks.json`。当前文件包含 **1000 条 task 记录**，按 `__repetition_v1`、`__mind_change_v1` 等后缀合并后有 **800 个基础 task**。
 
 这份报告把两类风险放在一起：
 
@@ -60,7 +60,7 @@ reference email event 的相关配置是：
 - `recipients`、`cc`、`attachment_paths` 位于 `match_fields`；
 - 用户原始请求中的 `"Properties List"` 会被 `_literal_labels()` 从 `title/subject/name/...` 句式中提取出来。
 
-Gaia2 的状态比较流程在 [scoring.py](../src/tau2/domains/gaia2/scoring.py) 中执行：
+Gaia2 的状态比较流程在 [scoring.py](../src/realbench/domains/gaia2/scoring.py) 中执行：
 
 1. `check_goal()` 生成 reference state 和 actual state。
 2. `_equivalent()` 比较两份状态。
@@ -184,7 +184,7 @@ Stage 2 的评分条件是：
 
 #### 4.2 literal subject 的完全一致
 
-虽然 Stage 0 的邮件 event 把 `subject` 声明为 `semantic_fields`，用户请求中的引号主题 `"Properties List"` 会被 `_literal_labels()` 提取。状态比较的 `_equivalent()` 遇到 expected 值在 `literal_texts` 中时，会在 [scoring.py](../src/tau2/domains/gaia2/scoring.py) 的 `right in literals` 分支直接要求相等，不再调用 semantic judge。
+虽然 Stage 0 的邮件 event 把 `subject` 声明为 `semantic_fields`，用户请求中的引号主题 `"Properties List"` 会被 `_literal_labels()` 提取。状态比较的 `_equivalent()` 遇到 expected 值在 `literal_texts` 中时，会在 [scoring.py](../src/realbench/domains/gaia2/scoring.py) 的 `right in literals` 分支直接要求相等，不再调用 semantic judge。
 
 因此下列差异可能导致 ENV_ASSERTION 失败：
 

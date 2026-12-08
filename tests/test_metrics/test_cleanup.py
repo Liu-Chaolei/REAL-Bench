@@ -2,22 +2,38 @@
 
 import pytest
 
-from tau2.data_model.semantic_communication import CommunicateScoring
-from tau2.data_model.simulation import RewardInfo, SimulationRun
-from tau2.data_model.tasks import EvaluationCriteria, RewardType, Task, UserScenario
-from tau2.diagnostics.suite import summarize
-from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
-from tau2.orchestrator.modes import CommunicationMode
+from realbench.data_model.scenario import ScenarioSpec
+from realbench.data_model.semantic_communication import CommunicateScoring
+from realbench.data_model.simulation import RewardInfo, SimulationRun
+from realbench.data_model.tasks import (
+    EvaluationCriteria,
+    RewardType,
+    Task,
+    UserScenario,
+)
+from realbench.diagnostics.suite import summarize
+from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
+from realbench.orchestrator.modes import CommunicationMode
 
 
 @pytest.mark.parametrize("mode", list(CommunicationMode))
-@pytest.mark.parametrize("selection", list(EvaluationType))
-def test_gaia2_never_calls_retired_evaluators(monkeypatch, mode, selection):
-    import tau2.evaluator.evaluator as module
+@pytest.mark.parametrize("selection", [EvaluationType.ALL, EvaluationType.ARE])
+def test_gaia2_scores_legacy_task_criteria_with_are(monkeypatch, mode, selection):
+    from types import SimpleNamespace
+
+    import realbench.evaluator.evaluator as module
 
     task = Task(
         id="t",
         user_scenario=UserScenario(instructions="do"),
+        scenario=ScenarioSpec(
+            start_time=1000,
+            source_id="t",
+            source_sha256="0" * 64,
+            snapshot="1" * 64,
+            category="execution",
+            events=[],
+        ),
         evaluation_criteria=EvaluationCriteria(
             reward_basis=[
                 RewardType.ENV_ASSERTION,
@@ -42,13 +58,20 @@ def test_gaia2_never_calls_retired_evaluators(monkeypatch, mode, selection):
 
     calls = []
 
-    def environment(**kwargs):
-        calls.append("env")
-        return RewardInfo(reward=1, reward_breakdown={RewardType.ENV_ASSERTION: 1})
+    def are(simulation, task, environment, scoring, *, voice):
+        calls.append(voice)
+        return RewardInfo(
+            reward=1,
+            reward_basis=[RewardType.ARE],
+            reward_breakdown={RewardType.ARE: 1},
+        )
 
-    for cls in (module.EnvironmentEvaluator, module.FullDuplexEnvironmentEvaluator):
-        monkeypatch.setattr(cls, "calculate_reward", environment)
-    monkeypatch.setattr(module.registry, "get_env_constructor", lambda _: lambda: None)
+    monkeypatch.setattr(
+        module.registry,
+        "get_env_constructor",
+        lambda _: lambda **kw: SimpleNamespace(close=lambda: None),
+    )
+    monkeypatch.setattr("realbench.domains.gaia2.are_scoring.calculate_are_reward", are)
     result = evaluate_simulation(
         simulation,
         task,
@@ -56,18 +79,21 @@ def test_gaia2_never_calls_retired_evaluators(monkeypatch, mode, selection):
         False,
         "gaia2",
         mode,
-        communicate_scoring=CommunicateScoring(scorer="substring"),
+        communicate_scoring=CommunicateScoring(),
     )
     assert result.reward == 1
-    retired = {RewardType.ACTION, RewardType.NL_ASSERTION, RewardType.COMMUNICATE}
+    retired = {
+        RewardType.ACTION,
+        RewardType.NL_ASSERTION,
+        RewardType.COMMUNICATE,
+        RewardType.ENV_ASSERTION,
+    }
     assert not retired & set(result.reward_breakdown)
     assert not retired & set(result.reward_basis)
     assert result.communicate_checks is None
-    assert simulation.info["evaluation_log"]["effective_reward_basis"] == [
-        "ENV_ASSERTION"
-    ]
+    assert simulation.info["evaluation_log"]["effective_reward_basis"] == ["ARE"]
     assert task.model_dump() == original
-    assert calls == ["env"]
+    assert calls == [mode == CommunicationMode.FULL_DUPLEX]
 
 
 def test_task_means_ignore_trial_count_and_keep_datasets_separate():

@@ -1,6 +1,6 @@
 # Versioning Strategy & Release Process
 
-This document outlines the versioning strategy and release process for τ-bench.
+This document outlines the versioning strategy and release process for REAL-Bench.
 
 ## Semantic Versioning
 
@@ -74,7 +74,7 @@ For urgent releases or when automation isn't available:
 1. **Pre-Release Testing**
    ```bash
    make test-all  # Run full test suite (requires uv sync --all-extras)
-   tau2 run --domain mock --num-tasks 1  # Quick integration test
+   realbench run --domain gaia2 --num-tasks 1 --dry-run  # Quick integration test
    ```
 
 2. **Update Files**
@@ -104,7 +104,6 @@ For urgent releases or when automation isn't available:
 
 2. **Manual Follow-up**
    - Update `RELEASE_NOTES.md` with user-friendly content
-   - Update leaderboard at tau-bench.com if needed
    - Social media announcements for major releases
    - Blog posts for significant features
 

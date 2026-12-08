@@ -2,15 +2,15 @@
 
 import argparse
 
-from tau2.adapters.launa import DiscreteTimeLaunaAdapter
-from tau2.adapters.registry import create_adapter
-from tau2.cli import add_run_args
-from tau2.config import (
+from realbench.adapters.launa import DiscreteTimeLaunaAdapter
+from realbench.adapters.registry import create_adapter
+from realbench.cli import add_run_args
+from realbench.config import (
     AUDIO_NATIVE_PROVIDER_TYPES,
     DEFAULT_AUDIO_NATIVE_MODELS,
     DEFAULT_LAUNA_MODEL,
 )
-from tau2.data_model.simulation import AudioNativeConfig
+from realbench.data_model.simulation import AudioNativeConfig
 
 
 def test_configuration_accepts_launa():

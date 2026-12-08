@@ -7,9 +7,9 @@ import json
 import pytest
 from websockets.protocol import State
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.qwen_audio_agent.provider import QwenAgentProvider
-from tau2.utils.errors import ProviderRequestError, error_detail
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.adapters.qwen_audio_agent.provider import QwenAgentProvider
+from realbench.utils.errors import ProviderRequestError, error_detail
 
 
 class Runtime:
@@ -113,10 +113,10 @@ def test_bridge_startup_error_keeps_legacy_message_and_closes_owned_runtime(
             return function(*args)
 
         monkeypatch.setattr(
-            "tau2.adapters.qwen_audio_agent.provider.websockets.connect", connect
+            "realbench.adapters.qwen_audio_agent.provider.websockets.connect", connect
         )
         monkeypatch.setattr(
-            "tau2.adapters.qwen_audio_agent.provider.asyncio.to_thread", inline
+            "realbench.adapters.qwen_audio_agent.provider.asyncio.to_thread", inline
         )
         with pytest.raises(RuntimeError) as caught:
             await provider.connect("unchanged business policy", [])

@@ -1,13 +1,13 @@
 # 动态异步任务与证据适配接口
 
 当前异步交互只采用 `active_metrics.persistent_task` 的运行时动态机制。
-固定 async100题和 `data/tau2/domains/gaia2/persistent_tasks/` 的10题材料已移除。
+固定 async100题和 `data/realbench/domains/gaia2/persistent_tasks/` 的10题材料已移除。
 普通主任务总数为1000，不再通过独立 `async` split 选择异步测试。
 
 Modify／Cancel／AddTask 使用独立场景机制，复用公共后台证据接口；交互差异保存在独立
 `interaction_variants.json`，不恢复旧固定 async 或 qpt 材料。三类 split 自动安装
 题目运行模式；每题仅执行其已保存的业务变化。见
-[数据说明](../data/tau2/domains/gaia2/README.md)。
+[数据说明](../data/realbench/domains/gaia2/README.md)。
 
 ## 适配边界
 
@@ -24,10 +24,10 @@ Qwen 的原生观察器仍在 `integrations/qwen_audio_agent/`；其他 Agent �
 
 ## 数据与配置
 
-- 主任务：`data/tau2/domains/gaia2/tasks.json`，base800＋两类变体各100。
+- 主任务：`data/realbench/domains/gaia2/tasks.json`，base800＋两类变体各100。
 - 动态配置：`examples/active-metrics.persistent-task.yaml`。
-- 公共模板：`data/tau2/metrics/persistent_task/templates/en.json`。
-- 运行模块：`src/tau2/metrics/active/persistent_task/`。
+- 公共模板：`data/realbench/metrics/persistent_task/templates/en.json`。
+- 运行模块：`src/realbench/metrics/active/persistent_task/`。
 
 动态请求的参考来自已经选定的任务/操作意图与当时实际返回的结果，不需要预写100条请求。
 动态指标只报告 `completion_score` 后台请求完成分；后台结果与回复判断保存在 `evaluation_log.native_result` 和 `evaluation_log.reply`，不作为独立性能分；

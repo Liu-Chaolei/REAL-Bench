@@ -5,15 +5,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.scenario import ScenarioSpec
-from tau2.data_model.semantic_communication import CommunicateScoring
-from tau2.data_model.simulation import Info, Results, SimulationRun, TextRunConfig
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.environment.environment import EnvironmentInfo
-from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
-from tau2.persistent_tasks.availability import reject_retired_task
-from tau2.persistent_tasks.scores import completion_score
-from tau2.runner.checkpoint import try_resume
+from realbench.data_model.scenario import ScenarioSpec
+from realbench.data_model.semantic_communication import CommunicateScoring
+from realbench.data_model.simulation import Info, Results, SimulationRun, TextRunConfig
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.environment.environment import EnvironmentInfo
+from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
+from realbench.persistent_tasks.availability import reject_retired_task
+from realbench.persistent_tasks.scores import completion_score
+from realbench.runner.checkpoint import try_resume
 
 
 def task(embedded=None):
@@ -33,7 +33,7 @@ def task(embedded=None):
 
 
 def test_cli_rejects_removed_option(capsys):
-    from tau2.cli import add_run_args
+    from realbench.cli import add_run_args
 
     parser = argparse.ArgumentParser()
     add_run_args(parser)
@@ -107,7 +107,7 @@ def test_saved_scores_remain_readable_without_replay_or_regrading(tmp_path, tota
 
 
 def test_new_runner_rejects_old_task_before_provider_work():
-    from tau2.runner.simulation import run_simulation
+    from realbench.runner.simulation import run_simulation
 
     # No Agent or Environment is needed: rejection precedes their construction/use.
     orchestrator = SimpleNamespace(task=task({"version": "qwen-persistent-v1"}))

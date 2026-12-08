@@ -88,7 +88,7 @@ test('fatal realtime authentication fails boot promptly without copying provider
   assert.deepEqual(gatewayMedia(recoverable), { type: 'gateway_event', event: recoverable })
 })
 
-test('backend diagnostics preserve native promises, inputs and child isolation', async () => {
+test('backend diagnostics preserve native promises, stage ownership and child isolation', async () => {
   const { observeBackend } = await import('../core.mjs')
   const events = []
   let resolve
@@ -104,17 +104,28 @@ test('backend diagnostics preserve native promises, inputs and child isolation',
       drainMidTurnQueue: () => ({ items: [{ content: 'later change' }] }),
     },
   }
-  observeBackend(backend, e => events.push(structuredClone(e)))
+  let stage = 0
+  observeBackend(backend, e => events.push(structuredClone(e)), () => stage)
+  assert.equal(events.at(-1).version, 2)
   const params = { sessionId: 'coordinator', prompt: ['complete original input'] }
   assert.equal(backend.client.request('session/prompt', params, {}), promise)
   assert.equal(calls[0][1], params)
+  const first = events.at(-1)
+  assert.equal(first.stage, 0)
+  stage = 1
   backend.client.handleUpdate({ sessionId: 'coordinator' })
   assert.equal(events.at(-1).accepted, true)
+  assert.equal(events.at(-1).id, first.id)
+  assert.equal(events.at(-1).stage, 0)
+  backend.client.request('_session/steering', { sessionId: 'coordinator', prompt: ['new request'] }, {})
+  assert.equal(events.at(-1).stage, 1)
   backend.client.request('session/prompt', { sessionId: 'child', prompt: ['subtask'] }, {})
   assert.equal(events.at(-1).internal, true)
   resolve('original result')
   assert.equal(await promise, 'original result')
+  assert.ok(events.filter(e => e.id === first.id).every(e => e.stage === 0))
   backend.client.drainMidTurnQueue({ sessionId: 'coordinator' })
   assert.equal(events.at(-1).content, 'later change')
   assert.equal(events.at(-1).accepted, true)
+  assert.equal(events.at(-1).stage, 1)
 })

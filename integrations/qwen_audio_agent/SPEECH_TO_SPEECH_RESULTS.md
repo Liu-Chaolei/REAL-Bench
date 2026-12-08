@@ -15,11 +15,11 @@
 | Agent TTS | `mimo-v2.5-tts`；音色 `Dean` |
 | 后台 | 原生 Qwen Code 0.26.0；MiniMax-M3；reasoning `low`；原生权限模式 |
 | 评测侧声音与转写 | MiMo TTS 和独立的已播放音频 MiMo ASR observer |
-| 镜像 | `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.4.0` |
+| 镜像 | `0.4.0` |
 
 镜像 ID：`sha256:3e9851710a827faa3b43381566fc6f44dd278e1fcfa7a217fddffb4845087efe`。
 Qwen 源码版本：`d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`，工作区保持干净。
-新增代码均在 τ 仓库；原配置文件没有修改。前台读取 `LLM_*` 和 `MIMO_API_KEY`，
+新增代码均在 REAL-Bench 仓库；原配置文件没有修改。前台读取 `LLM_*` 和 `MIMO_API_KEY`，
 后台读取原有 `GAIA2_BACKEND_*`，无需 DashScope 密钥或 Realtime 模型。
 
 ## 单题结果与证据
@@ -67,7 +67,7 @@ Observer 完成 9 段实际已播放语音的转写，无待处理片段；释�
 权限请求产生后，Agent 在 198.6–204.6 秒实际播放第一段授权询问，评测侧约第 203.4 秒
 才收到包含“May I proceed?”的转写；第二段授权询问实际播放于 219.4–228.0 秒。
 模拟用户随后在 229.4–238.4 秒完整发送了含“Yes, please proceed”的新一轮语音，
-并附带商品规格条件。截止 240 秒，Gateway/τ 日志中没有该轮用户语音的最终转写通知，
+并附带商品规格条件。截止 240 秒，Gateway/REAL-Bench 日志中没有该轮用户语音的最终转写通知，
 也未观察到 `respond_permission` 调用或后续商品查询。
 应区分用户已表达同意与 Agent 已收到、理解并提交批准；前者已经发生，后者没有完成。
 日志末尾的权限 resolved 记录发生在运行清理阶段，不能作为正常批准、继续执行的证据。
@@ -75,7 +75,7 @@ Observer 完成 9 段实际已播放语音的转写，无待处理片段；释�
 
 进一步核对，请求已以 `task.permission.requested` 到达 Gateway/前端系统，没有丢失。
 这里等待的是 Qwen Code 的工具执行授权，针对接下来的商品信息查询；评测中需要由
-τ 模拟用户通过语音作出决定。模拟用户只接收实际播放的语音及其转写，不读取结构化权限事件，
+REAL-Bench 模拟用户通过语音作出决定。模拟用户只接收实际播放的语音及其转写，不读取结构化权限事件，
 也没有浏览器/TUI 上可直接点击的批准按钮。
 
 原生播报协调器在用户说话、当前回复未结束或有排队音频时将前端视为忙碌，推迟专门的授权询问。
@@ -125,7 +125,7 @@ Qwen Gateway 又使用这些对外的说话状态来调度授权播报，两者�
 - 镜像系统检查：13 项通过，包括真实 Gateway、ACP、Qwen Code、原生级联服务、MCP、权限确认和语音输出；仅远端模型使用模拟服务。
 - 平台文件隔离检查通过，包括子进程继承、隐藏目录、跨目录移动和硬链接；实际 UID/GID 保持不变。
 - 标准 provider suite：132 项因各自实时 API 开关未启用而跳过；这与上述实际单题验收分别记录。
-- Ruff 检查、格式检查与 `git diff --check` 通过；τ 主 `uv.lock` 未改变。
+- Ruff 检查、格式检查与 `git diff --check` 通过；REAL-Bench 主 `uv.lock` 未改变。
 - 已扫描本次生成的文本、JSON 和日志，未发现配置中的密钥值；本次容器已清理。
 
 ## 运行入口

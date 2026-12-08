@@ -3,12 +3,12 @@
 import numpy as np
 import pytest
 
-from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
-from tau2.voice.synthesis.conversation_builder import (
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.voice.synthesis.conversation_builder import (
     _merge_recording_channel,
     combine_recording_tracks,
 )
-from tau2.voice.utils.audio_preprocessing import merge_audio_datas
+from realbench.voice.utils.audio_preprocessing import merge_audio_datas
 
 
 def pcm(values, rate):

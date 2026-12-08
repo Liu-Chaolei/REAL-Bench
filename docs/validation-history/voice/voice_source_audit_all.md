@@ -1,6 +1,6 @@
 # Gaia2 voice source and exactness audit
 
-审计范围：`data/tau2/domains/gaia2/tasks.json`。本文件含 1000 条记录，按变体后缀合并为 800 个基础 task。审计阶段使用只读扫描和最小代码测试，没有调用 LLM，也没有修改 task 数据。
+审计范围：`data/realbench/domains/gaia2/tasks.json`。本文件含 1000 条记录，按变体后缀合并为 800 个基础 task。审计阶段使用只读扫描和最小代码测试，没有调用 LLM，也没有修改 task 数据。
 
 后续修复已落地：确认的 177 个 source task 及其变体使用“词相同、大小写和符号可不同”的 ENV literal 比较；NL 和 COMM judge prompt 都加入了 ASR 转写容错，同时保留收件人、实体、数字、日期、时间和持久化业务状态的事实约束。
 

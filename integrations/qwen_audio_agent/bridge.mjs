@@ -15,14 +15,14 @@ import { createScenarioTimeProvider, SCENARIO_TIME_TOOL, SCENARIO_TIME_POLICY } 
 import { credentialValues, errorDetail, safeText } from './errors.mjs'
 import { createShutdown } from './lifecycle.mjs'
 
-const port = Number(process.env.TAU_BRIDGE_PORT || 8787)
-const root = process.env.TAU_QWEN_ROOT || '/opt/qwen-audio-agent'
-const trial = process.env.TAU_TRIAL_ROOT
+const port = Number(process.env.REALBENCH_BRIDGE_PORT || 8787)
+const root = process.env.REALBENCH_QWEN_ROOT || '/opt/qwen-audio-agent'
+const trial = process.env.REALBENCH_TRIAL_ROOT
 if (!trial) throw new Error('Start through the confined launcher')
 const workspace = `${trial}/workspace`
-const qwen = '/opt/tau-bridge/qwen-wrapper'
-const token = process.env.TAU_BRIDGE_TOKEN
-if (!token) throw new Error('TAU_BRIDGE_TOKEN is required')
+const qwen = '/opt/realbench-bridge/qwen-wrapper'
+const token = process.env.REALBENCH_BRIDGE_TOKEN
+if (!token) throw new Error('REALBENCH_BRIDGE_TOKEN is required')
 const mcpPath = `/mcp/${randomUUID()}`
 let controller, broker, application, gateway, client, initialized = false, closing = false
 let speech
@@ -51,6 +51,8 @@ const shutdown = createShutdown({
     process.exit(code)
   },
 })
+let currentStage
+const getStage = () => currentStage
 
 function send(event) {
   if (controller?.readyState !== WebSocket.OPEN) throw new Error('Evaluator disconnected')
@@ -82,7 +84,7 @@ async function initialize(message) {
     timeoutMs: message.tool_timeout_ms, onFailure: error => fail(error, 'business_tool_wait') })
   mkdirSync(`${trial}/prompts`, { recursive: true })
   mkdirSync(`${trial}/config`, { recursive: true })
-  // Extend the immutable Qwen catalog with the DashScope model selected by tau.
+  // Extend the immutable Qwen catalog with the DashScope model selected by realbench.
   // The gateway merges this file with its built-in profiles at startup.
   writeFileSync(`${trial}/config/frontend-models.json`, JSON.stringify({
     providers: {
@@ -111,7 +113,7 @@ async function initialize(message) {
         extra_body: { reasoning_effort: process.env.QWEN_CODE_REASONING_EFFORT },
       } } : {}),
     },
-    mcpServers: { tau: { httpUrl: `http://127.0.0.1:${port}${mcpPath}` } },
+    mcpServers: { realbench: { httpUrl: `http://127.0.0.1:${port}${mcpPath}` } },
   }
   // Install the business environment as normal user-scoped native MCP config.
   // Project-scoped servers require a separate configuration-approval ceremony;
@@ -130,7 +132,7 @@ async function initialize(message) {
   await promisify(execFile)(qwen, ['mcp', 'list'], { cwd: workspace, timeout: 30000 })
   if (!broker.connected && message.tools.length) throw new Error('Qwen Code could not connect to the business MCP server')
   speech = await startSpeechToSpeech({ onFailure: error => fail(error, 'speech'),
-    timeoutMs: Number(process.env.TAU_S2S_BOOT_TIMEOUT_MS || 120000) })
+    timeoutMs: Number(process.env.REALBENCH_S2S_BOOT_TIMEOUT_MS || 120000) })
   // Set all deployment configuration BEFORE importing Qwen's config singleton.
   const { createGatewayApplication, supportsCurrentTimeSnapshotProvider } = await import(pathToFileURL(`${root}/server/src/app/gateway-application.mjs`))
   let getCurrentTimeSnapshot
@@ -154,16 +156,16 @@ async function initialize(message) {
     permissionMode: config.backendPermissionMode, timeoutMs: config.agentTimeoutMs,
     ...config.backends.qwen, sessionStatePath: config.backendSessionStatePath,
     builtinMcp: [...builtinMcpServers(), {
-      name: 'tau', type: 'http', url: `http://127.0.0.1:${port}${mcpPath}`, headers: [],
+      name: 'realbench', type: 'http', url: `http://127.0.0.1:${port}${mcpPath}`, headers: [],
     }],
   })
-  if (message.diagnostics_enabled) observeBackend(backend, send)
+  if (message.diagnostics_enabled) observeBackend(backend, send, getStage)
   application = createGatewayApplication({ autoStart: false, agent: createBackendAgentHost(backend),
     ...(scenarioTimeEnabled ? { getCurrentTimeSnapshot } : {}),
   })
   if (message.persistent_tasks_enabled) {
     const { AgentTaskRuntime } = await import(pathToFileURL(`${root}/server/src/frontend/tools/agent-task-runtime.mjs`))
-    stopPersistentObserver = observePersistentTasks({ taskManager: application.services.taskManager, AgentTaskRuntime, emit: send })
+    stopPersistentObserver = observePersistentTasks({ taskManager: application.services.taskManager, AgentTaskRuntime, emit: send, getStage })
   }
   await application.services.agent.start()
   gateway = application.start({ host: '127.0.0.1', port: 0 })
@@ -171,7 +173,7 @@ async function initialize(message) {
   const metadata = JSON.parse(readFileSync('/opt/provenance.json', 'utf8'))
   Object.assign(metadata, {
     qwen_code_version: execFileSync(qwen, ['--version'], { encoding: 'utf8' }).trim(),
-    frontend_model: speech ? process.env.TAU_S2S_LLM_MODEL : process.env.QWEN_AUDIO_REALTIME_MODEL || 'qwen-audio-3.1-realtime-plus',
+    frontend_model: speech ? process.env.REALBENCH_S2S_LLM_MODEL : process.env.QWEN_AUDIO_REALTIME_MODEL || 'qwen-audio-3.1-realtime-plus',
     frontend_provider: process.env.QWEN_AUDIO_REALTIME_PROVIDER || 'dashscope',
     frontend_time_source: scenarioTimeEnabled ? 'scenario' : 'host',
     ...(scenarioTimeEnabled ? { frontend_time_tool: SCENARIO_TIME_TOOL } : {}),
@@ -187,7 +189,7 @@ async function initialize(message) {
   })
   client = new GatewayClient({
     url: `ws://127.0.0.1:${gateway.address().port}/api/realtime?sessionId=${encodeURIComponent(message.session_id)}`,
-    createSocket: url => new WebSocket(url), clientType: 'tau-voice', reconnect: false,
+    createSocket: url => new WebSocket(url), clientType: 'realbench-voice', reconnect: false,
     locale: 'en-US', timeZone: 'UTC',
     capabilities: ['input.audio', 'playback.receipts', 'permissions.respond', 'tasks.input.respond', 'session.heartbeat'],
     configure: { voiceEnabled: true, inputEnabled: true, outputEnabled: true, textOnly: false,
@@ -243,7 +245,10 @@ sockets.on('connection', ws => {
       } else if (!initialized || !client) {
         throw new Error('Bridge is not initialized')
       } else if (message.type === 'input_audio') {
+        const stageChanged = Number.isInteger(message.stage) && message.stage !== currentStage
+        if (stageChanged) currentStage = message.stage
         if (!client.send({ type: 'input_audio_buffer.append', audio: message.audio })) throw new Error('Audio input rejected')
+        if (stageChanged) send({ type: 'diagnostic_backend_stage', stage: currentStage })
       } else if (message.type === 'playback') {
         if (!['playback.started', 'playback.ended', 'playback.cancelled'].includes(message.event)) throw new Error('Invalid playback event')
         if (!client.send({ type: message.event, responseId: message.response_id })) throw new Error('Playback receipt rejected')

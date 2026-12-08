@@ -5,17 +5,17 @@ from threading import Event
 
 import pytest
 
-from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
-from tau2.data_model.audio_effects import SpeechEffectsConfig
-from tau2.data_model.message import (
+from realbench.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
+from realbench.data_model.audio_effects import SpeechEffectsConfig
+from realbench.data_model.message import (
     AssistantMessage,
     ToolCall,
     ToolMessage,
     TurnTakingAction,
     UserMessage,
 )
-from tau2.data_model.voice import SynthesisConfig, VoiceSettings
-from tau2.user.user_simulator_streaming import (
+from realbench.data_model.voice import SynthesisConfig, VoiceSettings
+from realbench.user.user_simulator_streaming import (
     UserAudioStreamingState,
     VoiceStreamingUserSimulator,
 )
@@ -68,6 +68,13 @@ def utterance(text="old question", cost=0.3):
         contains_speech=True,
         audio_content=audio_bytes_to_string(b"\x01\x00" * 3200),
         audio_script_gold=text,
+        raw_data={
+            "saasr_foreground": {
+                "utterance": 0,
+                "speech_samples": 3200,
+                "transport_gain": 1.0,
+            },
+        },
         audio_format=AudioFormat(encoding=AudioEncoding.PCM_S16LE, sample_rate=16000),
     )
 
@@ -84,8 +91,9 @@ def agent(text="", speech=False, event_id=None):
 
 
 @pytest.fixture
-def caller(monkeypatch):
+def caller(saasr_session, monkeypatch):
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Ask for help in the mock domain.",
         llm="unused",
@@ -113,11 +121,11 @@ def caller(monkeypatch):
         user, "_compute_turn_taking_action", lambda _: TurnTakingAction(action="wait")
     )
 
-    def effects(chunk, state, is_speech):
+    def effects(chunk, state):
         state.elapsed_samples += user.chunk_size
         return chunk or UserMessage(role="user", content="", contains_speech=False)
 
-    monkeypatch.setattr(user, "_apply_chunk_effects", effects)
+    monkeypatch.setattr(user, "_mix_saasr_chunk", effects)
     try:
         yield user, state, executor
     finally:
@@ -152,7 +160,7 @@ def test_cancelled_generation_future_is_not_a_user_or_renderer_failure(caller):
 def test_obsolete_voice_request_context_cannot_send_another_user_request(caller):
     from concurrent.futures import CancelledError
 
-    from tau2.utils.user_llm_retry import UserRequestPolicy, complete_user_request
+    from realbench.utils.user_llm_retry import UserRequestPolicy, complete_user_request
 
     user, state, executor = caller
     start(user, state)
@@ -181,35 +189,27 @@ def test_stop_cancels_pending_user_network_retries(caller):
     assert task.cancel_event.is_set()
 
 
-@pytest.mark.parametrize("renderer", ["standard", "saasr"])
 @pytest.mark.parametrize("wording", ["fixed", "dynamic", "fallback"])
-def test_scripted_commit_records_complete_request(caller, renderer, wording):
-    from types import SimpleNamespace
-
+def test_scripted_commit_records_complete_request(caller, wording):
     user, state, executor = caller
     source = "Create the meeting. Use Friday at 15:00 and the contact address."
     rewritten = (
         "Thanks for the contact. Create the meeting on Friday at 15:00 at that address."
     )
     expected = rewritten if wording == "dynamic" else source
-    if renderer == "saasr":
-        user.saasr_session = SimpleNamespace(
-            close=lambda: None, cancelled=Event(), commit=lambda message: 0
-        )
     user.scenario_stage_ids = {"series_s2_user"}
     user.queue_scenario_input("series_s2_user", source)
     before = list(state.system_messages)
     start(user, state)
-    message = utterance(
-        expected.split(". ")[0] + "." if renderer == "saasr" else expected
-    )
-    message.raw_data = {"scenario_input_id": "series_s2_user"}
-    if renderer == "saasr":
-        message.raw_data["saasr_foreground"] = {
+    message = utterance(expected.split(". ")[0] + ".")
+    message.raw_data = {
+        "scenario_input_id": "series_s2_user",
+        "saasr_foreground": {
             "speech_samples": 3200,
             "transport_gain": 1.0,
             "utterance": 0,
-        }
+        },
+    }
     if wording != "fixed":
         message.raw_data["dynamic_followup"] = {
             "generated_utterance": expected,
@@ -299,13 +299,15 @@ def test_silence_checkin_asks_once_after_the_wait(
             role="assistant", content=next(replies), cost=0, generation_time_seconds=0
         )
 
-    monkeypatch.setattr("tau2.user.user_simulator_streaming.generate", respond)
+    monkeypatch.setattr("realbench.user.user_simulator_streaming.generate", respond)
 
-    def synthesize(message, *_args, **_kwargs):
-        spoken.append(message.content)
-        return utterance(message.content)
+    original_synthesize = user.saasr_session.synthesize
 
-    monkeypatch.setattr(user, "synthesize_voice", synthesize)
+    def synthesize(text):
+        spoken.append(text)
+        return original_synthesize(text)
+
+    monkeypatch.setattr(user.saasr_session, "synthesize", synthesize)
 
     def check_in(state):
         action = user._next_turn_taking_action(state)
@@ -328,8 +330,14 @@ def test_silence_checkin_asks_once_after_the_wait(
         state.tick_count = state.time_since_last_other_talk = 900
         chunk, state = check_in(state)
     assert chunk.contains_speech
-    assert spoken == ["Are you still there? Do you have an update?"]
-    state.output_streaming_queue.clear()
+    assert user._saasr_stream.completed.wait(timeout=2)
+    while True:
+        action = user._next_turn_taking_action(state)
+        if action.action == "wait":
+            break
+        assert action.action == "keep_talking"
+        _, state = user._perform_turn_taking_action(state, action)
+    assert spoken == ["Are you still there?", "Do you have an update?"]
     state.tick_count += 300
     state.time_since_last_other_talk += 300
     state.time_since_last_talk += 300
@@ -695,7 +703,7 @@ def test_background_synthesis_never_commits_spelling_events(
     detections = []
     user.spell_event_detector = lambda text: detections.append(text) or []
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **_: AssistantMessage(
             role="assistant", content="spell A B", cost=0.2, generation_time_seconds=0.1
         ),
@@ -719,10 +727,10 @@ def test_final_simulation_includes_usage_and_diagnostics():
     from time import perf_counter
     from types import SimpleNamespace
 
-    from tau2.data_model.simulation import TerminationReason
-    from tau2.data_model.usage import UsageRecord
-    from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-    from tau2.orchestrator.modes import CommunicationMode
+    from realbench.data_model.simulation import TerminationReason
+    from realbench.data_model.usage import UsageRecord
+    from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+    from realbench.orchestrator.modes import CommunicationMode
 
     diagnostics = {"version": "v1.2", "events": []}
     records = [

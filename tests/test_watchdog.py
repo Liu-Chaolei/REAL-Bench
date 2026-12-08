@@ -4,16 +4,16 @@ import time
 
 import pytest
 
-from tau2.data_model.message import (
+from realbench.data_model.message import (
     AssistantMessage,
     Tick,
     ToolCall,
     ToolMessage,
     UserMessage,
 )
-from tau2.data_model.semantic_communication import SemanticCommunicateSettings
-from tau2.data_model.watchdog import WatchdogConfig
-from tau2.orchestrator import watchdog
+from realbench.data_model.semantic_communication import SemanticCommunicateSettings
+from realbench.data_model.watchdog import WatchdogConfig
+from realbench.orchestrator import watchdog
 
 
 def test_judge_failure_still_continues_and_keeps_safe_cause(monkeypatch):

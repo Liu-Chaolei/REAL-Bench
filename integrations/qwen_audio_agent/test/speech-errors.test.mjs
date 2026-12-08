@@ -9,8 +9,8 @@ test('fragmented speech errors retain the provider cause and report only once', 
   const detail = { message: 'MiMo ASR failed private-key', provider: 'MiMo', operation: 'asr_transcription', category: 'timeout',
     status_code: 504, code: 'Timeout', request_id: 'req-1', provider_message: 'private-key https://private.invalid',
     attempt: 2, max_attempts: 2, retry_after_seconds: 1, cause: { error_type: 'ReadTimeout' } }
-  const line = Buffer.from('TAU_S2S_PROVIDER_ERROR ' + JSON.stringify(detail) + '\n')
-  read(Buffer.from('TAU_S2S_')); read(Buffer.from('READY\n'))
+  const line = Buffer.from('REALBENCH_S2S_PROVIDER_ERROR ' + JSON.stringify(detail) + '\n')
+  read(Buffer.from('REALBENCH_S2S_')); read(Buffer.from('READY\n'))
   for (let i = 0; i < line.length; i += 7) read(line.subarray(i, i + 7))
   read(line)
   assert.equal(ready, 1); assert.equal(failures.length, 1)
@@ -26,8 +26,8 @@ test('permanent billing failures remain nonretryable and oversized stdout is ign
   const failures = []
   const read = createSpeechOutputReader({ onReady() {}, onFailure: error => failures.push(error) })
   read(Buffer.from('x'.repeat(20000))); read(Buffer.from('ignored\n'))
-  read(Buffer.from('TAU_S2S_PROVIDER_ERROR invalid\n'))
-  read(Buffer.from('TAU_S2S_PROVIDER_ERROR ' + JSON.stringify({ provider: 'MiMo', operation: 'tts_synthesis',
+  read(Buffer.from('REALBENCH_S2S_PROVIDER_ERROR invalid\n'))
+  read(Buffer.from('REALBENCH_S2S_PROVIDER_ERROR ' + JSON.stringify({ provider: 'MiMo', operation: 'tts_synthesis',
     category: 'http', status_code: 429, code: 'insufficient_quota', retryable: false }) + '\n'))
   assert.equal(failures.length, 1)
   const safe = errorDetail(failures[0])

@@ -4,9 +4,9 @@ import wave
 
 import pytest
 
-from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
-from tau2.data_model.message import AssistantMessage, Tick, UserMessage
-from tau2.voice.synthesis.conversation_builder import get_audio_datas_from_ticks
+from realbench.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
+from realbench.data_model.message import AssistantMessage, Tick, UserMessage
+from realbench.voice.synthesis.conversation_builder import get_audio_datas_from_ticks
 
 
 def make_ticks(control, user_format, agent_format=None):
@@ -98,12 +98,12 @@ def test_missing_middle_speech_remains_an_error(claimed_audio):
 
 
 def test_control_tick_does_not_shorten_exported_recording(tmp_path):
-    from tau2.data_model.simulation import (
+    from realbench.data_model.simulation import (
         CommunicationMode,
         SimulationRun,
         TerminationReason,
     )
-    from tau2.voice.synthesis.conversation_builder import generate_simulation_audio
+    from realbench.voice.synthesis.conversation_builder import generate_simulation_audio
 
     caller_format = AudioFormat(encoding=AudioEncoding.PCM_S16LE, sample_rate=16000)
     ticks = make_ticks(UserMessage(role="user", contains_speech=False), caller_format)

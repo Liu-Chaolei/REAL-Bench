@@ -1,0 +1,5 @@
+# Use state_sidecar: online_full to process windows during a new simulation.
+measures: [state_interaction]
+state_management: window_graph
+state_sidecar: "off"
+api_config_dir: config

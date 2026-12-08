@@ -15,8 +15,12 @@ DEFAULT_SMOKE_MAX_SECONDS = 1200
 
 def main():
     """Load evaluation credentials privately; keep model/key roles separate."""
-    from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-    from tau2.config import DEFAULT_API_CONFIG_DIR, DEFAULT_RETRY_ATTEMPTS, DEFAULT_SEED
+    from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.config import (
+        DEFAULT_API_CONFIG_DIR,
+        DEFAULT_RETRY_ATTEMPTS,
+        DEFAULT_SEED,
+    )
 
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
@@ -92,8 +96,8 @@ def main():
 
 def run_shared(args, config):
     """Launch shared API roles without putting any credentials on argv."""
-    from tau2.utils.api_config import get_api_configuration
-    from tau2.utils.utils import RESULTS_DIR
+    from realbench.utils.api_config import get_api_configuration
+    from realbench.utils.utils import RESULTS_DIR
 
     here = Path(__file__).resolve().parent
     directory = config.api_config_dir

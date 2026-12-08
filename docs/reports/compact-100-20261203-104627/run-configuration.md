@@ -25,7 +25,7 @@
 | 被测 Agent | `discrete_time_audio_native_agent`，provider `qwen_agent`，适配器模型名 `qwen-audio-agent` |
 | Agent 语音前端 | DashScope `qwen-audio-3.1-realtime-flash`。使用场景时钟，时间工具为 `System__get_current_time` |
 | Agent 工具后端 | `qwen3.8-flash`，Qwen 协议，`backend_reasoning_effort=none` |
-| Agent 容器 | `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.4-scenario-clock`。启动超时 180 秒，工具超时 120 秒，音频缓冲上限 1,200 秒 |
+| Agent 容器 | `0.5.4-scenario-clock`。启动超时 180 秒，工具超时 120 秒，音频缓冲上限 1,200 秒 |
 | 用户模拟器 | `voice_streaming_user_simulator` v1.10。用户生成与决策均用 DashScope 兼容 Chat API 的 `qwen3.8-flash`，`enable_thinking=false`、`num_retries=0`。动态 follow-up 和用户 watchdog 均关闭 |
 | 用户侧独立 TTS | `qwen-audio-3.1-tts-flash`，英语 16 kHz，请求超时 60 秒。默认 `loongbella_v3.1`，`mamadou_diallo` 映射到 `Brian_v3.1`，`priya_patil` 映射到 `loongbella_v3.1` |
 | 用户连续场景渲染 | `saasr-continuous-v2`，Compact 场景索引，场景包要求 `Qwen/Qwen3-TTS-12Hz-1.7B-Base`。1 个 Docker worker，宿主 GPU 7 映射为容器内 `cuda:0`。配置了 `data/saasr/prepared`，请求和准备超时分别为 120 和 3,600 秒 |
@@ -36,7 +36,7 @@
 
 ### Agent 回放转写
 
-- 用户模拟器听到的 Agent 回放由独立 observer 转写，轨迹标记 `transcript_origin=recorded_audio`。本轮模型是 `qwen-audio-3.1-asr-flash`，通过 DashScope HTTP 分段识别。分段阈值 4 秒，静音阈值 0.6 秒，语音 RMS 阈值 80。配置中的 `asr_append_seconds=2.0` 由流式实现读取。 [回放 observer](../../../src/tau2/voice/transcription/played_audio/observer.py) · [分段实现](../../../src/tau2/voice/transcription/played_audio/qwen.py)
+- 用户模拟器听到的 Agent 回放由独立 observer 转写，轨迹标记 `transcript_origin=recorded_audio`。本轮模型是 `qwen-audio-3.1-asr-flash`，通过 DashScope HTTP 分段识别。分段阈值 4 秒，静音阈值 0.6 秒，语音 RMS 阈值 80。配置中的 `asr_append_seconds=2.0` 由流式实现读取。 [回放 observer](../../../src/realbench/voice/transcription/played_audio/observer.py) · [分段实现](../../../src/realbench/voice/transcription/played_audio/qwen.py)
 - ASR 热词启用 `gaia2_stage_gt`，目录为 `data/gaia2_stage_hotwords/v2`，配置权重 50，词表上限 2,000。词表随任务阶段累计启用，目录 manifest 记录了 `first-50-cumulative-v1` 和溢出权重 5。 [ASR 热词配置](../../../examples/played-audio-asr.stage-hotwords.json) · [热词目录 manifest](../../../data/gaia2_stage_hotwords/v2/manifest.json)
 - 启用对已回放音频的 ASR 复核。缓冲 60 秒，单段复核最长 20 秒，前后文参数 2 秒，复核超时 15 秒。 [运行元数据](../../../data/results/compact-100-stage-hotwords-4c-20261203-024819/results.json)
 
@@ -44,14 +44,14 @@
 
 | 项目 | 配置 |
 | --- | --- |
-| 任务评分 | 逐题保存 Gaia2 outcome reward，样例评分版本为 `tau-outcome-grading-v4`。运行选择的 communication scoring 为 `scorer` 与 `judge` |
+| 任务评分 | 逐题保存 Gaia2 outcome reward，样例评分版本为 `realbench-outcome-grading-v4`。运行选择的 communication scoring 为 `scorer` 与 `judge` |
 | Pass@1 | 每题 1 次，reward 在 1 的 \(10^{-6}\) 容差内记为通过。分母为有分且可计分的试验，排除 `infrastructure_error`、`user_error`、`pending`、`failed` 与缺少 reward 的记录 |
 | 诊断指标 | `intent`、`execution`、`voice`、`state_interaction`、`conciseness`。自动评分开启，状态 sidecar 使用 `online_full` |
 | Judge | 当前本地解析的 `REPLY_JUDGE`、intent、execution、state interaction 和反馈相关角色均走 `qwen3.8-flash` Chat API，关闭 thinking，API 配置重试 0 次 |
 | 诊断预算 | `concurrency=2`，每次试验共享请求预算 96 次，state interaction 独立于此请求上限。诊断配置超时 300 秒，文本上限 200,000 字符 |
 | 简洁度校准 | `examples/calibration/concise-feedback.en-v1.json` |
 
-Pass@1 直接从 outcome reward 计算。诊断结果随证据单独保存。用户侧和 judge 的角色配置来自 `config/realbench.env`，Agent 的前后端角色配置来自 `config/qw.env`。 [诊断 YAML](../../../examples/real-metrics.unified.yaml) · [诊断配置定义](../../../src/tau2/diagnostics/config.py) · [Pass@1 实现](../../../src/tau2/metrics/agent_metrics.py)
+Pass@1 直接从 outcome reward 计算。诊断结果随证据单独保存。用户侧和 judge 的角色配置来自 `config/realbench.env`，Agent 的前后端角色配置来自 `config/qw.env`。 [诊断 YAML](../../../examples/real-metrics.unified.yaml) · [诊断配置定义](../../../src/realbench/diagnostics/config.py) · [Pass@1 实现](../../../src/realbench/metrics/agent_metrics.py)
 
 ## 启动与续跑记录
 

@@ -1,9 +1,9 @@
-# Gaia2 tasks in τ-bench
+# Gaia2 tasks in REAL-Bench
 
-> 当前 Gaia2 整题评分仅使用环境组件；旧 ACTION/NL/COMMUNICATE 不再计算。必要信息覆盖由 conciseness 的 required_coverage 单独评价，后台 reply_reward 保留。阶段交付只记日志，不因 missing_requests 直接清零。下文历史验证记录保留原口径；当前指标见 [metrics-inventory.md](metrics-inventory.md)。
+> Gaia2 整题评分使用 ARE。必要信息覆盖由 conciseness 的 `required_coverage` 评价，后台回复随后台任务评分记录。当前指标见 [metrics-inventory.md](metrics-inventory.md)。
 
 The `gaia2` domain runs 800 core Gaia2 scenarios and 200 request variants through
-the ordinary τ task loader, environment, user simulator, audio adapter,
+the ordinary REAL-Bench task loader, environment, user simulator, audio adapter,
 orchestrator and evaluator. The complete local population contains 1,000 tasks;
 fixed async variants have been removed. Async interaction is generated at runtime
 through `active_metrics.persistent_task`, independently of dataset task count;
@@ -11,14 +11,11 @@ the original Parquet import contains 800.
 An additional delta dataset exposes 100 AddTask, 50 Modify and 50 Cancel variants
 through independent splits, bringing the loaded `all` split to 1,200 when present.
 The canonical `tasks.json` retains 1,000 records. See the
-[data layout and commands](../data/tau2/domains/gaia2/README.md).
+[data layout and commands](../data/realbench/domains/gaia2/README.md).
 It supports the existing Qwen Audio Agent integration in English, including
 parallel calls with independent containers, tool state and scene clocks.
-ARE agents, environment loops and judges are not used. No Gaia2
-Docker service is required; Qwen itself retains its normal isolated container.
-
-These are Gaia2-derived tasks with the versioned `gaia2-tau-v1` reward definition.
-They are not original Gaia2 leaderboard scores.
+REAL-Bench orchestrates the conversation and runs the Meta Gaia2 verifier over
+its execution journal. Qwen runs in its own isolated container.
 
 ## User role
 
@@ -40,7 +37,7 @@ The active caller configuration is recorded with each run's binding metadata.
 ## Task structure
 
 The local canonical data now combines each original question and its two request
-continuations in `data/tau2/domains/gaia2/tasks.json`, retaining the 800 original
+continuations in `data/realbench/domains/gaia2/tasks.json`, retaining the 800 original
 task IDs. The additional `mind_change` and `repetition` categories each contain
 100 tasks. They rewrite one request while preserving the original final objective,
 reference execution and scoring. `base` selects 800 core tasks. The `all` split
@@ -49,20 +46,18 @@ Each private `scenario.stages` entry holds the request, event index,
 evidence, outcome checks and criteria; operations remain in `scenario.events`.
 Publish task and resource digests with verification reports.
 
-**Continuous runtime:** multi-stage tasks use the ordinary τ caller STOP signal
+**Continuous runtime:** multi-stage tasks use the ordinary REAL-Bench caller STOP signal
 and the caller out-of-scope signal as the same stage-advance control. The first
 two such signals release the next request through the existing TTS/audio path;
 the signal on the final stage ends the call. One Qwen session, application state
 and scene clock persist across the three requests. Agent STOP and infrastructure
 failures retain their terminal handling.
 
-The whole conversation is scored after it ends. ENV checks the cumulative final
-business state. Required feedback coverage belongs to the conciseness diagnostic;
-Gaia2 no longer runs whole-task COMMUNICATE or NL_ASSERTION scoring. See the
-[current metrics inventory](metrics-inventory.md). There are no separate stage
-scores or runtime correctness decisions.
+ARE scores the whole conversation after it ends. Results include the turn
+verdicts and stage delivery log. The conciseness diagnostic checks required
+feedback coverage. See the [current metrics inventory](metrics-inventory.md).
 
-Use `tau2 gaia2 verify --reference --workers 16 --seal` for explicit release
+Use `realbench gaia2 verify --reference --workers 16 --seal` for explicit release
 verification. The command updates the published file digests and prints its report.
 
 ## Prepare data
@@ -82,7 +77,7 @@ starting evaluation; the importer never substitutes empty content for a missing
 required resource.
 
 The pinned resource provenance is recorded in
-[`resources.source.json`](../data/tau2/domains/gaia2/resources.source.json).
+[`resources.source.json`](../data/realbench/domains/gaia2/resources.source.json).
 Four attachments referenced by source snapshots are absent from that published
 filesystem revision. This import supplements them from the public
 `bytebiss/gaia-attachments` mirror, verifying every byte against the original
@@ -93,9 +88,9 @@ When recreating resources, preserve those destination paths and verify the
 recorded hashes before sealing. Assets are local inputs and are not committed.
 
 ```bash
-tau2 gaia2 import --source /path/to/gaia2 --assets /path/to/gaia2_filesystem --output /path/to/converted-gaia2
-tau2 gaia2 verify --data /path/to/converted-gaia2 --reference --workers 8 --seal
-tau2 check-data
+realbench gaia2 import --source /path/to/gaia2 --assets /path/to/gaia2_filesystem --output /path/to/converted-gaia2
+realbench gaia2 verify --data /path/to/converted-gaia2 --reference --workers 8 --seal
+realbench check-data
 ```
 
 Import converts the five configurations deterministically, preserves source IDs,
@@ -122,7 +117,7 @@ clean; the builder archives it without modifying Qwen's source or configuration.
 
 ```bash
 python integrations/qwen_audio_agent/build_image.py /path/to/qwen-audio-agent \
-  --tag docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2
+  --tag realbench-qwen-agent:local
 ```
 
 Use `integrations/qwen_audio_agent/config.gaia2.unified.json` as the configuration
@@ -136,7 +131,7 @@ actions are excluded. See the
 [listener ASR guide](../integrations/qwen_audio_agent/USER_ASR_HOTWORDS.md).
 
 ```bash
-tau2 run --benchmark none --domain gaia2 --language en \
+realbench run --benchmark none --domain gaia2 --language en \
   --audio-native --audio-native-provider qwen_agent \
   --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --saasr-config /path/to/saasr.json \
@@ -147,7 +142,7 @@ tau2 run --benchmark none --domain gaia2 --language en \
 
 On this HPC host, the existing launcher supplies the native audio library path.
 Its smoke helper additionally resolves the existing private user/judge profiles;
-it launches the same `tau2 run` command for Gaia2:
+it launches the same `realbench run` command for Gaia2:
 
 ```bash
 integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
@@ -160,12 +155,11 @@ integrations/qwen_audio_agent/run_hpc.sh smoke --domain gaia2 \
 The ordinary run's timeout settings remain authoritative. The smoke helper's
 `--max-seconds 0` explicitly disables its conversation and wall-clock limits.
 Neither path automatically retries a failed call. Results use the existing
-`data/simulations/` layout and `tau2 view`.
+`data/simulations/` layout and `realbench view`.
 
 ## Interaction, time and reward
 
-The original initial request is synthesized verbatim through the standard caller
-TTS and effects pipeline. Later replies use the same τ listening, generation,
+SAASR renders the original initial request verbatim into the caller's configured scene. Later replies use the same REAL-Bench listening, generation,
 interruption and playback logic. The caller receives only original/released user
 facts, permitted self-information and actually heard agent speech. Free replies
 are checked for invented facts and task changes before synthesis. A violation is
@@ -196,31 +190,28 @@ Configure the Qwen MCP timeout above that bound plus five seconds.
 Notification waits
 use the common asynchronous tool executor, so audio ticks continue. The system
 records operation start/completion, external effects, actual speech evidence and
-semantic speech-anchor decisions. Causal speech matching uses the configured τ
+semantic speech-anchor decisions. Causal speech matching uses the configured REAL-Bench
 communication judge asynchronously; replay uses its recorded decisions without
 calling a model again.
 Replay restores notification arrivals and reproduces exactly the batch consumed
 by each wait, preserving updates that arrived after that wait returned.
 
-Rewards multiply the task's declared τ components:
+## ARE scoring
 
-- `ENV_ASSERTION`: target business effects, protected unrelated state and file
-  paths/content. Generated IDs are compared by entity structure while preserving
-  relationships and multiplicity; read markers and log timestamps do not gate
-  the reward.
-- `COMMUNICATE`: required answers checked against the actually delivered transcript
-  with the configured semantic communication judge.
-- `NL_ASSERTION`: explicit timing, conditional, prohibition, clarification, budget
-  and selection requirements, using both the conversation and recorded execution
-  evidence. Reference operation durations are not invented agent deadlines.
+The pinned Meta Gaia2 verifier is a standard dependency. `realbench run` uses
+ARE for Gaia2 text and voice. Re-grade a saved run with
+`realbench evaluate-trajs RESULTS --output-dir RESCORED` using its saved task
+and execution journal.
+Successful writes and delivered responses enter the judge. Reads can follow
+any path. The voice adapter merges nearby speech fragments and allows the
+extra utterances typical of a live conversation. The task result and turn
+verdicts are saved under `reward_info.reward_breakdown.ARE` and
+`reward_info.info.are_turns`. `avg_reward` and `pass^k` use the ARE scores in
+ARE runs. Historical results retain their original scores when opened for viewing.
 
-Application write count and exact reference order are not default hard scoring
-requirements. Cab booking outcomes compare route, service, requested booking time
-and status; stochastic quotes, distance/duration estimates and delay history are
-diagnostic. Explicit fare or delay constraints use the actual returned offers and
-bookings in the NL assertion. Known `Home` and property aliases resolve using
-the source scenario data. These choices differ from ARE's original graph judge
-and are recorded under the τ adaptation's score version.
+Semantic comparisons use the configured reply judge. Use
+`--judge-from-user-llm` to select the configured user model connection for
+judging. Provider failures are recorded as scoring errors.
 
 ## Validation
 

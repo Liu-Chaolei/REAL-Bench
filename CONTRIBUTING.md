@@ -1,6 +1,6 @@
-# Contributing to τ-Bench
+# Contributing to REAL-Bench
 
-Thank you for your interest in contributing to τ-bench! This document provides guidelines to help you make clean, reviewable contributions that can be easily integrated into the project.
+Thank you for your interest in contributing to REAL-Bench! This document provides guidelines to help you make clean, reviewable contributions that can be easily integrated into the project.
 
 ## 🚀 Quick Start
 
@@ -26,7 +26,7 @@ Thank you for your interest in contributing to τ-bench! This document provides 
 
 ### Experimental Contributions
 - **Research code**: Novel approaches, prototypes, and experimental features
-- **Location**: All experimental code goes in `src/experiments/`
+- **Location**: All experimental code goes in `experiments/`
 - **Requirements**: Each experiment needs its own README with clear documentation
 - **Status**: Experimental code is provided as-is and may not be fully supported
 
@@ -102,22 +102,20 @@ new-stuff
 ### 1. Environment Setup
 ```bash
 # Clone your fork
-git clone https://github.com/your-username/tau2-bench.git
-cd tau2-bench
+git clone https://github.com/Liu-Chaolei/REAL-Bench.git
+cd REAL-Bench
 
 # Install with dev tools (pytest, ruff, pre-commit — required for committing)
 uv sync --extra dev
 
 # Verify installation
-uv run tau2 check-data
+uv run realbench check-data
 ```
 
 Install additional extras as needed for the area you're working on:
 
 ```bash
 uv sync --extra voice          # voice/audio-native features
-uv sync --extra knowledge      # banking_knowledge domain (retrieval pipeline)
-uv sync --extra experiments    # plotting libs for src/experiments/
 uv sync --all-extras           # everything
 ```
 
@@ -142,7 +140,6 @@ Tests are split into tiers matching the optional dependency groups:
 ```bash
 make test              # Core tests (requires: uv sync --extra dev)
 make test-voice        # Voice + streaming tests (requires: uv sync --extra dev --extra voice)
-make test-knowledge    # Banking knowledge tests (requires: uv sync --extra dev --extra knowledge)
 make test-all          # All tests (requires: uv sync --all-extras)
 
 # Run specific test categories
@@ -196,7 +193,7 @@ Write clear, concise commit messages:
 feat: add memory system to agent base class
 fix: resolve environment tool timeout issues
 docs: update domain contribution guidelines
-test: add integration tests for retail domain
+test: add integration tests for Gaia2
 
 # Avoid
 fixed stuff
@@ -207,7 +204,7 @@ wip
 ## 🔍 Pull Request Guidelines
 
 ### Before Opening a PR
-- [ ] Core tests pass locally (`make test`); run `make test-voice` or `make test-knowledge` if your changes touch those areas
+- [ ] Core tests pass locally (`make test`); run `make test-voice` for voice changes
 - [ ] Code follows style guidelines (`make check-all` passes)
 - [ ] New functionality is tested
 - [ ] Documentation is updated if needed
@@ -262,7 +259,7 @@ When contributing a new domain:
 - **Data validation**: Ensure all domain data is properly validated
 
 ### Experimental Contributions
-For `src/experiments/` contributions:
+For `experiments/` contributions:
 - **Self-contained**: Keep experimental code isolated within the experiments directory
 - **Documentation**: Include detailed README explaining the experiment and usage
 - **Dependencies**: Manage dependencies carefully to avoid conflicts with core framework
@@ -272,12 +269,12 @@ For `src/experiments/` contributions:
 
 There are two types of agent contributions:
 
-#### Core Agents (`src/tau2/agent/`)
-Core agents are part of the official tau2 framework and are maintained by Sierra. Core agent contributions:
+#### Core Agents (`src/realbench/agent/`)
+Core agents are maintained in the REAL-Bench repository. Core agent contributions:
 - Require thorough review and approval
 - Must implement `HalfDuplexAgent` or `FullDuplexAgent`
-- Are registered in `src/tau2/registry.py`
-- See `src/tau2/agent/README.md` for the full developer guide
+- Are registered in `src/realbench/registry.py`
+- See `src/realbench/agent/README.md` for the full developer guide
 
 
 ## 🤝 Getting Help
@@ -298,4 +295,4 @@ Contributors who make significant contributions may be:
 - Added to the project's contributor list
 - Mentioned in release notes
 
-Thank you for contributing to τ-bench! Your efforts help advance the field of conversational AI evaluation.
+Thank you for contributing to REAL-Bench! Your efforts help advance the field of conversational AI evaluation.

@@ -2,7 +2,7 @@
 
 > 当前 Gaia2 整题评分仅使用环境组件；旧 ACTION/NL/COMMUNICATE 不再计算。必要信息覆盖由 conciseness 的 required_coverage 单独评价，后台 reply_reward 保留。阶段交付只记日志，不因 missing_requests 直接清零。下文历史验证记录保留原口径；当前指标见 [metrics-inventory.md](metrics-inventory.md)。
 
-`tau-outcome-grading-v2` applies to every τ domain in text and voice. A returned
+`realbench-outcome-grading-v2` applies to every REAL-Bench domain in text and voice. A returned
 `max_steps` or `timeout` trajectory receives the same ENV, COMMUNICATE, ACTION and
 NL checks selected by the task's existing evaluation type and reward basis.
 The ending remains recorded. Error endings retain their existing classification.
@@ -37,7 +37,7 @@ individual recipient sends through real application tools and strict replay:
 ```bash
 UV_FROZEN=1 uv run python scripts/verify_gaia2_actual_replies.py \
   --workers 12 --output data/simulations/gaia2-outcome-replies-v2-validation
-UV_FROZEN=1 uv run tau2 gaia2 verify --reference --workers 16 --seal
+UV_FROZEN=1 uv run realbench gaia2 verify --reference --workers 16 --seal
 ```
 
 `event-audit.json` inventories migrated and retained event dependencies. Fixed-ID
@@ -45,13 +45,13 @@ replies (17 events) and non-mail events are retained, not certified by this chan
 Reference verification still validates 800 frozen reference executions and strict
 replay; it does not prove all possible agent paths are supported.
 
-Before resealing, archive the data using `tau2.domains.gaia2.recorded.archive_data`.
+Before resealing, archive the data using `realbench.domains.gaia2.recorded.archive_data`.
 It copies task data, snapshots, verification records, extension metadata and the
 English pack header, together with an integrity manifest. Resource bytes are
 reused through their original verified manifest. Historical rescoring uses:
 
 ```bash
-UV_FROZEN=1 uv run tau2 evaluate-trajs /path/to/original/results.json \
+UV_FROZEN=1 uv run realbench evaluate-trajs /path/to/original/results.json \
   --recorded-data-root /path/to/recorded-gaia2-archive \
   --output-dir /path/to/new-rescore
 ```

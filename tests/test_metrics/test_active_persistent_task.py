@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
-from tau2.metrics.active.config import PersistentTaskMetricConfig
-from tau2.metrics.active.persistent_task.generator import GeneratedRequest
-from tau2.metrics.active.persistent_task.runtime import PersistentTaskMetricRuntime
-from tau2.persistent_tasks.core.models import BackendTaskObservation
+from realbench.metrics.active.config import PersistentTaskMetricConfig
+from realbench.metrics.active.persistent_task.generator import GeneratedRequest
+from realbench.metrics.active.persistent_task.runtime import PersistentTaskMetricRuntime
+from realbench.persistent_tasks.core.models import BackendTaskObservation
 
 
 class FakeRuntime:
@@ -153,9 +153,9 @@ def test_missing_language_template_reports_generation_unavailable(monkeypatch):
 
 
 def test_reply_score_still_uses_native_result_evidence(monkeypatch):
-    from tau2.data_model.semantic_communication import CommunicateScoring
-    from tau2.data_model.simulation import CommunicateCheck
-    from tau2.evaluator.evaluator_communicate import CommunicateEvaluator
+    from realbench.data_model.semantic_communication import CommunicateScoring
+    from realbench.data_model.simulation import CommunicateCheck
+    from realbench.evaluator.evaluator_communicate import CommunicateEvaluator
 
     metric, _, _ = runtime()
     metric.status = "delivered"

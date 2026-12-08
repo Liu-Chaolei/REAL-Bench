@@ -21,12 +21,12 @@ data/models/
 data/analyses/
 data/annotations/
 # Rebuildable Gaia2 authoring indexes, candidate API traces and sandbox journals.
-data/tau2/task_series/gaia2/*/indexes/
-data/tau2/task_series/gaia2/*/work/
-data/tau2/task_series/gaia2/*/journals/
-data/tau2/task_series/gaia2/*/.authoring.lock
-data/tau2/task_series/gaia2/*/pilot.pid
-data/tau2/task_series/gaia2/*/pilot.exit
+data/realbench/task_series/gaia2/*/indexes/
+data/realbench/task_series/gaia2/*/work/
+data/realbench/task_series/gaia2/*/journals/
+data/realbench/task_series/gaia2/*/.authoring.lock
+data/realbench/task_series/gaia2/*/pilot.pid
+data/realbench/task_series/gaia2/*/pilot.exit
 src/experiments/model_serving/vllm_serving/.*
 .ruff_cache
 
@@ -214,8 +214,8 @@ data-*-of-*.arrow
 src/experiments/model_training/data/full-v1/*/cache-*.arrow
 src/experiments/model_training/data/full-v1/*/data-*.arrow
 data/.embeddings_cache/
-data/tau2/domains/gaia2/assets/
-data/tau2/domains/gaia2/.execution_metadata_cache/
+data/realbench/domains/gaia2/assets/
+data/realbench/domains/gaia2/.execution_metadata_cache/
 
 # Large JSONL training files
 src/experiments/model_training/data/train_full-v1.jsonl
@@ -232,11 +232,6 @@ data/simulations/.credentials/
 *.bbl
 
 # Simulation dump files (very large, use --results mode in export_html.py instead)
-# TODO: Clean up old branches that already have these committed to reclaim git space:
-#   feature/tau-voice-private, feature/tau-voice-annotation, keshav-voice,
-#   voice-mode, soham/appendix, soham/hyp
-#   These branches contain ~198MB of *_simulation.json blobs in git history.
-#   After deleting the branches, GitHub will eventually GC the orphaned objects.
 *_simulation.json
 
 # Cursor IDE

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from saasr_mini.continuous import load_scene
-from saasr_mini.pipeline import load_dialogue
+from saasr_mini.scene import load_dialogue
 
 INTEGRATION = Path(__file__).resolve().parents[2]
 ROOT = INTEGRATION.parents[1]
@@ -18,7 +18,7 @@ MANIFEST = json.loads((SCENES / "manifest.json").read_text())
 
 
 def test_compact_selection_and_distributed_bytes():
-    benchmark = ROOT / "data/tau2/domains/gaia2/manifest.json"
+    benchmark = ROOT / "data/realbench/domains/gaia2/manifest.json"
     task_ids = json.loads(benchmark.read_text())["presets"]["compact"]["selection"]
     expected = {"gaia2/" + task_id for task_id in task_ids}
     assert len(INDEX) == MANIFEST["task_count"] == 100

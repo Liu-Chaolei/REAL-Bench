@@ -64,7 +64,7 @@ def prepare(destination: Path, cache: Path):
             for url in urls:
                 try:
                     request = urllib.request.Request(
-                        url, headers={"User-Agent": "tau-qwen-speech-build"}
+                        url, headers={"User-Agent": "realbench-qwen-speech-build"}
                     )
                     with urllib.request.urlopen(request, timeout=25) as response:
                         content = response.read()
@@ -126,7 +126,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--cache",
         type=Path,
-        default=Path(tempfile.gettempdir()) / "tau-qwen-speech-downloads",
+        default=Path(tempfile.gettempdir()) / "realbench-qwen-speech-downloads",
     )
     args = parser.parse_args()
     prepare(args.destination, args.cache)

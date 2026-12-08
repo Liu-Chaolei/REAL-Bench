@@ -1,7 +1,7 @@
 # AGENTS.md — tests/
 
 The active test suite targets Gaia2, shared runner/orchestrator behavior, diagnostics,
-voice providers. Retired τ-bench domain tests and old
+voice providers. Retired REAL-Bench domain tests and old
 benchmark matrix tests are not part of the repository.
 
 ## Layout

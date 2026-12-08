@@ -1,12 +1,12 @@
 # Extend the existing repair image; retain all older image tags unchanged.
-ARG BASE_IMAGE=docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.4-gateway-errors-20261206
+ARG BASE_IMAGE=realbench-qwen-agent:local
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE_ID
 USER root
-COPY speech-runtime.mjs errors.mjs /opt/tau-bridge/
-COPY speech/mimo_gateway.py speech/provider_errors.py speech/server.py /opt/tau-bridge/speech/
-COPY test/speech-errors.test.mjs test/verify-image.mjs /opt/tau-bridge/test/
-LABEL org.tau.speech-provider-errors="1" \
-      org.tau.speech-provider-errors.base-image-id=$BASE_IMAGE_ID
+COPY speech-runtime.mjs errors.mjs /opt/realbench-bridge/
+COPY speech/mimo_gateway.py speech/provider_errors.py speech/server.py /opt/realbench-bridge/speech/
+COPY test/speech-errors.test.mjs test/verify-image.mjs /opt/realbench-bridge/test/
+LABEL org.realbench.speech-provider-errors="1" \
+      org.realbench.speech-provider-errors.base-image-id=$BASE_IMAGE_ID
 USER node
-RUN node --test /opt/tau-bridge/test/speech-errors.test.mjs
+RUN node --test /opt/realbench-bridge/test/speech-errors.test.mjs

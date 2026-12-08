@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from tau2.data_model.message import AssistantMessage
-from tau2.user.grounding import generate_grounded_reply
-from tau2.user.user_simulator_base import UserError
+from realbench.data_model.message import AssistantMessage
+from realbench.user.grounding import generate_grounded_reply
+from realbench.user.user_simulator_base import UserError
 
 
 def reply(text, cost=0.1):
@@ -21,7 +21,7 @@ def reply(text, cost=0.1):
 
 def test_no_issue_decision_passes_real_response_validation_without_retry(monkeypatch):
     """The five live valid=true/none replies must not terminate a conversation."""
-    from tau2.user.grounding import validate_user_candidate
+    from realbench.user.grounding import validate_user_candidate
 
     calls = []
 
@@ -32,7 +32,7 @@ def test_no_issue_decision_passes_real_response_validation_without_retry(monkeyp
             '"issue_kind":"none"}'
         )
 
-    monkeypatch.setattr("tau2.utils.llm_utils._generate_once", provider)
+    monkeypatch.setattr("realbench.utils.llm_utils._generate_once", provider)
     decision = validate_user_candidate(
         allowed="Confirm the existing order.",
         conversation="agent: I am placing the order.",
@@ -45,10 +45,10 @@ def test_no_issue_decision_passes_real_response_validation_without_retry(monkeyp
 
 
 def test_none_classification_does_not_accept_a_rejected_reply(monkeypatch):
-    from tau2.user.grounding import GroundingRejected, validate_user_candidate
+    from realbench.user.grounding import GroundingRejected, validate_user_candidate
 
     monkeypatch.setattr(
-        "tau2.utils.llm_utils._generate_once",
+        "realbench.utils.llm_utils._generate_once",
         lambda *args, **kwargs: reply(
             '{"valid":false,"reason":"Changed the price","issue_kind":"price"}'
         ),
@@ -65,7 +65,7 @@ def test_none_classification_does_not_accept_a_rejected_reply(monkeypatch):
 
 @pytest.mark.parametrize("kind", ["none", "unrecognized"])
 def test_contradictory_or_unknown_rejection_remains_a_checker_error(monkeypatch, kind):
-    from tau2.user.grounding import validate_user_candidate
+    from realbench.user.grounding import validate_user_candidate
 
     calls = []
 
@@ -75,7 +75,7 @@ def test_contradictory_or_unknown_rejection_remains_a_checker_error(monkeypatch,
             json.dumps({"valid": False, "reason": "Invalid", "issue_kind": kind})
         )
 
-    monkeypatch.setattr("tau2.utils.llm_utils._generate_once", provider)
+    monkeypatch.setattr("realbench.utils.llm_utils._generate_once", provider)
     with pytest.raises(UserError, match="invalid structured decision"):
         validate_user_candidate(
             allowed="Original request",
@@ -110,7 +110,7 @@ def test_price_change_is_corrected_before_commit(monkeypatch):
             0.05,
         )
 
-    monkeypatch.setattr("tau2.user.grounding.generate", judge)
+    monkeypatch.setattr("realbench.user.grounding.generate", judge)
     result = generate_grounded_reply(
         generate_reply=generate,
         allowed="Six at $25 each",
@@ -136,7 +136,7 @@ def test_malformed_control_signal_regenerates_before_grounding(monkeypatch, frag
         checked.append(kwargs["messages"][-1].content)
         return reply('{"valid":true,"reason":"Asks for confirmation"}', 0.05)
 
-    monkeypatch.setattr("tau2.user.grounding.generate", judge)
+    monkeypatch.setattr("realbench.user.grounding.generate", judge)
     result = generate_grounded_reply(
         generate_reply=lambda _: reply(next(replies)),
         allowed="Send the message",
@@ -158,7 +158,7 @@ def test_tomorrow_conflict_reviews_audio_once_and_recovers(monkeypatch):
     events, reviews, prompts = [], [], []
     decisions = iter([False, False, True])
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: reply(
             json.dumps(
                 {
@@ -203,7 +203,7 @@ def test_tomorrow_conflict_reviews_audio_once_and_recovers(monkeypatch):
 def test_exhaustion_is_bounded_and_keeps_all_reasons(monkeypatch):
     events = []
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: reply('{"valid":false,"reason":"Changed the fixed price"}'),
     )
     with pytest.raises(UserError, match="fixed price"):
@@ -221,7 +221,7 @@ def test_exhaustion_is_bounded_and_keeps_all_reasons(monkeypatch):
 
 def test_stop_never_goes_to_grounding(monkeypatch):
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: pytest.fail("STOP must bypass grounding"),
     )
     result = generate_grounded_reply(
@@ -237,7 +237,7 @@ def test_stop_never_goes_to_grounding(monkeypatch):
 
 
 def test_text_recovery_appends_input_once_and_never_commits_rejected_text(monkeypatch):
-    from tau2.user.user_simulator import UserSimulator
+    from realbench.user.user_simulator import UserSimulator
 
     user = UserSimulator(llm="unused", instructions="Six at $25 each")
     user.scenario_constraints = "Six at $25 each"
@@ -250,9 +250,9 @@ def test_text_recovery_appends_input_once_and_never_commits_rejected_text(monkey
         return reply(next(replies))
 
     decisions = iter([False, True])
-    monkeypatch.setattr("tau2.user.user_simulator.generate", generate)
+    monkeypatch.setattr("realbench.user.user_simulator.generate", generate)
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: reply(
             json.dumps({"valid": next(decisions), "reason": "Keep $25"})
         ),
@@ -272,7 +272,7 @@ def test_text_recovery_appends_input_once_and_never_commits_rejected_text(monkey
 def test_names_do_not_trigger_audio_review(monkeypatch):
     decisions = iter([False, True])
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: reply(
             json.dumps(
                 {
@@ -300,7 +300,7 @@ def test_grounding_uses_its_fixed_snapshot_without_an_obsolete_callback(monkeypa
     events, calls = [], []
 
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kwargs: reply(
             json.dumps(
                 {
@@ -336,7 +336,7 @@ def test_grounding_uses_its_fixed_snapshot_without_an_obsolete_callback(monkeypa
 @pytest.mark.parametrize("constraints", [None, "Preserve the requested recipient."])
 @pytest.mark.parametrize("empty", [None, "", "  \n"])
 def test_empty_text_regenerates_before_history_commit(monkeypatch, constraints, empty):
-    from tau2.user.user_simulator import UserSimulator
+    from realbench.user.user_simulator import UserSimulator
 
     user = UserSimulator(llm="unused", instructions="Send the requested email.")
     user.scenario_constraints = constraints
@@ -352,8 +352,8 @@ def test_empty_text_regenerates_before_history_commit(monkeypatch, constraints, 
         checks.append(kwargs["candidate"])
         return reply('{"valid":true,"reason":"Grounded","issue_kind":"none"}')
 
-    monkeypatch.setattr("tau2.user.user_simulator.generate", generate)
-    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", judge)
+    monkeypatch.setattr("realbench.user.user_simulator.generate", generate)
+    monkeypatch.setattr("realbench.user.grounding.validate_user_candidate", judge)
     result, state = user.generate_next_message(reply("Which address?"), state)
     assert [m.content for m in state.messages] == ["Which address?", result.content]
     assert all(sum(m.content == "Which address?" for m in p) == 1 for p in prompts)
@@ -367,12 +367,14 @@ def test_empty_text_regenerates_before_history_commit(monkeypatch, constraints, 
 
 
 def test_empty_text_exhaustion_is_bounded_and_leaves_history_untouched(monkeypatch):
-    from tau2.user.grounding import EmptyUserReplyError
-    from tau2.user.user_simulator import UserSimulator
+    from realbench.user.grounding import EmptyUserReplyError
+    from realbench.user.user_simulator import UserSimulator
 
     user = UserSimulator(llm="unused", instructions="Keep the current task.")
     state = user.get_init_state()
-    monkeypatch.setattr("tau2.user.user_simulator.generate", lambda **_: reply(None))
+    monkeypatch.setattr(
+        "realbench.user.user_simulator.generate", lambda **_: reply(None)
+    )
     with pytest.raises(EmptyUserReplyError):
         user.generate_next_message(reply("A question"), state)
     assert state.messages == []
@@ -383,18 +385,18 @@ def test_empty_text_exhaustion_is_bounded_and_leaves_history_untouched(monkeypat
 
 
 def test_tool_only_text_reply_is_valid_on_first_attempt(monkeypatch):
-    from tau2.data_model.message import ToolCall
-    from tau2.user.user_simulator import UserSimulator
+    from realbench.data_model.message import ToolCall
+    from realbench.user.user_simulator import UserSimulator
 
     user = UserSimulator(llm="unused", instructions="Look up the requested contact.")
     user.scenario_constraints = "Look up the requested contact."
     call = ToolCall(id="contacts", name="Contacts__get_contacts", arguments={})
     monkeypatch.setattr(
-        "tau2.user.user_simulator.generate",
+        "realbench.user.user_simulator.generate",
         lambda **_: reply(None).model_copy(update={"tool_calls": [call]}),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.validate_user_candidate",
+        "realbench.user.grounding.validate_user_candidate",
         lambda **_: pytest.fail("Tool-only replies should not enter text grounding"),
     )
     result, state = user.generate_next_message(
@@ -407,8 +409,8 @@ def test_tool_only_text_reply_is_valid_on_first_attempt(monkeypatch):
 
 
 def test_malformed_grounding_keeps_schema_cause_and_safe_failed_outputs(monkeypatch):
-    from tau2.user.grounding import GroundingCheckError
-    from tau2.utils.errors import error_detail
+    from realbench.user.grounding import GroundingCheckError
+    from realbench.utils.errors import error_detail
 
     responses = []
     events = []
@@ -417,7 +419,7 @@ def test_malformed_grounding_keeps_schema_cause_and_safe_failed_outputs(monkeypa
         responses.append(1)
         return reply("not JSON synthetic-key https://private.invalid/?token=secret")
 
-    monkeypatch.setattr("tau2.utils.llm_utils._generate_once", provider)
+    monkeypatch.setattr("realbench.utils.llm_utils._generate_once", provider)
     with pytest.raises(GroundingCheckError) as caught:
         generate_grounded_reply(
             generate_reply=lambda _: reply("Please continue."),
@@ -444,7 +446,7 @@ def test_grounding_transport_error_is_recorded_without_changing_its_type(monkeyp
     def fail(**kwargs):
         raise original
 
-    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", fail)
+    monkeypatch.setattr("realbench.user.grounding.validate_user_candidate", fail)
     with pytest.raises(TimeoutError) as caught:
         generate_grounded_reply(
             generate_reply=lambda _: reply("Please continue."),

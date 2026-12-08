@@ -2,12 +2,12 @@
 
 import pytest
 
-from tau2.config import VOICE_INSTRUCTION_PROMPT_VERSION
-from tau2.data_model.run_config import AudioNativeConfig
-from tau2.data_model.simulation import Results, TextRunConfig, VoiceRunConfig
-from tau2.data_model.tasks import Task
-from tau2.runner.checkpoint import try_resume
-from tau2.runner.helpers import get_info
+from realbench.config import VOICE_INSTRUCTION_PROMPT_VERSION
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.simulation import Results, TextRunConfig, VoiceRunConfig
+from realbench.data_model.tasks import Task
+from realbench.runner.checkpoint import try_resume
+from realbench.runner.helpers import get_info
 
 
 @pytest.mark.parametrize("kind", ["text", "voice"])
@@ -74,7 +74,7 @@ def test_voice_resume_accepts_same_shared_prompt_revision(tmp_path):
 
 @pytest.mark.parametrize("previous_version", [None, "exact-identity-v1"])
 def test_resume_rejects_changed_domain_lookup_contract(previous_version, tmp_path):
-    from tau2.config import DOMAIN_TOOLS_VERSION
+    from realbench.config import DOMAIN_TOOLS_VERSION
 
     current = get_info(TextRunConfig(domain="gaia2", gaia2_allow_stale_runtime=True))
     assert current.domain_tools_version == DOMAIN_TOOLS_VERSION

@@ -1,0 +1,8 @@
+{
+  "0007_tb52xggog13zgslxysl2jpf7k9h3wgz0": {
+    "series_s2_send_email": ["series_s1_add_lunch"]
+  },
+  "0198_np1ttb9tu3n4vsigme0uld5fulbx6bi4": {
+    "series_s2_delete": ["series_s1_schedule"]
+  }
+}

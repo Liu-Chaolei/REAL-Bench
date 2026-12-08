@@ -1,5 +1,3 @@
-> 当前仓库只提供 Gaia2 运行入口。旧 τ-bench 域和多语言矩阵不属于新运行路径。
-
 # Getting Started
 
 需要 Python 3.12、[uv](https://docs.astral.sh/uv/getting-started/installation/)，以及运行
@@ -9,7 +7,8 @@ Qwen Audio Agent 时所需的 Docker 和语音系统依赖。
 git clone https://github.com/Liu-Chaolei/REAL-Bench.git
 cd REAL-Bench
 UV_FROZEN=1 uv sync --extra dev
-UV_FROZEN=1 uv run tau2 check-data
+# 安装 Gaia2 本地数据包后检查文件是否齐全
+UV_FROZEN=1 uv run realbench check-data
 ```
 
 语音和诊断运行使用对应 extras：
@@ -21,7 +20,7 @@ UV_FROZEN=1 uv sync --extra voice --extra diagnostics --extra dev
 文本 smoke：
 
 ```bash
-UV_FROZEN=1 uv run tau2 run \
+UV_FROZEN=1 uv run realbench run \
   --domain gaia2 \
   --num-tasks 1 \
   --save-to gaia2-text-smoke
@@ -43,14 +42,14 @@ Qwen 的供应商连接、Agent backend 和评测角色分别由 `config.env`、
 [API configuration](api-configuration.md)，Qwen 容器说明见
 [integration guide](../integrations/qwen_audio_agent/README.md)。
 
-任务和资源位于 `data/tau2/domains/gaia2/`。导入或修改后运行：
+任务和资源位于 `data/realbench/domains/gaia2/`。导入或修改后运行：
 
 ```bash
-UV_FROZEN=1 uv run tau2 gaia2 verify --reference --workers 8 --seal
+UV_FROZEN=1 uv run realbench gaia2 verify --reference --workers 8 --seal
 ```
 
-结果写入 `data/results/`。使用 `tau2 view` 查看结果，使用
-`tau2 metrics run`、`summarize` 和 `export` 处理 REAL diagnostics。
+结果写入 `data/results/`。使用 `realbench view` 查看结果，使用
+`realbench metrics run`、`summarize` 和 `export` 处理 REAL diagnostics。
 
 开发检查：
 

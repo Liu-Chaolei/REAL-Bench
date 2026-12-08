@@ -1,7 +1,0 @@
-{
-  "image": "docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.4-scenario-clock",
-  "boot_timeout_seconds": 180,
-  "tool_timeout_seconds": 120,
-  "max_buffer_seconds": 1200,
-  "api_config_dir": "config"
-}

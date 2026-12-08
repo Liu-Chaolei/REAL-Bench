@@ -4,7 +4,7 @@
 
 ## 修复内容
 
-修复位于 τ 的 `VoiceStreamingUserSimulator` 公共异步路径，版本为 `v1.2`。
+修复位于 REAL-Bench 的 `VoiceStreamingUserSimulator` 公共异步路径，版本为 `v1.2`。
 Qwen Audio Agent 源码、镜像、模型、提示词、原生权限和业务评分规则沿用上次配置。
 
 旧逻辑把“异步追问准备完成”直接视为“立即开口”，会跳过 Agent 此刻是否已经回复的判断。
@@ -31,14 +31,14 @@ TTS 费用仍未知，其耗时可从生成事件读取。本轮不把费用统�
 
 ## 离线验证
 
-相关回归测试 **76 项通过**，另有 **11 项 τ-Entity 运行兼容性测试通过**。
+相关回归测试 **76 项通过**，另有 **11 项 entity elicitation 运行兼容性测试通过**。
 所有这些测试均使用可控 Future 或模拟外部 LLM/TTS，不发起真实模型请求。
 
 覆盖了准备期间收到新回复、旧生成在 Agent 说完后才完成、延迟及修订转写、静音、正常插话与简短应答、
 过期监听判断、旧 `STOP` 和用户工具调用、工具结果保留、发言与拼读状态、请求费用、异常回收及续跑版本隔离。
 同时保留了音频 tick 不被 LLM/TTS 请求阻塞的回归检查。
 
-现有 τ-Entity 拼读检查改为通过真实的候选交付路径验证事件，以符合“仅接受的发言才产生拼读事件”的规则。
+现有 entity elicitation 拼读检查改为通过真实的候选交付路径验证事件，以符合“仅接受的发言才产生拼读事件”的规则。
 其正常调用提示、发音配置及普通语音栈默认值检查仍通过。
 
 ## 唯一一次真实验收
@@ -88,7 +88,7 @@ retail 英文任务 **2**，单次、进程并发 1；运行 seed **300**，对�
 - [独立的实际输入检查](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/recorded_input_verification.json)
 - [密钥值检查结果](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/secret_scan.json)
 - [离线回归日志](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/validation/offline_tests.log)
-- [τ-Entity 兼容性日志](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/validation/elicitation_compatibility.log)
+- [entity elicitation 兼容性日志](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/validation/elicitation_compatibility.log)
 - [完整轨迹](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/simulations/bf0eeb0d-da4c-4bca-b1a1-794afd15dad9.json)
 - [双方原始录音](../../data/simulations/qwen-s2s-turntaking-v12-task2-20261024-214811/artifacts/task_2/sim_bf0eeb0d-da4c-4bca-b1a1-794afd15dad9/audio/both.wav)
 

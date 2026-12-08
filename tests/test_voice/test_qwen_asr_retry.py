@@ -4,7 +4,7 @@ import asyncio
 
 import httpx
 
-from tau2.voice.qwen_asr import transcribe_qwen
+from realbench.voice.qwen_asr import transcribe_qwen
 
 
 def test_qwen_asr_retries_http_500(monkeypatch):
@@ -25,7 +25,7 @@ def test_qwen_asr_retries_http_500(monkeypatch):
     async def no_sleep(_seconds):
         return None
 
-    monkeypatch.setattr("tau2.voice.qwen_asr._sleep", no_sleep)
+    monkeypatch.setattr("realbench.voice.qwen_asr._sleep", no_sleep)
 
     async def scenario():
         transport = httpx.MockTransport(handler)

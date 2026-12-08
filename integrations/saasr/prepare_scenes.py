@@ -8,10 +8,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from tau2.data_model.saasr import SaasrConfig
-from tau2.domains.gaia2.manifest import load_manifest, preset_task_ids
-from tau2.voice.saasr_prepared import prepared_scene_path, prepared_scene_seed
-from tau2.voice.saasr_worker import get_pool
+from realbench.data_model.saasr import SaasrConfig
+from realbench.domains.gaia2.manifest import load_manifest, preset_task_ids
+from realbench.voice.saasr_prepared import prepared_scene_path, prepared_scene_seed
+from realbench.voice.saasr_worker import get_pool
 
 
 def render_scene(settings, identity, pool, domain, task_id):
@@ -31,6 +31,7 @@ def render_scene(settings, identity, pool, domain, task_id):
                 "op": "prepare",
                 "scene_yaml": str(settings.scene_for(domain, task_id)),
                 "model_dir": str(settings.model_dir),
+                "main_speaker_only": settings.main_speaker_only,
                 "scene_seed": prepared_scene_seed(domain, task_id),
                 "output_dir": str(output),
             },

@@ -9,10 +9,10 @@ import litellm
 import pytest
 from openai import OpenAI
 
-from tau2.data_model.message import UserMessage
-from tau2.utils import llm_utils, user_llm_retry
-from tau2.utils.errors import ProviderRequestError, error_detail
-from tau2.utils.user_llm_retry import (
+from realbench.data_model.message import UserMessage
+from realbench.utils import llm_utils, user_llm_retry
+from realbench.utils.errors import ProviderRequestError, error_detail
+from realbench.utils.user_llm_retry import (
     UserRequestPolicy,
     complete_user_request,
     user_request_cancellation,

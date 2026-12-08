@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.orchestrator.modes import CommunicationMode
-from tau2.orchestrator.orchestrator import BaseOrchestrator
-from tau2.runner.build import user_tools_for_task
-from tau2.runner.simulation import run_simulation
-from tau2.utils.errors import ProviderRequestError, error_detail
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.orchestrator.modes import CommunicationMode
+from realbench.orchestrator.orchestrator import BaseOrchestrator
+from realbench.runner.build import user_tools_for_task
+from realbench.runner.simulation import run_simulation
+from realbench.utils.errors import ProviderRequestError, error_detail
 
 TASK_ID = "0138_t6mwmx3ilpme496q17bhcx0f39vm1a9o"
 
@@ -129,13 +129,16 @@ def test_runner_drain_failure_does_not_skip_recorder_or_active_finalize(
         user=SimpleNamespace(),
         termination_reason=None,
         environment=SimpleNamespace(
+            get_domain_name=lambda: "gaia2",
             tools=SimpleNamespace(tools={}),
             scenario_runtime=SimpleNamespace(time=lambda: 0),
         ),
     )
-    monkeypatch.setattr("tau2.diagnostics.collect.EvidenceRecorder", Recorder)
-    monkeypatch.setattr("tau2.diagnostics.state.sidecar.StateShadowWorker", Sidecar)
-    monkeypatch.setattr("tau2.metrics.active.manager.ActiveMetricManager", Manager)
+    monkeypatch.setattr("realbench.diagnostics.collect.EvidenceRecorder", Recorder)
+    monkeypatch.setattr(
+        "realbench.diagnostics.state.sidecar.StateShadowWorker", Sidecar
+    )
+    monkeypatch.setattr("realbench.metrics.active.manager.ActiveMetricManager", Manager)
     with pytest.raises(ValueError) as caught:
         run_simulation(
             orchestrator,
@@ -152,8 +155,8 @@ def test_runner_drain_failure_does_not_skip_recorder_or_active_finalize(
 
 
 def test_hotword_preflight_keeps_cause_when_environment_cleanup_also_fails(monkeypatch):
-    from tau2.runner.build import _playback_hotwords
-    from tau2.utils.errors import cleanup_steps
+    from realbench.runner.build import _playback_hotwords
+    from realbench.utils.errors import cleanup_steps
 
     original = FileNotFoundError("Missing offline hotword input")
 
@@ -167,7 +170,7 @@ def test_hotword_preflight_keeps_cause_when_environment_cleanup_also_fails(monke
 
     environment.close = close
     monkeypatch.setattr(
-        "tau2.runner.build.build_environment", lambda *args, **kwargs: environment
+        "realbench.runner.build.build_environment", lambda *args, **kwargs: environment
     )
     config = SimpleNamespace(
         domain="gaia2",

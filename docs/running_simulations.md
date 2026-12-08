@@ -5,7 +5,7 @@
 ## CLI
 
 ```bash
-UV_FROZEN=1 uv run tau2 run \
+UV_FROZEN=1 uv run realbench run \
   --domain gaia2 \
   --agent-llm openai/gpt-4.1 \
   --user-llm openai/gpt-4.1 \
@@ -28,11 +28,13 @@ integrations/qwen_audio_agent/run_hpc.sh smoke \
 `--dry-run` 查看计划，`--resume` 继续未完成批次，`--task-ids` 固定 canonical task ID。
 首次运行前确认 Gaia2 manifest 已完成 reference verification 和 seal。
 
+每题运行三次时使用 `realbench run --domain gaia2 --num-trials 3`。
+
 ## Python API
 
 ```python
-from tau2 import TextRunConfig
-from tau2.runner import get_tasks, run_single_task
+from realbench import TextRunConfig
+from realbench.runner import get_tasks, run_single_task
 
 config = TextRunConfig(
     domain="gaia2",
@@ -48,15 +50,15 @@ print(result.task_id, result.reward_info.reward)
 
 需要批量运行时使用 `run_domain(config)`；需要自定义并发、checkpoint 或 worker 时使用
 `run_tasks(config, tasks, save_path=..., save_dir=...)`。实例级构建入口见
-`tau2.runner.build`。
+`realbench.runner.build`。
 
 ## 查看结果
 
 ```bash
-UV_FROZEN=1 uv run tau2 view --file data/results/gaia2-text-one
-UV_FROZEN=1 uv run tau2 metrics run data/results/gaia2-text-one \
+UV_FROZEN=1 uv run realbench view --file data/results/gaia2-text-one
+UV_FROZEN=1 uv run realbench metrics run data/results/gaia2-text-one \
   --config examples/real-metrics.unified.yaml
-UV_FROZEN=1 uv run tau2 metrics summarize data/results/gaia2-text-one
+UV_FROZEN=1 uv run realbench metrics summarize data/results/gaia2-text-one
 ```
 
 完整参数见 [CLI reference](cli-reference.md)，数据验证见 [Gaia2 guide](gaia2.md)。

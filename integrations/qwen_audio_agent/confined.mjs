@@ -3,21 +3,21 @@ import { readFileSync, writeFileSync, symlinkSync, unlinkSync, renameSync, mkdir
   linkSync, statSync, readlinkSync, rmdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, relative } from 'node:path'
-const root = process.env.TAU_TRIAL_ROOT
-const denied = process.env.TAU_DENIED_MARKER
-if (!root || !denied || process.env.TAU_FILESYSTEM_BOUNDARY !== 'namespace-v1') {
+const root = process.env.REALBENCH_TRIAL_ROOT
+const denied = process.env.REALBENCH_DENIED_MARKER
+if (!root || !denied || process.env.REALBENCH_FILESYSTEM_BOUNDARY !== 'namespace-v1') {
   throw new Error('The private filesystem view is required')
 }
 const namespaces = Object.fromEntries(['mnt', 'pid', 'user'].map(kind => [kind, readlinkSync(`/proc/self/ns/${kind}`)]))
 for (const [kind, variable] of [['mnt', 'MOUNT'], ['pid', 'PID'], ['user', 'USER']]) {
-  if (namespaces[kind] === process.env[`TAU_PARENT_${variable}_NS`]) throw new Error(`Missing private ${kind} namespace`)
+  if (namespaces[kind] === process.env[`REALBENCH_PARENT_${variable}_NS`]) throw new Error(`Missing private ${kind} namespace`)
 }
 const status = readFileSync('/proc/self/status', 'utf8')
 if (!/^CapEff:\s+0+$/m.test(status) || !/^CapPrm:\s+0+$/m.test(status)
   || !/^CapBnd:\s+0+$/m.test(status) || !/^NoNewPrivs:\s+1$/m.test(status)
   || !/^Seccomp:\s+2$/m.test(status)) throw new Error('Agent privileges were not dropped or view is not locked')
-if (String(process.getuid()) !== process.env.TAU_EXPECTED_UID
-  || String(process.getgid()) !== process.env.TAU_EXPECTED_GID) throw new Error('Agent identity changed')
+if (String(process.getuid()) !== process.env.REALBENCH_EXPECTED_UID
+  || String(process.getgid()) !== process.env.REALBENCH_EXPECTED_GID) throw new Error('Agent identity changed')
 if (statSync(process.env.HOME).ino !== statSync(join(root, 'home')).ino) throw new Error('Private home alias is missing')
 function hidden(path) {
   try { readFileSync(path); throw new Error('A hidden file was visible') }

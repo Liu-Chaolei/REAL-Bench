@@ -2,10 +2,13 @@
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.uv.sources]
+gaia2-core = { git = "https://github.com/facebookresearch/meta-agents-research-environments.git", rev = "a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4", subdirectory = "gaia2-cli/core" }
+
 [project]
-name = "tau2"
+name = "realbench"
 version = "2.0.0"
-description = "tau-bench: Benchmarking tool-agent-user interaction in real-world domains"
+description = "REAL-Bench: Benchmarking tool-agent-user interaction in real-world domains"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 license = "MIT"
@@ -19,7 +22,6 @@ dependencies = [
     "fastapi>=0.115.11",
     "uvicorn>=0.34.0",
     "pandas>=2.2.3",
-    "psutil>=7.0.0",
     "loguru>=0.7.3",
     "docstring-parser>=0.16",
     "litellm>=1.80.15,<1.82.7",
@@ -33,6 +35,7 @@ dependencies = [
     "requests>=2.31.0",
     "numpy>=1.24.0",
     "httpx>=0.24.0",
+    "gaia2-core==0.1.0",
 ]
 
 [project.optional-dependencies]
@@ -51,11 +54,8 @@ gaia2 = [
     "openpyxl>=3.1.5,<4",
     "huggingface-hub>=0.26.0",
 ]
-localization-review = [
-    "openpyxl>=3.1.5,<4",
-]
 live = [
-    "tau2[voice]",
+    "realbench[voice]",
     "aiortc==1.15.0",
     "httpx[socks]>=0.24.0",
 ]
@@ -77,10 +77,6 @@ voice = [
     "livekit-plugins-elevenlabs>=1.5.0",
     "livekit-plugins-openai>=1.5.0",
 ]
-knowledge = [
-    "rank-bm25>=0.2.2",
-    "openai>=1.0.0",
-]
 dev = [
     "pytest>=8.3.5",
     "pytest-asyncio>=0.24.0",
@@ -88,21 +84,15 @@ dev = [
     "ruff>=0.9.1",
     "pre-commit>=4.0.0",
 ]
-experiments = [
-    "plotly>=6.0.0",
-    "matplotlib>=3.10.1",
-    "seaborn>=0.13.2",
-    "scikit-learn>=1.6.1",
-]
 all = [
-    "tau2[voice,live,knowledge,dev,experiments,localization-review,gaia2,diagnostics]",
+    "realbench[voice,live,dev,gaia2,diagnostics]",
 ]
 [project.urls]
-Homepage = "https://taubench.com/"
-Repository = "https://github.com/sierra-research/tau2-bench"
+Homepage = "https://github.com/Liu-Chaolei/REAL-Bench"
+Repository = "https://github.com/Liu-Chaolei/REAL-Bench"
 
 [project.scripts]
-tau2 = "tau2.cli:main"
+realbench = "realbench.cli:main"
 
 [tool.pytest.ini_options]
 filterwarnings = [
@@ -112,7 +102,7 @@ filterwarnings = [
 asyncio_default_fixture_loop_scope = "function"
 markers = [
     "live_api: calls paid model APIs (opt in with --run-live-api)",
-    "slow: full-bundle multilingual checks (deselect with '-m \"not slow\"')",
+    "slow: long-running checks (deselect with '-m \"not slow\"')",
     "full_duplex_integration: marks tests as full-duplex integration tests requiring OpenAI Realtime API and TTS (deselect with '-m \"not full_duplex_integration\"')",
 ]
 

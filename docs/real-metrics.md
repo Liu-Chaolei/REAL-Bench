@@ -1,9 +1,9 @@
-# REAL-derived diagnostics in τ-bench
+# REAL-derived diagnostics in REAL-Bench
 
 For the current metric inventory and the modules selected by the unified
 configuration, see [metrics-inventory.md](metrics-inventory.md).
 
-The optional diagnostics suite reports whole-call intent fidelity, four execution
+The optional diagnostics suite reports intent fidelity, four execution
 scores and unified voice interaction measurements alongside the task's environment
 result. State interaction and concise feedback are
 additional opt-in modules. The execution adapter covers the Gaia2 tasks, including
@@ -16,7 +16,7 @@ only backend-input observation needs an Agent-specific integration.
 ```bash
 UV_FROZEN=1 uv sync --extra gaia2 --extra voice --extra diagnostics --extra dev
 
-tau2 run --benchmark none --domain gaia2 --audio-native \
+realbench run --benchmark none --domain gaia2 --audio-native \
   --audio-native-provider qwen_agent \
   --qwen-agent-config integrations/qwen_audio_agent/config.gaia2.unified.json \
   --saasr-config /path/to/saasr.json \
@@ -24,29 +24,28 @@ tau2 run --benchmark none --domain gaia2 --audio-native \
 ```
 
 Qwen backend observation requires an image containing the updated bridge. Build
-it from a clean Qwen checkout, optionally reusing the existing verified runtime:
+it from a clean Qwen checkout:
 
 ```bash
 python integrations/qwen_audio_agent/build_image.py ../qwen-audio-agent \
-  --base-image docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2 \
-  --tag docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.3-real-metrics
+  --tag realbench-qwen-agent:local
 ```
 
 The HPC smoke helper accepts `--metrics-config`. Set diagnostic models in
 `config/realbench.env` using the JUDGE role and its diagnostic subroles.
 
 Changing runtime-bound code requires reference verification and sealing through
-`tau2 gaia2 verify --reference --workers 8 --seal` before a Gaia2 live run.
+`realbench gaia2 verify --reference --workers 8 --seal` before a Gaia2 live run.
 
 ## Saved runs
 
 ```bash
-tau2 metrics run data/results/metrics-example \
+realbench metrics run data/results/metrics-example \
   --config examples/real-metrics.unified.yaml --dry-run
-tau2 metrics run data/results/metrics-example \
+realbench metrics run data/results/metrics-example \
   --config examples/real-metrics.unified.yaml --only intent,execution,voice
-tau2 metrics summarize data/results/metrics-example
-tau2 metrics export data/results/metrics-example --output metrics.json
+realbench metrics summarize data/results/metrics-example
+realbench metrics export data/results/metrics-example --output metrics.json
 ```
 
 `run` resumes successful cached requests and evaluates missing/error results.
@@ -65,7 +64,7 @@ an email still need the observed result or application state to complete their
 action item.
 Different configurations/code produce separate content-addressed profiles;
 reports group different profiles instead of pooling them. The latest sidecar
-is displayed by `tau2 view`, including offline evaluations.
+is displayed by `realbench view`, including offline evaluations.
 
 Evidence is stored under `artifacts/task_<id>/sim_<id>/diagnostics/evidence/`.
 It includes actual user input, backend submissions, original/bound tool arguments,
@@ -84,12 +83,24 @@ assigned guessed state snapshots or backend messages.
 
 ## Score definitions
 
-Intent uses one chronological record of all actually delivered user requirements
-and one of all actually delivered top-level backend task messages. Both retain
-message boundaries, corrections and temporal anchors. There is no lossy summary.
-GT and prediction extraction are independent, and each intent is judged against
-the opposite raw text. Per-call results contain Precision, Recall, F1 and
-directional item explanations. The benchmark summary exposes one Intent F1
+For staged calls, Intent compares each stage's delivered user requirements
+with top-level backend task messages submitted during that stage. The Qwen bridge
+records the stage at submission and preserves it when acceptance arrives. Each
+stage has its own chronological inputs, independent GT and prediction extraction,
+and bidirectional judgments against the opposite raw text. Earlier-stage context
+can resolve references in the current messages. The same pipeline scores
+unstaged calls as one unit.
+
+Results contain Precision, Recall, F1 and directional item explanations. A staged
+call averages the scores of stages with backend submissions and reports the numbers
+of scored and unforwarded stages. Confirmed absence of a backend submission leaves
+that stage, or an entire call with no submissions, `not_applicable`. Missing stage
+evidence or an unreached stage leaves the call score unavailable and preserves the
+other stage scores. Stage artifacts are stored under `intent/stages/<stage>/`.
+Saved whole-call results keep their original scores. Regrading a staged call
+requires evidence recorded with stage tracking.
+
+The benchmark summary exposes one Intent F1
 (Macro F1), with Precision and Recall in the diagnostic details. Extraction
 records supported requirements at the precision expressed in the source. The
 judge checks those requirements against the other text, with unsupported items
@@ -101,8 +112,8 @@ to evaluation logs.
 
 ### Duplicate delegations (intent v2 legacy)
 
-The following section describes the historical `tau-real-intent/2` pipeline.
-Current scoring uses `tau-real-intent/4`. Historical v2 records retain their
+The following section describes the historical `realbench-real-intent/2` pipeline.
+Current scoring uses `realbench-real-intent/4`. Historical v2 records retain their
 frozen repetition judgments when read.
 
 User extraction merges repeated emphasis while retaining explicitly requested
@@ -133,7 +144,7 @@ The intent directory additionally stores `evaluation.content.json` (base verdict
 and `repetition.json` (duplicate groups, citations, state and requests).
 `evaluation.json` embeds their frozen records and deterministic fact adjustments,
 and scoring verifies reconstruction and hashes before accepting a result.
-`scores.json` and `tau2 view` show both content and final Precision, excess goals,
+`scores.json` and `realbench view` show both content and final Precision, excess goals,
 citations and affected facts. Summaries pool final counts and report duplicate
 check coverage. Different intent versions are reported separately.
 
@@ -160,9 +171,9 @@ specified directory. Programmatic frozen-verdict tests remain key-free.
 under a new task/session; it never alters the collected source. `--case NAME`
 selects individual acceptance cases for recovery or inspection.
 
-Unreleased requests are excluded from intent and appear in stage coverage. A
-proven empty backend submission gives F1=0 for a nonempty request. No backend
-boundary is `not_applicable`; missing or unconfirmed messages are `unavailable`.
+Unreleased requests appear in stage coverage. Confirmed absence of backend
+submissions and absence of a backend boundary are `not_applicable`. Missing or
+unconfirmed messages are `unavailable`.
 GT is marked `generated_draft`, with semantic coverage `not_checked` until reviewed.
 
 Delivered scenario requests take their stage from a unique recorded request
@@ -177,7 +188,7 @@ Execution evaluates business WRITE attempts. Tool choice is one-to-one F1;
 parameters use all reference checker units; order uses projected dependency edges
 and actual call-start times; effects use executing app states after each operation.
 Parameter comparison applies a tool-specific equivalence allowlist from
-`execution/tau_extensions.json`: omitted/null email attachments mean an empty
+`execution/realbench_extensions.json`: omitted/null email attachments mean an empty
 list, known mail-folder names are case-insensitive, contact creation defaults
 gender/status to `Unknown`, and `rt/wt/at/xt` are explicit spellings of text
 file modes. Nullable recipient/CC/attendee collections use their documented
@@ -215,11 +226,11 @@ For current Gaia2 runs, necessary spoken feedback is evaluated by
 automatically part of the environment reward.
 
 Reference data describes one solution path. These execution scores measure the
-relation to that path and do not redefine τ outcome correctness. The original
+relation to that path and do not redefine REAL-Bench outcome correctness. The original
 reward remains visible even when a different valid trajectory scores differently.
 
 New source-classified recordings report 12 metrics under `voice_interaction`,
-using `tau-voice-interaction/4`: mean/P90 response latency, response rate, mean
+using `realbench-voice-interaction/5`: mean/P90 response latency, response rate, mean
 yield latency, yield rate, interruption event/turn rates, speech overlap,
 on-time rate and three selectivity rates. Ordinary means and rates give tasks
 equal weight after averaging their trials. P90 uses task/trial-weighted latency
@@ -227,9 +238,7 @@ samples. On-time means response delay < 2.75 seconds, independent of tools;
 yield confirmation requires one second of silence without a timeliness deadline.
 See [interaction-metrics.md](interaction-metrics.md) for exact definitions.
 
-Historical `real_voice` results can be summarized from their saved scores and
-samples. New scoring uses `tau-voice-interaction/4` and reports unavailable
-when classified media evidence is missing.
+Scoring reports unavailable when classified media evidence is missing.
 
 Infrastructure and caller errors retain diagnostic detail but do not enter
 headline valid-sample aggregates. A model failure with complete evidence remains
@@ -252,8 +261,8 @@ other domains explicitly report the execution adapter as not applicable.
 ## Offline validation
 
 ```bash
-tau2 metrics coverage --output coverage.json
-tau2 metrics verify-gaia2 --workers 8 --output /path/to/new-reference-report
+realbench metrics coverage --output coverage.json
+realbench metrics verify-gaia2 --workers 8 --output /path/to/new-reference-report
 UV_FROZEN=1 uv run pytest tests/test_diagnostics
 ```
 
@@ -264,10 +273,10 @@ unresolved semantic checks and timing ties remain unknown. Validation fixtures
 and model ability scores are separate.
 
 Source revisions, licenses and upstream file hashes are shipped in
-`tau2/diagnostics/SOURCE.json`. The independent metric versions are
-`tau-real-intent/4`, `tau-real-execution/1`, and, for new source-classified voice
-records, `tau-voice-interaction/4`. Duplicate delegation checking was a legacy
-τ extension (`tau-intent-repetition/1`).
+`realbench/diagnostics/SOURCE.json`. The independent metric versions are
+`realbench-real-intent/4`, `realbench-real-execution/1`, and, for new source-classified voice
+records, `realbench-voice-interaction/5`. Duplicate delegation checking was a legacy
+REAL-Bench extension (`realbench-intent-repetition/1`).
 The pinned original REAL source provenance remains in `SOURCE.json`.
 
 Implementation test results and the real frontend authentication limitation are

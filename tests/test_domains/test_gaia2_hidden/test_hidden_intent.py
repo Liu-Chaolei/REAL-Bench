@@ -1,15 +1,15 @@
 import json
 from collections import Counter
 
-from tau2.data_model.hidden_intent import HiddenGoalGraph
-from tau2.data_model.message import AssistantMessage
-from tau2.domains.gaia2_hidden.loader import (
+from realbench.data_model.hidden_intent import HiddenGoalGraph
+from realbench.data_model.message import AssistantMessage
+from realbench.domains.gaia2_hidden.loader import (
     get_goal_graph,
     get_tasks,
     get_tasks_split,
 )
-from tau2.user.hidden_intent import HiddenIntentRuntime
-from tau2.user.user_simulator import UserSimulator
+from realbench.user.hidden_intent import HiddenIntentRuntime
+from realbench.user.user_simulator import UserSimulator
 
 
 def test_hidden_package_has_balanced_selection_and_valid_tasks():
@@ -46,7 +46,7 @@ def test_llm_detector_rejects_summary_labels_and_accepts_direct_question(monkeyp
     runtime = HiddenIntentRuntime(graph)
 
     monkeypatch.setattr(
-        "tau2.user.hidden_intent.generate",
+        "realbench.user.hidden_intent.generate",
         lambda **_: AssistantMessage(
             role="assistant", content='{"action":"no_release","node_id":null}'
         ),
@@ -60,7 +60,7 @@ def test_llm_detector_rejects_summary_labels_and_accepts_direct_question(monkeyp
     assert runtime.state.released_values == {}
 
     monkeypatch.setattr(
-        "tau2.user.hidden_intent.generate",
+        "realbench.user.hidden_intent.generate",
         lambda **_: AssistantMessage(
             role="assistant",
             content='{"action":"release","node_id":"g_hidden_1"}',
@@ -106,7 +106,7 @@ def test_llm_detector_failure_keeps_field_withheld(monkeypatch):
     def fail(**_):
         raise RuntimeError("detector unavailable")
 
-    monkeypatch.setattr("tau2.user.hidden_intent.generate", fail)
+    monkeypatch.setattr("realbench.user.hidden_intent.generate", fail)
     result = runtime.detect_and_apply(
         "What should I call it?", model="test-model", model_args={}
     )
@@ -211,7 +211,7 @@ def test_natural_questions_release_then_use_the_normal_user_llm(monkeypatch):
         llm="test-model", instructions="caller", llm_args={}, hidden_intent_graph=graph
     )
     monkeypatch.setattr(
-        "tau2.user.user_simulator.generate",
+        "realbench.user.user_simulator.generate",
         lambda **_: AssistantMessage(
             role="assistant", content="I can use the amount you provided."
         ),
@@ -290,6 +290,6 @@ def test_hidden_value_is_not_in_user_instructions():
 def test_agent_constructor_does_not_receive_hidden_graph(monkeypatch):
     import inspect
 
-    from tau2.runner.build import build_agent
+    from realbench.runner.build import build_agent
 
     assert "hidden_intent_graph" not in inspect.signature(build_agent).parameters

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
+from realbench.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
 
 TASK_ID = "0140_7x1ftu4qbqrhebu7off9sgzd4dhlbyyr"
 RECIPIENT = "marie.dubois@gaia2mail.com"

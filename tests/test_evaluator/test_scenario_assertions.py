@@ -1,12 +1,17 @@
 """Shared natural-language checks receive timing evidence and fail closed."""
 
-from tau2.data_model.message import AssistantMessage
-from tau2.data_model.tasks import EvaluationCriteria, RewardType, Task, UserScenario
+from realbench.data_model.message import AssistantMessage
+from realbench.data_model.tasks import (
+    EvaluationCriteria,
+    RewardType,
+    Task,
+    UserScenario,
+)
 
 
 def test_required_runtime_fact_uses_actual_result_and_missing_fact_fails():
-    from tau2.data_model.semantic_communication import CommunicateScoring
-    from tau2.evaluator.evaluator_communicate import CommunicateEvaluator
+    from realbench.data_model.semantic_communication import CommunicateScoring
+    from realbench.evaluator.evaluator_communicate import CommunicateEvaluator
 
     task = Task(
         id="confirmation",
@@ -39,9 +44,9 @@ def test_required_runtime_fact_uses_actual_result_and_missing_fact_fails():
     assert "verified runtime result" in missing[0].justification
 
 
-def test_saved_scenario_regrading_retains_task_scoring_and_strict_replay(monkeypatch):
-    from tau2.data_model.scenario import ScenarioSpec
-    from tau2.data_model.simulation import (
+def test_saved_scenario_regrading_retains_task_and_journal(monkeypatch):
+    from realbench.data_model.scenario import ScenarioSpec
+    from realbench.data_model.simulation import (
         Info,
         Results,
         RewardInfo,
@@ -49,8 +54,8 @@ def test_saved_scenario_regrading_retains_task_scoring_and_strict_replay(monkeyp
         TerminationReason,
         UserInfo,
     )
-    from tau2.environment.environment import EnvironmentInfo
-    from tau2.scripts import evaluate_trajectories as grading
+    from realbench.environment.environment import EnvironmentInfo
+    from realbench.scripts import evaluate_trajectories as grading
 
     task = Task(
         id="selected-not-default",
@@ -91,7 +96,7 @@ def test_saved_scenario_regrading_retains_task_scoring_and_strict_replay(monkeyp
     seen = []
 
     def evaluate(**kwargs):
-        assert kwargs["strict_replay"] is True
+        assert kwargs["evaluation_type"].value == "are"
         assert kwargs["env_kwargs"]["task"] == task
         assert kwargs["env_kwargs"]["semantic_scoring"] == kwargs["communicate_scoring"]
         assert kwargs["simulation"].environment_trace == []
@@ -100,5 +105,7 @@ def test_saved_scenario_regrading_retains_task_scoring_and_strict_replay(monkeyp
 
     monkeypatch.setattr(grading, "evaluate_simulation", evaluate)
     rescored = grading.compute_simulation_rewards(results)
+    assert results.info.evaluation_type == "all"
+    assert rescored.info.evaluation_type == "are"
     assert rescored.simulations[0].reward_info.reward == 1
     assert seen == [task.id]

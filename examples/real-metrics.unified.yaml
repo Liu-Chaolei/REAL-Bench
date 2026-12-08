@@ -6,6 +6,7 @@ measures:
 - state_interaction
 - conciseness
 auto_score: true
+state_management: window_graph
 state_sidecar: online_full
 concurrency: 2
 max_requests: 96

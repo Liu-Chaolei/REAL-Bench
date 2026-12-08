@@ -8,19 +8,23 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tau2.adapters.base import DiscreteTimeAdapter
-from tau2.adapters.openai.discrete_time_adapter import DiscreteTimeOpenAIAdapter
-from tau2.adapters.openai.events import AudioDeltaEvent, SpeechStartedEvent
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.registry import create_adapter
-from tau2.adapters.xai.discrete_time_adapter import DiscreteTimeXAIAdapter
-from tau2.adapters.xai.events import XAIAudioDeltaEvent, XAISpeechStartedEvent
-from tau2.data_model.audio import TELEPHONY_AUDIO_FORMAT
-from tau2.data_model.run_config import AudioNativeConfig
-from tau2.data_model.simulation import VoiceRunConfig
-from tau2.voice.audio_activity import MediaPlayback, SpeechDetector, merge_intervals
-from tau2.voice.audio_native.audio_converter import StreamingPcm16Converter
-from tau2.voice.audio_native.tick_result import TickResult
+from realbench.adapters.base import DiscreteTimeAdapter
+from realbench.adapters.openai.discrete_time_adapter import DiscreteTimeOpenAIAdapter
+from realbench.adapters.openai.events import AudioDeltaEvent, SpeechStartedEvent
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.adapters.registry import create_adapter
+from realbench.adapters.xai.discrete_time_adapter import DiscreteTimeXAIAdapter
+from realbench.adapters.xai.events import XAIAudioDeltaEvent, XAISpeechStartedEvent
+from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.simulation import VoiceRunConfig
+from realbench.voice.audio_activity import (
+    MediaPlayback,
+    SpeechDetector,
+    merge_intervals,
+)
+from realbench.voice.audio_native.audio_converter import StreamingPcm16Converter
+from realbench.voice.audio_native.tick_result import TickResult
 
 
 def test_packet_boundaries_do_not_change_detection():
@@ -242,10 +246,10 @@ def test_voice_metric_uses_precise_shared_evidence(tmp_path):
     import base64
     from types import SimpleNamespace
 
-    from tau2.data_model.diagnostics import DiagnosticEvidence
-    from tau2.data_model.message import AssistantMessage, Tick, UserMessage
-    from tau2.diagnostics.collect import collect_audio
-    from tau2.diagnostics.voice import evaluate_voice
+    from realbench.data_model.diagnostics import DiagnosticEvidence
+    from realbench.data_model.message import AssistantMessage, Tick, UserMessage
+    from realbench.diagnostics.collect import collect_audio
+    from realbench.diagnostics.voice import evaluate_voice
 
     fmt = TELEPHONY_AUDIO_FORMAT.model_dump(mode="json")
     tick = Tick(
@@ -263,7 +267,7 @@ def test_voice_metric_uses_precise_shared_evidence(tmp_path):
                     dict(
                         role="user",
                         user_event_kind="formal",
-                        user_event_version="tau-user-audio-events/1",
+                        user_event_version="realbench-user-audio-events/1",
                         start=10.005,
                         end=10.055,
                         speech_intervals=[[10.005, 10.055]],

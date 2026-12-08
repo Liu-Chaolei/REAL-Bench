@@ -6,19 +6,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-from tau2.data_model.message import Tick, UserMessage
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.diagnostics.collect import delivered_inputs, runtime_facts
-from tau2.diagnostics.conciseness.evaluator import _audio_stats
-from tau2.diagnostics.media import read_media_activity
-from tau2.diagnostics.request_changes import (
+from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+from realbench.data_model.message import Tick, UserMessage
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.diagnostics.collect import delivered_inputs, runtime_facts
+from realbench.diagnostics.conciseness.evaluator import _audio_stats
+from realbench.diagnostics.media import read_media_activity
+from realbench.diagnostics.request_changes import (
     feedback_evidence,
     management_events,
     request_relations,
 )
-from tau2.metrics.active.persistent_task.evaluator import score_persistent_task
-from tau2.metrics.active.persistent_task.variant_evaluator import (
+from realbench.metrics.active.persistent_task.evaluator import score_persistent_task
+from realbench.metrics.active.persistent_task.variant_evaluator import (
     score_interaction_variant,
 )
 
@@ -166,7 +166,7 @@ def test_audio_facts_do_not_require_user_classification_or_voice_scores(
     def forbidden(*args):
         pytest.fail("Audio facts must not invoke a voice scorer")
 
-    monkeypatch.setattr("tau2.diagnostics.voice.evaluate_voice", forbidden)
+    monkeypatch.setattr("realbench.diagnostics.voice.evaluate_voice", forbidden)
     activity = {} if intervals is None else {"agent_intervals": intervals}
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -194,12 +194,12 @@ def test_audio_facts_do_not_require_user_classification_or_voice_scores(
 def test_historical_audio_uses_existing_vad_and_preserves_channel_gaps(
     tmp_path, monkeypatch
 ):
-    from tau2.data_model.audio import AudioEncoding, AudioFormat
+    from realbench.data_model.audio import AudioEncoding, AudioFormat
 
     fmt = AudioFormat(encoding=AudioEncoding.PCM_S16LE, sample_rate=16000, channels=1)
     (tmp_path / "agent.audio").write_bytes(bytes(64000))
     monkeypatch.setattr(
-        "tau2.voice.audio_activity.detect_speech", lambda *args: [[0.5, 1.5]]
+        "realbench.voice.audio_activity.detect_speech", lambda *args: [[0.5, 1.5]]
     )
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -255,8 +255,8 @@ def test_json_summary_scores_without_a_runtime(variant):
 
 
 def test_suite_regrades_saved_facts_without_an_embedded_score(tmp_path):
-    from tau2.diagnostics.config import MetricsConfig
-    from tau2.diagnostics.suite import evaluate_evidence
+    from realbench.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.suite import evaluate_evidence
 
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -278,9 +278,9 @@ def test_suite_regrades_saved_facts_without_an_embedded_score(tmp_path):
 
 
 def test_saved_diagnostic_package_contains_runtime_facts_and_request_source(tmp_path):
-    from tau2.data_model.simulation import SimulationRun
-    from tau2.diagnostics.collect import finalize_evidence
-    from tau2.diagnostics.suite import load_evidence
+    from realbench.data_model.simulation import SimulationRun
+    from realbench.diagnostics.collect import finalize_evidence
+    from realbench.diagnostics.suite import load_evidence
 
     simulation = SimulationRun(
         id="s",

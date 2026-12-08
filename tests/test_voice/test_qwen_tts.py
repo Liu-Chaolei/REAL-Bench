@@ -8,17 +8,17 @@ import httpx
 import pytest
 from tenacity import wait_none
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.data_model.run_config import AudioNativeConfig
-from tau2.data_model.simulation import VoiceRunConfig
-from tau2.data_model.user_simulation import UserSimulationConfig
-from tau2.data_model.voice import QwenTTSConfig, SynthesisConfig
-from tau2.domains.gaia2.language_runtime import task_context
-from tau2.registry import registry
-from tau2.runner.batch import make_voice_run_settings
-from tau2.runner.build import build_voice_user
-from tau2.voice.mimo import pcm_wav
-from tau2.voice.synthesis.synthesize import synthesize_voice
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.simulation import VoiceRunConfig
+from realbench.data_model.user_simulation import UserSimulationConfig
+from realbench.data_model.voice import QwenTTSConfig, SynthesisConfig
+from realbench.domains.gaia2.language_runtime import task_context
+from realbench.registry import registry
+from realbench.runner.batch import make_voice_run_settings
+from realbench.runner.build import build_voice_user
+from realbench.voice.mimo import pcm_wav
+from realbench.voice.synthesis.synthesize import synthesize_voice
 
 
 @pytest.mark.parametrize(
@@ -36,7 +36,7 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
     # This builder test uses a constructor double, not local playback hardware.
     monkeypatch.setitem(
         sys.modules,
-        "tau2.user.user_simulator_streaming",
+        "realbench.user.user_simulator_streaming",
         SimpleNamespace(
             VoiceStreamingUserSimulator=lambda **kwargs: SimpleNamespace(**kwargs)
         ),
@@ -73,18 +73,24 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
     )
     config = config.model_copy(update={"audio_native_config": audio})
     settings, _ = make_voice_run_settings(config)
+    session = SimpleNamespace(scene={"speaker_refs": ["reference.wav"]})
     user = build_voice_user(
         registry.get_env_constructor("gaia2")(task=task, allow_unverified=True),
         task,
         audio,
         language_context=context,
         voice_settings=settings,
+        saasr_session=session,
     )
     synthesis = SynthesisConfig.model_validate_json(
-        user.voice_settings.synthesis_config.model_dump_json()
+        user.interaction_insert_config.model_dump_json()
     )
     assert isinstance(synthesis.provider_config, QwenTTSConfig)
-    assert user.voice_settings.speech_environment.voice_id == expected
+    assert (
+        user.voice_settings.speech_environment.voice_id
+        == "saasr:reference:reference.wav"
+    )
+    assert synthesis.provider_config.voice_id == expected
     assert synthesis.provider_config.voice_id != context.persona.voice.voice_id
     text = "Read [reference] 123 exactly."
     calls = []
@@ -105,18 +111,20 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
 
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.qwen_tts.httpx.Client",
+        "realbench.voice.qwen_tts.httpx.Client",
         lambda **kw: client_type(transport=httpx.MockTransport(reply), **kw),
     )
     result = synthesize_voice(text, synthesis.provider, synthesis.provider_config)
+    pcm, metadata = session.foreground_synthesizer(text)
+    assert pcm == result.data and metadata["provider"] == "qwen"
     assert result.format.is_pcm16 and result.format.sample_rate == 16000
     assert result.duration == pytest.approx(0.1, abs=0.001)
-    assert calls == ["POST", "GET"]
+    assert calls == ["POST", "GET"] * 2
 
 
 def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
     """Retry logs can retain the HTTP status."""
-    from tau2.voice.qwen_tts import QwenTTSError, synthesize_qwen
+    from realbench.voice.qwen_tts import QwenTTSError, synthesize_qwen
 
     (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
     config = QwenTTSConfig(
@@ -125,7 +133,7 @@ def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
     )
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.qwen_tts.httpx.Client",
+        "realbench.voice.qwen_tts.httpx.Client",
         lambda **kw: client_type(
             transport=httpx.MockTransport(
                 lambda request: httpx.Response(
@@ -141,7 +149,7 @@ def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):
 
 
 def test_qwen_tts_does_not_retry_identical_http_400(monkeypatch, tmp_path):
-    from tau2.voice.qwen_tts import QwenTTSError
+    from realbench.voice.qwen_tts import QwenTTSError
 
     (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic\n")
     config = QwenTTSConfig(
@@ -156,7 +164,7 @@ def test_qwen_tts_does_not_retry_identical_http_400(monkeypatch, tmp_path):
 
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.qwen_tts.httpx.Client",
+        "realbench.voice.qwen_tts.httpx.Client",
         lambda **kw: client_type(transport=httpx.MockTransport(reject), **kw),
     )
     with pytest.raises(QwenTTSError, match="InvalidParameter"):

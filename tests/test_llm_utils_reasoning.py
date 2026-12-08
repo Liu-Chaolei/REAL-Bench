@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import tau2.utils.llm_utils as llm_utils
-from tau2.data_model.message import Message, SystemMessage, UserMessage
+import realbench.utils.llm_utils as llm_utils
+from realbench.data_model.message import Message, SystemMessage, UserMessage
 
 
 @pytest.fixture

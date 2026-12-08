@@ -4,17 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from tau2.data_model.simulation import Results
-from tau2.domains.gaia2.recorded import archive_data, validate_recorded_data
+from realbench.data_model.simulation import Results
+from realbench.domains.gaia2.recorded import archive_data, validate_recorded_data
 
 
 def test_archived_data_verifies_embedded_tasks_and_rejects_tampering(tmp_path):
-    from tau2.data_model.simulation import Info, SimulationRun
-    from tau2.domains.gaia2.environment import get_tasks
-    from tau2.environment.environment import EnvironmentInfo
+    from realbench.data_model.simulation import Info, SimulationRun
+    from realbench.domains.gaia2.environment import get_tasks
+    from realbench.environment.environment import EnvironmentInfo
 
     task = get_tasks()[0]
-    root = archive_data(Path("data/tau2/domains/gaia2"), tmp_path / "archive")
+    root = archive_data(Path("data/realbench/domains/gaia2"), tmp_path / "archive")
     result = Results(
         info=Info(
             git_commit="test",
@@ -49,7 +49,7 @@ def test_archived_data_verifies_embedded_tasks_and_rejects_tampering(tmp_path):
 
 
 def test_strict_replay_normalizes_only_unordered_participant_membership():
-    from tau2.domains.gaia2.tools import Gaia2Tools
+    from realbench.domains.gaia2.tools import Gaia2Tools
 
     left = [
         {

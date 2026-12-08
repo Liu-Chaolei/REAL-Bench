@@ -5,7 +5,7 @@ of the old Landlock ABI 1 rules. Normal cross-directory rename and hard-link
 operations within the trial directory are restored on the current 5.15 kernel.
 The historical 0.1.0 result is retained in [VALIDATION-landlock.md](VALIDATION-landlock.md).
 
-- Image: `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.2.0`.
+- Image: `0.2.0`.
 - Image ID: `sha256:08683514d85f02ee57876952569b2b1aec046ad492d0828b1737e3d50311d52e`.
 - Unmodified Qwen source: `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`.
 - Qwen Code `0.26.0`; selected real config remains DashScope

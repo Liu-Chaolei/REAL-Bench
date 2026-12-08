@@ -1,22 +1,22 @@
 # 精简反馈评测
 
-`conciseness` 按用户实际提出的请求评价必答点覆盖和表达长度。当前版本为 `tau-feedback-conciseness/4`，输出 `required_coverage`、`length_efficiency`、`feedback_score`。适用范围为有对话证据和可靠请求边界的 Gaia2 运行。
+`conciseness` 按用户实际提出的请求评价必答点覆盖和表达长度。当前版本为 `realbench-feedback-conciseness/4`，输出 `required_coverage`、`length_efficiency`、`feedback_score`。适用范围为有对话证据和可靠请求边界的 Gaia2 运行。
 
 ## 离线运行
 
 ```bash
-UV_FROZEN=1 uv run tau2 metrics run RUN_DIR \
+UV_FROZEN=1 uv run realbench metrics run RUN_DIR \
   --config examples/concise-feedback.yaml --only conciseness --dry-run
-UV_FROZEN=1 uv run tau2 metrics run RUN_DIR \
+UV_FROZEN=1 uv run realbench metrics run RUN_DIR \
   --config examples/concise-feedback.yaml --only conciseness
-UV_FROZEN=1 uv run tau2 metrics summarize RUN_DIR
-UV_FROZEN=1 uv run tau2 metrics export RUN_DIR --output feedback-report.json
+UV_FROZEN=1 uv run realbench metrics summarize RUN_DIR
+UV_FROZEN=1 uv run realbench metrics export RUN_DIR --output feedback-report.json
 ```
 
 英文运行可使用：
 
 ```bash
-UV_FROZEN=1 uv run tau2 metrics run RUN_DIR \
+UV_FROZEN=1 uv run realbench metrics run RUN_DIR \
   --config examples/concise-feedback.en.yaml --only conciseness
 ```
 
@@ -32,7 +32,7 @@ dry-run、summarize、export 不调用模型。dry-run 给出可用窗口、不�
 
 有部分播放的发言时，使用可靠转写判断已交付的要求和已覆盖的要点，并把用户实际听到的回复文字计入长度。`complete` 保留在发言记录中。回复转写缺失或无法对齐时，仍核对有证据的要点，将可能受缺失转写影响的遗漏记为不确定。`response_length_complete=false` 表示当前长度只覆盖可靠转写，长度效率和综合分留空。
 
-适配器、缓冲与共享转写使用 response 级取消证据及时间范围约束记录音频截断。 [反馈链路审计](feedback-pipeline-audit.md)
+适配器、缓冲与共享转写使用 response 级取消证据及时间范围约束记录音频截断。 [反馈链路审计](archive/feedback-pipeline-audit.md)
 
 清单记录用户需要哪些内容。比如用户问「最常见的名字是什么」，清单记录「说出最常见的名字」。每个要点引用相关用户发言，并标记为必答或可选，同义要点按组去重。裁判输入使用对话文本，工具调用、工具结果和状态快照已从输入移除。
 
@@ -72,7 +72,7 @@ feedback_score = 100 * F3
 导出不调用模型：
 
 ```bash
-UV_FROZEN=1 uv run tau2 metrics feedback-review RUN_DIR --output reviews.json
+UV_FROZEN=1 uv run realbench metrics feedback-review RUN_DIR --output reviews.json
 ```
 
 导出的 `blind_input` 供评审员先独立确定信息义务，之后再看 `candidate_replies`。不可用窗口放入 `excluded` 并保留原因。task 哈希分配约 80% development、20% validation，同一任务的全部窗口/trial 必须属于同一 split。
@@ -94,7 +94,7 @@ UV_FROZEN=1 uv run tau2 metrics feedback-review RUN_DIR --output reviews.json
 两个评审员分别提供自然、完整的精练反馈，确认清单和计数；计数分歧需要先复核。系统不会生成“人工已审核”的样本。若对自动清单有异议，应先修正 rubric 并重新验证，而不是盲目批准。
 
 ```bash
-UV_FROZEN=1 uv run tau2 metrics feedback-calibrate reviews.json \
+UV_FROZEN=1 uv run realbench metrics feedback-calibrate reviews.json \
   --id zh-feedback-v1 --provenance 'Reviewed development set, 2026-11' \
   --output calibration.json
 ```
@@ -116,7 +116,7 @@ conciseness:
 
 ## 审计与兼容
 
-每个评分 profile 的 `conciseness/` 下保存窗口投影、两阶段输入、冻结信息点、原始标签、引用校验和窗口分数。复用现有 `diagnostics/evaluations/<profile>/`、summary 和 `tau2 view`。
+每个评分 profile 的 `conciseness/` 下保存窗口投影、两阶段输入、冻结信息点、原始标签、引用校验和窗口分数。复用现有 `diagnostics/evaluations/<profile>/`、summary 和 `realbench view`。
 
 跨其他 measures/预算变化复用的成功信息点与请求缓存位于 `diagnostics/conciseness-cache/`。失败解析不进入成功缓存，模型原始输出保留在 `requests/attempts/`；API 失败按类型记录，显式重跑可追踪新 attempt。
 

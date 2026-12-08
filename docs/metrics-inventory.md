@@ -10,10 +10,10 @@
 
 | 来源／模块 | 当前实际指标 | 评价内容 |
 | --- | --- | --- |
-| 环境评分 | `ENV_ASSERTION` | 环境目标是否达成；汇总字段为 `environment.env_assertion` |
+| 整题主指标 | `ARE` | 参考写操作与实际投递回复的逐轮判定，汇总字段为 `outcome.are` |
 | `intent` | 批量 `macro_f1` | 用户需求与实际后台任务之间的准确性、完整性；precision、recall 留在明细 |
 | `execution` | `total` | 工具选择、参数、依赖顺序和执行效果的加权总分；四个分项留在明细，权重为 25/35/10/30 |
-| `voice` | `latency`、`responsiveness`、`interrupt`、`selectivity` | τ-Voice 风格的四个语音交互聚合维度 |
+| `voice` | `latency`、`responsiveness`、`interrupt`、`selectivity` | REAL-Bench Voice 风格的四个语音交互聚合维度 |
 | `state_interaction` | `progressivity.forward_rate`、`grounding.consistent_rate` | 是否推进相关工作，以及 Agent 发言是否与当时可见的状态和证据一致 |
 | `conciseness` | `feedback_score` | 必要反馈覆盖与长度效率的 F3 综合分；两项留在明细 |
 
@@ -43,22 +43,22 @@
 
 | 家族 | 保留内容 | 当前计算口径 | 来源说明 |
 | --- | --- | --- | --- |
-| 任务结果 | ENV_ASSERTION、avg_reward、pass^k | Gaia2 单次只展示明确 ENV_ASSERTION；reward 仅作轨迹兼容字段，avg_reward/pass^k 暂留原计算；必要反馈信息由 required_coverage 评价，不自动进入 reward；平均奖励先同题平均，再对题平均；pass^k = C(s,k)/C(n,k) | τ-bench 框架及本地 Gaia2 适配 |
+| 任务结果 | ARE、avg_reward、pass^k | 单次记录 ARE 及逐轮判定。平均分先同题平均，再对题平均。pass^k = C(s,k)/C(n,k) | Meta Gaia2 verifier 及 REAL-Bench 适配 |
 | 需求理解 | precision、recall、单次 f1、macro_f1 | P 为反向匹配比例，R 为正向匹配比例；F1=2PR/(P+R)；批量 P/R/F1 按题等权 | REAL-Bench 移植及本地适配 |
 | 执行质量 | tools、parameters、order、effects | 单次定义及 25/35/10/30 权重保持现状；批量分项按题等权；总分按相同适用范围分组 | REAL-Bench/ARE 相关实现及本地适配 |
 | 后台请求完成 | completion_score | 沿用原后台结果与回复的总判断；后台结果 passed、回复 passed/未评价及理由进入 evaluation_log，不单独作为性能分 | 本地扩展 |
-| 统一语音交互 | response_latency_mean、response_latency_p90、response_rate、yield_latency_mean、yield_rate、agent_interruption_event_rate、agent_interrupted_turn_rate、speech_overlap_duration、on_time_rate、三项 selectivity | 正式发言分母；只有用户结束后的新 Agent 发言分组才是响应；持续旧发言不算 0 秒响应；1 秒静音确认让话，无及时期限；原始声音计算重叠；普通指标题目等权，P90 题目／试验等权加权分位数 | τ-voice、REAL-Bench/EVA 来源及本地统一定义 |
+| 统一语音交互 | response_latency_mean、response_latency_p90、response_rate、yield_latency_mean、yield_rate、agent_interruption_event_rate、agent_interrupted_turn_rate、speech_overlap_duration、on_time_rate、三项 selectivity | 正式发言分母；只有用户结束后的新 Agent 发言分组才是响应；持续旧发言不算 0 秒响应；1 秒静音确认让话，无及时期限；原始声音计算重叠；普通指标题目等权，P90 题目／试验等权加权分位数 | REAL-Bench Voice、REAL-Bench/EVA 来源及本地统一定义 |
 | 状态交互 | progressivity.forward_rate、grounding.consistent_rate | 按事件判断可见状态。推进率按窗口统计，Grounding 为一致的 Agent 发言事件数除以全部 Agent 发言事件数，无法判定的事件也计入分母。同题试验平均后题目等权 | 通用状态管理与语义解释，本地实现 |
 | 精简反馈 | required_coverage、length_efficiency、feedback_score | 从用户发言提取必答点，按回复是否提供所需信息计覆盖，结合回复长度计算 F3。批量按题等权。中文初始长度预算为 10+20N，英文为 15+30N | 本地诊断实现 |
 | 隐藏信息 | hidden_ask_rate | asked hidden nodes / hidden nodes；批量按题等权 | 本地隐藏信息扩展 |
 
-“本地实现”描述代码来源层次，不证明指标思想为个人原创。外部来源清单见 `src/tau2/diagnostics/SOURCE.json`。
+“本地实现”描述代码来源层次，不证明指标思想为个人原创。外部来源清单见 `src/realbench/diagnostics/SOURCE.json`。
 
-新记录统一输出 `voice_interaction` 的 12 项指标。事件打断率按 Agent 主动打断事件计数，轮次打断率按至少被主动打断一次的正式发言计数，两者分母都为正式发言数；事件率可大于 1。
+新记录统一输出 `voice_interaction` 的 12 项指标。用户在一轮正式发言中正在发声时，Agent 新开口计为主动打断。停顿中开口留在 `evaluation_log.agent_starts_during_user_pause`。事件打断率按主动打断事件计数，轮次打断率按至少被打断一次的正式发言计数，两者分母都为正式发言数。事件率可大于 1。
 
 On Time Rate 统计用户结束后新发言分组产生的已回应样本，取消 0.2 秒下限；所有请求统一上限 2.75 秒，不依赖工具调用或工具上下文。让话要求连续 1 秒静音确认，延迟记到实际停声点，无 2 秒及时期限；末尾无法确认的静音记录观察不足。
 
-历史记录沿用原版本解释，缺少来源分类的轨迹不冒充新口径。实施记录见 [语音指标合并计划](voice-interaction-metrics-unification-plan.md)。
+历史记录沿用原版本解释，缺少来源分类的轨迹不冒充新口径。实施记录见 [语音指标合并计划](archive/voice-interaction-metrics-unification-plan.md)。
 
 ## 2. 取消项
 
@@ -77,9 +77,9 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 
 旧 ACTION/NL/COMMUNICATE 的其他领域共用评分器仍然存在。独立 judge suite、naturalness/fidelity/tool_use、语言专项 judge、候选目录和 authoring 已删除；历史结果文件保留。通话质量计算只读语音 ticks，不依赖裁判结果。
 
-现行 Gaia2 题目与阶段的 `reward_basis` 已清理停用项。环境断言仍按原有声明参与评分，参考回复和约束文本留在题目中供相应的诊断与兼容路径读取。
+Gaia2 整题评分使用执行日志与任务参考事件。历史结果保留原有分数和判定明细。
 
-通话级 `selectivity`（三类错误合计超过 3 次）已删除，相关质量 sidecar 只保留调用身份和运行日志，没有空的性能块。语音新口径版本为 `tau-voice-interaction/4`；旧版本单独汇总，不重评分。
+通话级 `selectivity`（三类错误合计超过 3 次）已删除，相关质量 sidecar 只保留调用身份和运行日志，没有空的性能块。语音新口径版本为 `realbench-voice-interaction/5`。历史评分保留原始版本和数值。
 
 ## 3. 评测日志
 
@@ -96,11 +96,11 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 
 ## 4. 输出与汇总
 
-`tau2 metrics run/summarize` 默认打印能力指标。完整报告（包含日志）写在原有 `diagnostics/report.json` 或通过 `--output` 保存；`tau2 metrics export` 输出完整 JSON。
+`realbench metrics run/summarize` 默认打印能力指标。完整报告（包含日志）写在原有 `diagnostics/report.json` 或通过 `--output` 保存；`realbench metrics export` 输出完整 JSON。
 
 ```json
 {
-  "version": "tau-real-diagnostics/2",
+  "version": "realbench-real-diagnostics/2",
   "metrics": {"intent": {"macro_f1": 0.74}},
   "evaluation_log": {
     "total_trials": 10,
@@ -129,4 +129,10 @@ On Time Rate 统计用户结束后新发言分组产生的已回应样本，取�
 本次验证使用离线小用例和 mock，不向评测运行中添加验收流程，不重新生成或封存数据，不调用真实模型。
 
 
-状态交互 v2 已接入同次诊断报告，需在 measures 中显式选择 `state_interaction`。语义解释使用该角色的模型配置；在线与离线 State 评分均不设裁判请求数量上限，保留实际请求计数，不消耗其他诊断的共享请求预算。发言有用性不再作为当前统一配置的评测项；历史 interaction 结果仍可读取。实现说明见 [状态交互实施记录](state-interaction-implementation-plan.md)。
+状态交互 v2 已接入同次诊断报告，需在 measures 中显式选择 `state_interaction`。语义解释使用该角色的模型配置；在线与离线 State 评分均不设裁判请求数量上限，保留实际请求计数，不消耗其他诊断的共享请求预算。发言有用性不再作为当前统一配置的评测项；历史 interaction 结果仍可读取。实现说明见 [状态交互实施记录](archive/state-interaction-implementation-plan.md)。
+
+可通过 `state_management: window_graph` 启用逐窗更新。预置图从本地读取，动态图由首个完整用户请求建立。每次更新提供当前图和窗口证据，同一窗口内重复的工具参数和结果正文用事件序号引用。模型返回变化的节点、证据序号和当前回复的 Grounding，代码将变化合并到当前图并沿用已有的依赖和完成证据校验。完整状态图保存在 `state_graph.json`，评分文件记录各窗口的状态变化。 [示例配置](../examples/state-window-graph.yaml)
+
+```bash
+realbench metrics run data/results/<run> --config examples/state-window-graph.yaml --only state_interaction
+```

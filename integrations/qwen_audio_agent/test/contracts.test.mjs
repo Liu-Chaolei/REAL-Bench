@@ -12,13 +12,13 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { ToolBroker, serveMcp, gatewayMedia } from '../core.mjs'
 
-const root = process.env.TAU_QWEN_TEST_ROOT
-const options = { skip: !root && 'Set TAU_QWEN_TEST_ROOT to an installed, unmodified Qwen checkout' }
+const root = process.env.REALBENCH_QWEN_TEST_ROOT
+const options = { skip: !root && 'Set REALBENCH_QWEN_TEST_ROOT to an installed, unmodified Qwen checkout' }
 
 test('native Qwen Code connects to user-configured business MCP tools', {
-  skip: !process.env.TAU_QWEN_CODE_TEST && 'Run inside the built image with native Qwen Code',
+  skip: !process.env.REALBENCH_QWEN_CODE_TEST && 'Run inside the built image with native Qwen Code',
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'tau-native-mcp-'))
+  const directory = await mkdtemp(join(tmpdir(), 'realbench-native-mcp-'))
   const broker = new ToolBroker({ tools: [{ name: 'read_order', description: 'Read',
     parameters: { type: 'object', properties: {} } }], policy: 'Public policy', send() {}, timeoutMs: 1000 })
   const server = createServer((request, response) => serveMcp(request, response, broker))
@@ -29,7 +29,7 @@ test('native Qwen Code connects to user-configured business MCP tools', {
   try {
     await mkdir(qwenHome)
     await writeFile(settingsPath, JSON.stringify({
-      mcpServers: { tau: { httpUrl: `http://127.0.0.1:${server.address().port}/mcp` } },
+      mcpServers: { realbench: { httpUrl: `http://127.0.0.1:${server.address().port}/mcp` } },
     }))
     const output = await promisify(execFile)('qwen', ['mcp', 'list'], { cwd: directory, timeout: 30000, env: { ...process.env, QWEN_HOME: qwenHome, QWEN_RUNTIME_DIR: join(directory, 'runtime') } })
     assert.equal(broker.connected, true, `Native Qwen Code must connect to MCP: ${output.stdout} ${output.stderr}`)
@@ -59,7 +59,7 @@ test('official MCP client discovers and calls the bridge', options, async () => 
   const server = createServer((request, response) => serveMcp(request, response, broker))
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  const client = new Client({ name: 'tau-contract', version: '1.0.0' })
+  const client = new Client({ name: 'realbench-contract', version: '1.0.0' })
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${server.address().port}/mcp`)))
     assert.equal((await client.listTools()).tools[0].name, 'read_order')
@@ -104,7 +104,7 @@ test('native Qwen GCP SDK and parser accept bridge audio and playback', options,
   await once(server, 'listening')
   const client = new GatewayClient({
     url: `ws://127.0.0.1:${server.address().port}`, createSocket: url => new WebSocket(url),
-    clientType: 'tau-voice', reconnect: false,
+    clientType: 'realbench-voice', reconnect: false,
     capabilities: ['input.audio', 'playback.receipts', 'permissions.respond', 'tasks.input.respond', 'session.heartbeat'],
     configure: { voiceEnabled: true, inputEnabled: true, outputEnabled: true, textOnly: false },
     onEvent(event) {

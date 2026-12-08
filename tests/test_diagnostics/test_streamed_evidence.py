@@ -6,20 +6,25 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage, UserMessage
-from tau2.data_model.simulation import SimulationRun
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.data_model.transcript import LiveTranscriptTick
-from tau2.diagnostics.collect import EvidenceRecorder, finalize_evidence
-from tau2.diagnostics.config import MetricsConfig
-from tau2.diagnostics.state.capture import CAPTURE_VERSION
-from tau2.diagnostics.state.events import recorded_events
-from tau2.diagnostics.state.models import Interpretation
-from tau2.diagnostics.state.projector import PROJECTOR_VERSION, project_state
-from tau2.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
-from tau2.diagnostics.state.sidecar import StateShadowWorker
-from tau2.diagnostics.suite import evaluate_evidence, load_evidence
+from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+from realbench.data_model.message import (
+    AssistantMessage,
+    ToolCall,
+    ToolMessage,
+    UserMessage,
+)
+from realbench.data_model.simulation import SimulationRun
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.data_model.transcript import LiveTranscriptTick
+from realbench.diagnostics.collect import EvidenceRecorder, finalize_evidence
+from realbench.diagnostics.config import MetricsConfig
+from realbench.diagnostics.state.capture import CAPTURE_VERSION
+from realbench.diagnostics.state.events import recorded_events
+from realbench.diagnostics.state.models import Interpretation
+from realbench.diagnostics.state.projector import PROJECTOR_VERSION, project_state
+from realbench.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
+from realbench.diagnostics.state.sidecar import StateShadowWorker
+from realbench.diagnostics.suite import evaluate_evidence, load_evidence
 
 
 @pytest.fixture
@@ -69,14 +74,11 @@ def live(*fragments):
 
 
 def test_state_gets_full_caller_utterance_and_never_just_final_letters(recorder):
-    received = []
-    recorder.set_state_event_sink(received.append)
     feed(recorder, speech("Give me the first "))
     feed(recorder, speech("name of the contac"))
-    assert received == []
+    assert recorder.state_events == []
     feed(recorder, speech("t.", final=True))
-    assert len(received) == 1
-    event = received[0]
+    (event,) = recorder.state_events
     assert event["content"] == "Give me the first name of the contact."
     assert event["metadata"]["incomplete"] is False
     assert event["timestamp"] == pytest.approx(100.6)
@@ -139,10 +141,10 @@ def test_delivered_silent_gold_prefix_does_not_mark_complete_speech_partial(reco
 
 @pytest.mark.parametrize("final_asr", [False, True])
 def test_orchestrator_records_only_chunks_actually_consumed(recorder, final_asr):
-    from tau2.environment.db import DB
-    from tau2.environment.environment import Environment
-    from tau2.environment.toolkit import ToolKitBase
-    from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+    from realbench.environment.db import DB
+    from realbench.environment.environment import Environment
+    from realbench.environment.toolkit import ToolKitBase
+    from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
 
     chunks = iter(
         [
@@ -292,7 +294,7 @@ def test_background_metadata_never_becomes_a_formal_user_goal(recorder):
 
 def test_mixed_events_are_sealed_once_with_full_dialogue(recorder, monkeypatch):
     monkeypatch.setattr(
-        "tau2.diagnostics.collect.collect_audio",
+        "realbench.diagnostics.collect.collect_audio",
         lambda *args: {"activity": {"origin": 100}, "status": "collected"},
     )
     feed(recorder, speech("Find the "))
@@ -437,7 +439,7 @@ def test_captured_dialogue_keeps_its_clock_and_is_not_rebuilt_from_snapshots(aud
     [
         (None, PROJECTOR_VERSION, INTERPRETATION_PROTOCOL_VERSION, False),
         (
-            "tau-state-dialogue-capture/1",
+            "realbench-state-dialogue-capture/1",
             PROJECTOR_VERSION,
             INTERPRETATION_PROTOCOL_VERSION,
             False,
@@ -445,12 +447,12 @@ def test_captured_dialogue_keeps_its_clock_and_is_not_rebuilt_from_snapshots(aud
         (CAPTURE_VERSION, None, INTERPRETATION_PROTOCOL_VERSION, False),
         (
             CAPTURE_VERSION,
-            "tau-dialogue-state/2",
+            "realbench-dialogue-state/2",
             INTERPRETATION_PROTOCOL_VERSION,
             False,
         ),
         (CAPTURE_VERSION, PROJECTOR_VERSION, None, False),
-        (CAPTURE_VERSION, PROJECTOR_VERSION, "tau-state-interpretation/1", False),
+        (CAPTURE_VERSION, PROJECTOR_VERSION, "realbench-state-interpretation/1", False),
         (CAPTURE_VERSION, PROJECTOR_VERSION, INTERPRETATION_PROTOCOL_VERSION, True),
     ],
 )
@@ -485,7 +487,7 @@ def test_sidecar_scores_require_current_capture_and_projector_versions(
         return {"status": "complete", "marker": "offline"}
 
     monkeypatch.setattr(
-        "tau2.diagnostics.state.metrics.evaluate_state_interaction", offline
+        "realbench.diagnostics.state.metrics.evaluate_state_interaction", offline
     )
     report = evaluate_evidence(
         Task(id="t", user_scenario=UserScenario(instructions="work")),

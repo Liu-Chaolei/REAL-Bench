@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.voice.transcription.played_audio.played_audio import (
+from realbench.voice.transcription.played_audio.played_audio import (
     SegmentedPlayedAudioTranscriber,
 )
-from tau2.voice.transcription.played_audio.qwen_streaming import (
+from realbench.voice.transcription.played_audio.qwen_streaming import (
     QwenStreamingPlayedAudioTranscriber,
 )
 

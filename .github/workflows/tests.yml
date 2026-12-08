@@ -1,6 +1,6 @@
 name: Tests
 
-# Key-free test suite: lint plus every tier that runs without provider API keys.
+# Lint and run offline benchmark tests.
 # Tests that call live models stay local.
 on:
   pull_request:
@@ -37,17 +37,20 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --extra dev --extra live --extra knowledge
+        run: uv sync --extra dev --extra live --extra gaia2 --extra diagnostics
 
       - name: Lint
-        run: uv run ruff check . && uv run ruff format --check src tests
+        run: uv run --no-sync ruff check . && uv run --no-sync ruff format --check src tests
 
       - name: Gaia2 and shared tests
         run: >
-          uv run pytest -q -n 8 -m "not slow"
+          uv run --no-sync pytest -q -n 8 -m "not slow and not live_api"
           tests/test_domains/test_gaia2 tests/test_evaluator tests/test_utils
           tests/test_runner tests/test_core_without_voice_extras.py
-          tests/test_scenario_runtime.py
+          tests/test_scenario_runtime.py tests/test_diagnostics
 
       - name: Voice tests (offline)
-        run: uv run pytest -q -n 8 tests/test_voice -m "not full_duplex_integration"
+        run: >
+          uv run --no-sync pytest -q -n 8
+          -m "not slow and not live_api and not full_duplex_integration"
+          tests/test_voice tests/test_streaming

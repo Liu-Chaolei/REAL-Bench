@@ -8,10 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence
-from tau2.data_model.simulation import RewardInfo, SimulationRun
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.runner.simulation import run_simulation
+from realbench.data_model.diagnostics import DiagnosticEvidence
+from realbench.data_model.message import AssistantMessage, ToolCall, ToolMessage
+from realbench.data_model.simulation import RewardInfo, SimulationRun
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.environment.environment import Environment
+from realbench.runner.simulation import run_simulation
 
 
 def prepared():
@@ -100,16 +102,18 @@ def test_saved_trajectory_and_evidence_precede_independent_graders(
         assert kwargs["precomputed"]["persistent_task"] is not None
         return {}
 
-    monkeypatch.setattr("tau2.diagnostics.collect.EvidenceRecorder", Recorder)
-    monkeypatch.setattr("tau2.diagnostics.collect.finalize_evidence", collect)
-    monkeypatch.setattr("tau2.diagnostics.suite.evaluate_evidence", diagnostics)
-    monkeypatch.setattr("tau2.runner.simulation.evaluate_simulation", grade("main"))
+    monkeypatch.setattr("realbench.diagnostics.collect.EvidenceRecorder", Recorder)
+    monkeypatch.setattr("realbench.diagnostics.collect.finalize_evidence", collect)
+    monkeypatch.setattr("realbench.diagnostics.suite.evaluate_evidence", diagnostics)
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.evaluator.score_persistent_task",
+        "realbench.runner.simulation.evaluate_simulation", grade("main")
+    )
+    monkeypatch.setattr(
+        "realbench.metrics.active.persistent_task.evaluator.score_persistent_task",
         grade("active"),
     )
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.variant_evaluator.score_interaction_variant",
+        "realbench.metrics.active.persistent_task.variant_evaluator.score_interaction_variant",
         grade("variant"),
     )
     result = run_simulation(
@@ -141,12 +145,13 @@ def test_save_failure_never_starts_a_grader(monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("A grader cannot precede successful persistence")
 
-    monkeypatch.setattr("tau2.runner.simulation.evaluate_simulation", forbidden)
+    monkeypatch.setattr("realbench.runner.simulation.evaluate_simulation", forbidden)
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.evaluator.score_persistent_task", forbidden
+        "realbench.metrics.active.persistent_task.evaluator.score_persistent_task",
+        forbidden,
     )
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.variant_evaluator.score_interaction_variant",
+        "realbench.metrics.active.persistent_task.variant_evaluator.score_interaction_variant",
         forbidden,
     )
 
@@ -163,10 +168,10 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     monkeypatch, tmp_path, concurrency, state_status
 ):
     """Final evidence is fixed; only state waits, and persistent is graded once."""
-    from tau2.diagnostics.intent.io import write_json
-    from tau2.diagnostics.state.capture import CAPTURE_VERSION
-    from tau2.diagnostics.state.projector import PROJECTOR_VERSION
-    from tau2.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
+    from realbench.diagnostics.intent.io import write_json
+    from realbench.diagnostics.state.capture import CAPTURE_VERSION
+    from realbench.diagnostics.state.projector import PROJECTOR_VERSION
+    from realbench.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
 
     sealed, release, independent, outcomes = (Event() for _ in range(4))
     context = ContextVar("test_grading_context")
@@ -176,17 +181,11 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
         def __init__(self, *args):
             pass
 
-        def set_state_event_sink(self, sink):
-            self.sink = sink
-
     class Worker:
         def __init__(self, task, recorder, config, directory, **kwargs):
             self.directory = directory
 
         def start(self):
-            pass
-
-        def submit(self, event):
             pass
 
         def close_and_drain(self):
@@ -233,17 +232,17 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     def offline_state(*args, **kwargs):
         pytest.fail("An online State run must not start offline scoring")
 
-    monkeypatch.setattr("tau2.diagnostics.collect.EvidenceRecorder", Recorder)
-    monkeypatch.setattr("tau2.diagnostics.collect.finalize_evidence", collect)
-    monkeypatch.setattr("tau2.diagnostics.state.sidecar.StateShadowWorker", Worker)
-    monkeypatch.setattr("tau2.runner.simulation.evaluate_simulation", formal)
+    monkeypatch.setattr("realbench.diagnostics.collect.EvidenceRecorder", Recorder)
+    monkeypatch.setattr("realbench.diagnostics.collect.finalize_evidence", collect)
+    monkeypatch.setattr("realbench.diagnostics.state.sidecar.StateShadowWorker", Worker)
+    monkeypatch.setattr("realbench.runner.simulation.evaluate_simulation", formal)
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.evaluator.score_persistent_task",
+        "realbench.metrics.active.persistent_task.evaluator.score_persistent_task",
         persistent,
     )
-    monkeypatch.setattr("tau2.diagnostics.voice.evaluate_voice", voice)
+    monkeypatch.setattr("realbench.diagnostics.voice.evaluate_voice", voice)
     monkeypatch.setattr(
-        "tau2.diagnostics.state.metrics.evaluate_state_interaction", offline_state
+        "realbench.diagnostics.state.metrics.evaluate_state_interaction", offline_state
     )
     orchestrator = prepared()
     orchestrator.environment.tools = SimpleNamespace(tools={})
@@ -286,46 +285,32 @@ def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
     monkeypatch, tmp_path
 ):
     """State processes every event without consuming the other metrics' budget."""
-    from tau2.diagnostics.state.models import Interpretation
+    from realbench.diagnostics.state.models import Interpretation
 
     state_processed = Event()
-    workers = []
+    state_budgets = []
     independent_budgets = []
-
-    class Recorder:
-        def __init__(self, *args):
-            self.operations, self.frames, self.errors = [], {}, []
-
-        def set_state_event_sink(self, sink):
-            self.sink = sink
-            workers.append(sink.__self__)
 
     orchestrator = prepared()
     simulation = orchestrator.run()
     simulation.info.pop("scenario_mechanisms")
+    simulation.messages = []
     orchestrator.environment.tools = SimpleNamespace(tools={})
 
     def run():
         for sequence in range(3):
-            orchestrator.environment.diagnostic_recorder.sink(
-                {
-                    "event_id": f"user:{sequence}",
-                    "sequence": sequence,
-                    "kind": "user_turn",
-                    "role": "user",
-                    "content": "Please continue",
-                }
+            orchestrator.environment.diagnostic_recorder.message_event(
+                "user_turn", "user", "Please continue", ["agent"], f"user:{sequence}"
             )
         assert state_processed.wait(3)
         return simulation
 
     def interpret(self, event, visible):
         self.model.budget.take()
+        state_budgets.append(self.model.budget)
         if event.sequence == 2:
             state_processed.set()
         return Interpretation()
-
-    evidence = DiagnosticEvidence(simulation_id="s", task_id="t", domain="gaia2")
 
     async def intent(evidence, config, directory, budget):
         budget.take()
@@ -338,23 +323,19 @@ def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
         return {"status": "measured"}
 
     orchestrator.run = run
-    monkeypatch.setattr("tau2.diagnostics.collect.EvidenceRecorder", Recorder)
     monkeypatch.setattr(
-        "tau2.diagnostics.collect.finalize_evidence", lambda *args: evidence
+        "realbench.diagnostics.state.semantic.SemanticInterpreter.interpret", interpret
+    )
+    monkeypatch.setattr("realbench.diagnostics.intent.call.evaluate_call", intent)
+    monkeypatch.setattr(
+        "realbench.diagnostics.conciseness.evaluator.evaluate_feedback", conciseness
     )
     monkeypatch.setattr(
-        "tau2.diagnostics.state.semantic.SemanticInterpreter.interpret", interpret
-    )
-    monkeypatch.setattr("tau2.diagnostics.intent.call.evaluate_call", intent)
-    monkeypatch.setattr(
-        "tau2.diagnostics.conciseness.evaluator.evaluate_feedback", conciseness
-    )
-    monkeypatch.setattr(
-        "tau2.runner.simulation.evaluate_simulation",
+        "realbench.runner.simulation.evaluate_simulation",
         lambda **kwargs: RewardInfo(reward=1),
     )
     monkeypatch.setattr(
-        "tau2.metrics.active.persistent_task.evaluator.score_persistent_task",
+        "realbench.metrics.active.persistent_task.evaluator.score_persistent_task",
         lambda *args: {"status": "measured", "completion_score": 1},
     )
     result = run_simulation(
@@ -372,10 +353,82 @@ def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
     assert summary["measures"]["conciseness"]["status"] == "measured"
     assert summary["measures"]["state_interaction"]["status"] == "complete"
     assert summary["measures"]["state_interaction"]["source"] == "online_full_sidecar"
-    state_budget = workers[0].request_budget
+    state_budget = state_budgets[0]
     assert state_budget.maximum is None
     assert state_budget.used == 3 and state_budget.closed
     assert len(independent_budgets) == 2
     assert independent_budgets[0] is independent_budgets[1]
     assert state_budget is not independent_budgets[0]
     assert summary["requests_this_run"] == independent_budgets[0].used == 2
+
+
+@pytest.mark.parametrize("mode", ["event", "window_graph"])
+def test_state_worker_failure_does_not_interrupt_tool_results(
+    monkeypatch, tmp_path, mode
+):
+    orchestrator = prepared()
+    simulation = orchestrator.run()
+    simulation.info = {}
+    environment = orchestrator.environment
+    environment.tools = SimpleNamespace(tools={})
+    environment.get_tools = lambda: []
+    environment._get_response = lambda call: ToolMessage(
+        id=call.id, requestor=call.requestor, role="tool", content="42"
+    )
+    worker_failed = Event()
+
+    def fail(*args, **kwargs):
+        worker_failed.set()
+        raise RuntimeError("State failure")
+
+    target = (
+        "sidecar.StateShadowWorker.submit"
+        if mode == "event"
+        else "window_graph.WindowGraphProjector.process"
+    )
+    monkeypatch.setattr(f"realbench.diagnostics.state.{target}", fail)
+    monkeypatch.setattr(
+        "realbench.runner.simulation.evaluate_simulation",
+        lambda **kwargs: RewardInfo(reward=1),
+    )
+
+    def run():
+        recorder = environment.diagnostic_recorder
+        recorder.message_event("agent_turn", "agent", "Let me check.", ["agent"])
+        assert worker_failed.wait(3)
+        call = ToolCall(id="lookup", name="Contacts__find", arguments={})
+        result = Environment.get_response(environment, call)
+        assert result.content == "42"
+        recorder.message_event("agent_turn", "agent", "It is 42.", ["agent"])
+        simulation.messages = [
+            AssistantMessage(role="assistant", content="Let me check."),
+            AssistantMessage(role="assistant", tool_calls=[call]),
+            result,
+            AssistantMessage(role="assistant", content="It is 42."),
+        ]
+        return simulation
+
+    orchestrator.run = run
+    result = run_simulation(
+        orchestrator,
+        diagnostics_dir=tmp_path,
+        metrics_config={
+            "measures": ["state_interaction"],
+            "state_management": mode,
+            "state_sidecar": "online_full",
+            "state_sidecar_stability_seconds": 0,
+        },
+    )
+
+    assert result.evaluation_status == "completed"
+    assert result.reward_info.reward == 1
+    assert "summary" in result.diagnostics_ref, result.diagnostics_ref
+    state = result.diagnostics_ref["summary"]["measures"]["state_interaction"]
+    assert state["status"] == "partial"
+    events = environment.diagnostic_recorder.state_events
+    assert [event["kind"] for event in events] == [
+        "agent_turn",
+        "tool_requested",
+        "tool_completed",
+        "agent_turn",
+    ]

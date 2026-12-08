@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from tau2.utils import api_config
+from realbench.utils import api_config
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def test_text_agent_and_review_use_the_shared_connections(shared_directory):
 def test_live_role_replaces_legacy_model_and_resolves_credentials(
     shared_directory, monkeypatch
 ):
-    from tau2.utils import llm_utils
+    from realbench.utils import llm_utils
 
     api = api_config.ApiConfiguration(shared_directory)
     monkeypatch.setattr(api_config, "get_api_configuration", lambda *a, **k: api)
@@ -80,11 +80,10 @@ def test_shipped_profiles_have_one_connection_source():
         "asr_model",
         "user_decision_llm",
     }
-    for directory in ("integrations/qwen_audio_agent", "requirements/bridge"):
-        for path in (root / directory).glob("config*.json"):
-            value = json.loads(path.read_text())
-            assert value["api_config_dir"] == "config", path
-            assert not (legacy_fields & value.keys()), path
+    for path in (root / "integrations/qwen_audio_agent").glob("config*.json"):
+        value = json.loads(path.read_text())
+        assert value["api_config_dir"] == "config", path
+        assert not (legacy_fields & value.keys()), path
     for path in (root / "examples").glob("real-metrics*.yaml"):
         value = yaml.safe_load(path.read_text())
         assert value["api_config_dir"] == "config", path

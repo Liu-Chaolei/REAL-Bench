@@ -12,12 +12,12 @@ after a programmatic field match and then uses the normal response path.
 The task set can be inspected through the Gaia2 CLI:
 
 ```bash
-UV_FROZEN=1 tau2 run --benchmark none --domain gaia2 \
+UV_FROZEN=1 realbench run --benchmark none --domain gaia2 \
   --task-set-name gaia2_hidden --task-split-name hidden_intent \
   --language en --num-trials 1 --num-tasks 5 --dry-run
 ```
 
-The task files live under `data/tau2/domains/gaia2/hidden/` and share the Gaia2
+The task files live under `data/realbench/domains/gaia2/hidden/` and share the Gaia2
 release manifest and snapshots.
 The package is loaded as a released task set by the normal runtime. Its hidden
 values apply to the initial stage. Later stages continue to use the existing
@@ -30,7 +30,7 @@ releases it for the User Simulator's next normal response.
 The mechanism can be smoke-tested with a small selection from the task set:
 
 ```bash
-UV_FROZEN=1 tau2 run --domain gaia2 \
+UV_FROZEN=1 realbench run --domain gaia2 \
   --task-set-name gaia2_hidden --task-split-name hidden_intent \
   --language en --num-trials 1 --num-tasks 5
 ```

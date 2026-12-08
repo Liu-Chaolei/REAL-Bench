@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-IMAGE = "docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.3.1"
+IMAGE = "realbench-qwen-agent:local"
 
 
 def main():
@@ -19,14 +19,14 @@ def main():
     here = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory(prefix=".platform-probe-", dir=here) as temp:
         marker = Path(temp) / "marker"
-        marker.write_text("tau-platform-test-marker")
+        marker.write_text("realbench-platform-test-marker")
         paths = [str(marker)]
         if str(marker).startswith("/aistor/hpc_stor03/"):
             paths.append(str(marker).removeprefix("/aistor"))
         elif str(marker).startswith("/hpc_stor03/"):
             paths.append("/aistor" + str(marker))
         paths = [path for path in paths if Path(path).exists()]
-        env = dict(os.environ, TAU_SANDBOX_TEST_PATHS=json.dumps(paths))
+        env = dict(os.environ, REALBENCH_SANDBOX_TEST_PATHS=json.dumps(paths))
         result = subprocess.run(
             [
                 "docker",
@@ -39,11 +39,11 @@ def main():
                 "--security-opt",
                 "systempaths=unconfined",
                 "--env",
-                "TAU_SANDBOX_TEST_PATHS",
+                "REALBENCH_SANDBOX_TEST_PATHS",
                 "--entrypoint",
                 "node",
                 args.image,
-                "/opt/tau-bridge/test/platform.mjs",
+                "/opt/realbench-bridge/test/platform.mjs",
             ],
             env=env,
             check=True,
@@ -51,7 +51,7 @@ def main():
             text=True,
         )
         print(result.stdout, end="")
-        if "TAU_PLATFORM_VERIFIED" not in result.stdout:
+        if "REALBENCH_PLATFORM_VERIFIED" not in result.stdout:
             raise RuntimeError(
                 "Platform confinement verification failed: " + result.stderr
             )

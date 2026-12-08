@@ -2,16 +2,16 @@ from types import SimpleNamespace
 
 import pytest
 
-import tau2.utils.llm_utils as llm_utils
-from tau2.data_model.message import (
+import realbench.utils.llm_utils as llm_utils
+from realbench.data_model.message import (
     AssistantMessage,
     Message,
     SystemMessage,
     ToolMessage,
     UserMessage,
 )
-from tau2.environment.tool import Tool, as_tool
-from tau2.utils.llm_utils import generate
+from realbench.environment.tool import Tool, as_tool
+from realbench.utils.llm_utils import generate
 
 
 @pytest.fixture

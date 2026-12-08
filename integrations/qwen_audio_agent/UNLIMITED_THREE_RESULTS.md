@@ -8,7 +8,7 @@
 
 `smoke` 默认使用 `--max-seconds 0`。它同时关闭对话 tick 上限与整次评测的实际运行超时；
 结果中 `audio_native_config.max_steps_seconds=0`，`info.max_steps=null`。
-普通 τ 运行的默认时长保持原设置；显式指定 `--max-steps-seconds 0` 可使用不限时模式。
+普通 REAL-Bench 运行的默认时长保持原设置；显式指定 `--max-steps-seconds 0` 可使用不限时模式。
 单个网络请求、启动失败和工具错误的终止机制仍保留。1200 秒的输出队列容量不限制通话总时长。
 
 ## 实际结果
@@ -41,7 +41,7 @@
 MiMo ASR `mimo-v2.5-asr` → `LLM_*` 配置的 `gpt-6.1-sol` → MiMo TTS `mimo-v2.5-tts`。
 后台使用 Qwen Code 0.26.0、MiniMax-M3 和原生权限流程。评测侧另用 MiMo 播放用户语音并转写实际播放的 Agent 音频。
 
-镜像为 `docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.4.0`，
+镜像为 `0.4.0`，
 镜像 ID 为 `sha256:3e9851710a827faa3b43381566fc6f44dd278e1fcfa7a217fddffb4845087efe`。
 Qwen 源码版本为 `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`。
 本轮没有修改 Qwen 源码、原生权限或用户私有配置文件，也没有重建镜像。
@@ -79,7 +79,7 @@ Qwen 源码版本为 `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`。
 
 ## 调度原因及修复建议
 
-问题位于 `src/tau2/user/user_simulator_streaming.py`：
+问题位于 `src/realbench/user/user_simulator_streaming.py`：
 
 1. `_start_generation()` 使用当时的对话快照，异步准备用户追问及 TTS。
 2. 准备期间，新的 Agent 语音和转写仍会继续进入评测。
@@ -119,6 +119,6 @@ Qwen 源码版本为 `d2a8dc45b9b49d560c876eb7ed449eb9b90df1b9`。
 ## 代码验证与复现
 
 最终相关回归检查 12 项通过；此前不限时、评分及断点续跑检查 14 项通过，二者有重叠。
-相关修改通过 Ruff 检查与格式检查，`git diff --check` 通过；τ 主 `uv.lock` 和 Qwen 工作区没有变更。
+相关修改通过 Ruff 检查与格式检查，`git diff --check` 通过；REAL-Bench 主 `uv.lock` 和 Qwen 工作区没有变更。
 
 现用启动方式见 [Qwen Audio Agent 指南](README.md)。

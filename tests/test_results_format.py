@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from tau2.data_model.simulation import (
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.simulation import (
     SIMULATIONS_DIR,
     Info,
     Results,
@@ -15,10 +16,10 @@ from tau2.data_model.simulation import (
     TerminationReason,
     UserInfo,
 )
-from tau2.data_model.tasks import EvaluationCriteria, Task, UserScenario
-from tau2.environment.environment import EnvironmentInfo
-from tau2.runner.checkpoint import create_checkpoint_fns, try_resume
-from tau2.utils.io_utils import load_results_dict
+from realbench.data_model.tasks import EvaluationCriteria, Task, UserScenario
+from realbench.environment.environment import EnvironmentInfo
+from realbench.runner.checkpoint import create_checkpoint_fns, try_resume
+from realbench.utils.io_utils import load_results_dict
 
 # ---- Fixtures ----
 
@@ -81,13 +82,14 @@ def sample_results():
 @pytest.mark.parametrize(
     "provider,preset", [("openai", None), ("livekit", "openai-thinking")]
 )
-def test_load_voice_results_serialized_by_main(tmp_path, format, provider, preset):
+def test_load_current_voice_results(tmp_path, format, provider, preset):
     payload = json.loads(
         (Path(__file__).parent / "fixtures/main_voice_results.json").read_text()
     )
-    payload["info"]["audio_native_config"].update(
-        provider=provider, cascaded_config_name=preset
+    audio = AudioNativeConfig(
+        provider=provider, cascaded_request={"preset": preset} if preset else None
     )
+    payload["info"]["audio_native_config"] = audio.model_dump(mode="json")
     path = tmp_path / "results.json"
     path.write_text(json.dumps(payload))
     if format == "dir":
@@ -111,11 +113,14 @@ def test_load_voice_results_serialized_by_main(tmp_path, format, provider, prese
         assert Results.model_validate_json(results.model_dump_json()) == results
 
 
-def test_legacy_audio_migration_does_not_ignore_unknown_fields(tmp_path):
+def test_voice_results_reject_unknown_audio_configuration(tmp_path):
     payload = json.loads(
         (Path(__file__).parent / "fixtures/main_voice_results.json").read_text()
     )
-    payload["info"]["audio_native_config"]["unknown_setting"] = True
+    payload["info"]["audio_native_config"] = {
+        "provider": "openai",
+        "unknown_setting": True,
+    }
     path = tmp_path / "results.json"
     path.write_text(json.dumps(payload))
     with pytest.raises(ValueError, match="unknown_setting"):

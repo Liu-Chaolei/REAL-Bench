@@ -11,19 +11,19 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from tau2.adapters.qwen_audio_agent.config import QwenAgentConfig
-from tau2.adapters.registry import (
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.adapters.registry import (
     adapter_behavior,
     create_registered_adapter,
     prepare_adapter_config,
 )
-from tau2.data_model.audio import AudioEncoding, AudioFormat
-from tau2.data_model.run_config import AudioNativeConfig
-from tau2.data_model.user_simulation import UserSimulationConfig
+from realbench.data_model.audio import AudioEncoding, AudioFormat
+from realbench.data_model.run_config import AudioNativeConfig
+from realbench.data_model.user_simulation import UserSimulationConfig
 
 
 def test_slow_qwen_tick_waits_for_progress(monkeypatch):
-    from tau2.adapters.qwen_audio_agent import adapter as qwen
+    from realbench.adapters.qwen_audio_agent import adapter as qwen
 
     config = QwenAgentConfig(media_stall_timeout_seconds=1)
     adapter = qwen.DiscreteTimeQwenAgentAdapter(
@@ -56,7 +56,7 @@ def test_slow_qwen_tick_waits_for_progress(monkeypatch):
 
 
 def test_stalled_qwen_tick_cancels_pending_work(monkeypatch):
-    from tau2.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+    from realbench.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
 
     config = QwenAgentConfig(media_stall_timeout_seconds=0.2)
     adapter = DiscreteTimeQwenAgentAdapter(
@@ -84,8 +84,8 @@ def test_stalled_qwen_tick_cancels_pending_work(monkeypatch):
 
 
 def test_protocol_trace_remains_ordered_when_writer_is_slow(monkeypatch, tmp_path):
-    from tau2.adapters.qwen_audio_agent.protocol_trace import ProtocolTrace
-    from tau2.adapters.qwen_audio_agent.provider import QwenAgentProvider
+    from realbench.adapters.qwen_audio_agent.protocol_trace import ProtocolTrace
+    from realbench.adapters.qwen_audio_agent.provider import QwenAgentProvider
 
     write = ProtocolTrace._write
     release_writer = Event()
@@ -115,10 +115,10 @@ def test_protocol_trace_remains_ordered_when_writer_is_slow(monkeypatch, tmp_pat
 def test_non_qwen_selection_does_not_import_qwen_transport():
     code = """
 import sys
-from tau2.adapters.registry import adapter_behavior
+from realbench.adapters.registry import adapter_behavior
 adapter_behavior('xai')
-assert 'tau2.adapters.qwen_audio_agent.adapter' not in sys.modules
-assert 'tau2.adapters.qwen_audio_agent.runtime' not in sys.modules
+assert 'realbench.adapters.qwen_audio_agent.adapter' not in sys.modules
+assert 'realbench.adapters.qwen_audio_agent.runtime' not in sys.modules
 """
     result = subprocess.run(
         [sys.executable, "-c", code],
@@ -131,7 +131,7 @@ assert 'tau2.adapters.qwen_audio_agent.runtime' not in sys.modules
 
 def test_qwen_playback_duration_survives_connect_and_reconnect(monkeypatch):
     """Connection resets must preserve the playback clock and audio encoding."""
-    from tau2.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+    from realbench.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
 
     config = QwenAgentConfig()
     adapter = DiscreteTimeQwenAgentAdapter(
@@ -179,7 +179,7 @@ def test_qwen_playback_duration_survives_connect_and_reconnect(monkeypatch):
 
 
 def test_qwen_factory_creates_separate_unconnected_resources(monkeypatch):
-    from tau2.adapters.qwen_audio_agent.runtime import DockerRuntime
+    from realbench.adapters.qwen_audio_agent.runtime import DockerRuntime
 
     def forbidden(*args):
         pytest.fail("Construction must not start Docker")
@@ -222,7 +222,7 @@ def test_qwen_adapter_uses_saasr_pcm_input_contract():
 
 
 def test_qwen_agent_initial_message_uses_qwen_playback_format():
-    from tau2.agent.discrete_time_audio_native_agent import (
+    from realbench.agent.discrete_time_audio_native_agent import (
         DiscreteTimeAudioNativeAgent,
     )
 
@@ -239,8 +239,10 @@ def test_qwen_agent_initial_message_uses_qwen_playback_format():
 
 
 def test_generic_agent_delegates_prompt_greeting_and_stop_behavior():
-    from tau2.agent.discrete_time_audio_native_agent import DiscreteTimeAudioNativeAgent
-    from tau2.data_model.message import ToolMessage
+    from realbench.agent.discrete_time_audio_native_agent import (
+        DiscreteTimeAudioNativeAgent,
+    )
+    from realbench.data_model.message import ToolMessage
 
     calls = []
     transport = SimpleNamespace(

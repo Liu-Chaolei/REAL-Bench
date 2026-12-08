@@ -3,11 +3,11 @@ from collections import deque
 
 import pytest
 
-from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
-from tau2.adapters.avartha_pipecat.discrete_time_adapter import (
+from realbench.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+from realbench.adapters.avartha_pipecat.discrete_time_adapter import (
     DiscreteTimeAvarthaPipecatAdapter,
 )
-from tau2.adapters.avartha_pipecat.provider import (
+from realbench.adapters.avartha_pipecat.provider import (
     AgentAudioEvent,
     AgentLLMStartedEvent,
     AgentPlaybackEvent,
@@ -19,8 +19,8 @@ from tau2.adapters.avartha_pipecat.provider import (
     ToolCallEvent,
     TranscriptEvent,
 )
-from tau2.adapters.registry import create_adapter
-from tau2.environment.tool import Tool
+from realbench.adapters.registry import create_adapter
+from realbench.environment.tool import Tool
 
 AGENT_URL = "https://platform.example/inference/serverless/pipecat/v1/public/agent-1"
 
@@ -337,7 +337,7 @@ def test_non_telephony_audio_format_is_rejected():
     """Audio is always converted to 8 kHz u-law, so a PCM format
     would label u-law bytes as PCM and size ticks for the wrong rate."""
 
-    from tau2.data_model.audio import AudioEncoding, AudioFormat
+    from realbench.data_model.audio import AudioEncoding, AudioFormat
 
     with pytest.raises(ValueError, match="telephony"):
         DiscreteTimeAvarthaPipecatAdapter(

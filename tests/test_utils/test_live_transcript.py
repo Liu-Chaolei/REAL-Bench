@@ -6,16 +6,19 @@ import wave
 
 import pytest
 
-from tau2.data_model.message import AssistantMessage, Tick, UserMessage
-from tau2.data_model.simulation import SimulationRun, TerminationReason
-from tau2.data_model.transcript import LiveTranscriptFragment, LiveTranscriptTick
-from tau2.utils.transcript.live import live_utterance_groups, require_live_alignment
-from tau2.utils.transcript.views import (
+from realbench.data_model.message import AssistantMessage, Tick, UserMessage
+from realbench.data_model.simulation import SimulationRun, TerminationReason
+from realbench.data_model.transcript import LiveTranscriptFragment, LiveTranscriptTick
+from realbench.utils.transcript.live import (
+    live_utterance_groups,
+    require_live_alignment,
+)
+from realbench.utils.transcript.views import (
     agent_messages,
     build_agent_turns,
     utterance_groups,
 )
-from tau2.voice.audio_native.tick_result import TickResult
+from realbench.voice.audio_native.tick_result import TickResult
 
 
 def fragment(text, start, end, event="event", speaker="agent"):
@@ -388,7 +391,7 @@ def test_legacy_played_audio_session_interval_is_ignored():
 
 
 def test_final_session_interval_is_not_inserted_as_tick_interval():
-    from tau2.orchestrator.full_duplex_orchestrator import (
+    from realbench.orchestrator.full_duplex_orchestrator import (
         _merge_final_live_transcript,
     )
 
@@ -427,51 +430,3 @@ def test_padding_stops_at_session_edges():
     messages = agent_messages(ticks)
     assert metadata(messages[0])["playback_start_us"] == 0
     assert metadata(messages[1])["playback_end_us"] == 6000000
-
-
-def test_legacy_live_recovery_uses_right_channel_and_preserves_source(tmp_path):
-    import struct
-
-    from tau2.utils.transcript.live_audio import recover_live_audio
-
-    ticks = timeline({}, [], length=3)
-    for i, tick in enumerate(ticks):
-        tick.agent_chunk.raw_data = {"tick_number": i}
-        tick.agent_chunk.content = "Recorded" if i == 1 else ""
-    ticks[0].agent_chunk.content = "Unspoken harness greeting"
-    ticks[0].agent_chunk.raw_data = None
-    sim = simulation(ticks)
-    before = sim.model_dump_json()
-    path = tmp_path / "legacy.wav"
-    with wave.open(str(path), "wb") as wav:
-        wav.setparams((2, 2, 8000, 0, "NONE", "not compressed"))
-        # Caller channel is active throughout; only the middle agent tick speaks.
-        for i in range(3):
-            wav.writeframes(struct.pack("<hh", 32000, 64 if i == 1 else 0) * 1600)
-    recovered = recover_live_audio(sim, path, provider="openai_live")
-    assert sim.model_dump_json() == before
-    messages = agent_messages(recovered.ticks)
-    assert [m.content for m in messages] == ["Recorded"]
-    assert metadata(messages[0])["evidence_origins"] == ["recorded_audio"]
-    assert metadata(messages[0])["speech_start_us"] == 200000
-    assert metadata(messages[0])["speech_end_us"] == 400000
-    assert metadata(messages[0])["fragments"][0]["start_ms"] is None
-    require_live_alignment(recovered.ticks)
-
-
-def test_legacy_recovery_requires_explicit_live_provider(tmp_path):
-    from tau2.utils.transcript.live_audio import recover_live_audio
-
-    sim = simulation(timeline({}, []))
-    for tick in sim.ticks:
-        tick.agent_chunk.raw_data = {"tick_number": tick.tick_id}
-    assert recover_live_audio(sim, tmp_path / "missing.wav", provider="openai") is sim
-
-
-def test_recorded_live_evidence_is_not_replaced_by_recovery(tmp_path):
-    from tau2.utils.transcript.live_audio import recover_live_audio
-
-    sim = simulation(timeline({5: [fragment("Saved", 1000, 1200)]}, [5]))
-    assert (
-        recover_live_audio(sim, tmp_path / "missing.wav", provider="openai_live") is sim
-    )

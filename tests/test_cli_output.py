@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from tau2.data_model.benchmark import BenchmarkSummary, CellSummary
-from tau2.utils.table import format_fraction, format_table
+from realbench.data_model.benchmark import BenchmarkSummary, CellSummary
+from realbench.utils.table import format_fraction, format_table
 
 
 def test_format_table_aligns_text_left_and_numbers_right():
@@ -40,7 +40,7 @@ def _cell(language, domain, expected, scored, score):
 
 
 def test_benchmark_summary_table_skips_cells_outside_the_requested_scope():
-    from tau2.runner.report import render_summary
+    from realbench.runner.report import render_summary
 
     summary = BenchmarkSummary(
         benchmark_version="voice-v2",
@@ -71,10 +71,10 @@ def test_benchmark_summary_table_skips_cells_outside_the_requested_scope():
 
 
 def test_benchmark_plan_table_lists_selected_cells(tmp_path):
-    from tau2.data_model.run_config import AudioNativeConfig
-    from tau2.data_model.simulation import VoiceRunConfig
-    from tau2.runner.presets import BenchmarkRequest, resolve_benchmark
-    from tau2.runner.report import render_plan
+    from realbench.data_model.run_config import AudioNativeConfig
+    from realbench.data_model.simulation import VoiceRunConfig
+    from realbench.runner.presets import BenchmarkRequest, resolve_benchmark
+    from realbench.runner.report import render_plan
 
     plan = resolve_benchmark(
         BenchmarkRequest(
@@ -99,7 +99,7 @@ def test_benchmark_plan_table_lists_selected_cells(tmp_path):
 def test_help_is_only_help(command):
     """Importing the CLI must not log the registry, data directory or noise banks."""
     completed = subprocess.run(
-        [sys.executable, "-c", "from tau2.cli import main; main()", *command],
+        [sys.executable, "-c", "from realbench.cli import main; main()", *command],
         capture_output=True,
         text=True,
         timeout=300,

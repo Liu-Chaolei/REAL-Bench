@@ -9,12 +9,12 @@ import asyncio
 import json
 from pathlib import Path
 
-from tau2.data_model.diagnostics import BackendInput, DiagnosticEvidence, UserInput
-from tau2.diagnostics.config import MetricsConfig
-from tau2.diagnostics.intent.call import evaluate_call
-from tau2.diagnostics.intent.io import digest, write_json
-from tau2.diagnostics.model import RequestBudget
-from tau2.diagnostics.suite import load_evidence
+from realbench.data_model.diagnostics import BackendInput, DiagnosticEvidence, UserInput
+from realbench.diagnostics.config import MetricsConfig
+from realbench.diagnostics.intent.call import evaluate_call
+from realbench.diagnostics.intent.io import digest, write_json
+from realbench.diagnostics.model import RequestBudget
+from realbench.diagnostics.suite import load_evidence
 
 REQUEST = "Email Wang at wang@example.com that the meeting is at 15:00."
 
@@ -162,7 +162,7 @@ async def run(args):
         cases = [case for case in cases if case[0] in args.case]
         if not cases:
             raise ValueError("No matching acceptance cases")
-    report = {"version": "tau-intent-repetition-validation/1", "cases": []}
+    report = {"version": "realbench-intent-repetition-validation/1", "cases": []}
     for name, evidence, expected_extra, expected_goals in cases:
         directory = args.output / name
         source_path = directory / "evidence.json"

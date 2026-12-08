@@ -5,18 +5,20 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.diagnostics.execution.checks import compare_args, hard_check
-from tau2.diagnostics.execution.effects import EffectEvaluator
-from tau2.diagnostics.execution.matching import match_operations
-from tau2.domains.gaia2.vendor.apps.calendar import CalendarApp
-from tau2.domains.gaia2.vendor.apps.contacts import ContactsApp
-from tau2.domains.gaia2.vendor.apps.email_client import (
+from realbench.diagnostics.execution.checks import compare_args, hard_check
+from realbench.diagnostics.execution.effects import EffectEvaluator
+from realbench.diagnostics.execution.matching import match_operations
+from realbench.domains.gaia2.vendor.apps.calendar import CalendarApp
+from realbench.domains.gaia2.vendor.apps.contacts import ContactsApp
+from realbench.domains.gaia2.vendor.apps.email_client import (
     Email,
     EmailClientV2,
     EmailFolderName,
 )
-from tau2.domains.gaia2.vendor.apps.messaging_v2 import MessagingAppV2
-from tau2.domains.gaia2.vendor.apps.sandbox_file_system import SandboxLocalFileSystem
+from realbench.domains.gaia2.vendor.apps.messaging_v2 import MessagingAppV2
+from realbench.domains.gaia2.vendor.apps.sandbox_file_system import (
+    SandboxLocalFileSystem,
+)
 
 
 def checked(tool, field, actual, expected, *, provided=True):

@@ -1,7 +1,6 @@
 # Documentation map
 
-The active runtime is English Gaia2. Start with the following pages for normal
-development and evaluation work.
+REAL-Bench supports Gaia2 evaluations in English.
 
 - [Getting started](getting-started.md) covers installation and smoke runs.
 - [Running Gaia2](running-the-benchmark.md) explains benchmark selection and
@@ -13,14 +12,8 @@ development and evaluation work.
 - [CLI reference](cli-reference.md) is generated from the current command line.
 - [Qwen Audio Agent integration](../integrations/qwen_audio_agent/README.md)
   covers the container-backed voice path.
+- [Compact](compact.md) documents the pinned 100-task selection.
+- [Release data inventory](release-data-inventory.md) lists the data required to reproduce a release.
 
-The remaining top-level pages fall into two groups.
-
-- Gaia2 authoring, variants, runtime fixes and validation records document the
-  active data lifecycle and its evidence.
-- Leaderboard, validation-history and historical plan pages preserve release
-  compatibility and prior experiment decisions.
-
-Historical pages should be kept when they explain a saved-result format or a
-released data revision. New implementation notes should link from the active
-guide that owns the behavior.
+Completed design proposals and one-off validation notes are in [the archive](archive/README.md).
+Published run summaries are in [reports](reports/).

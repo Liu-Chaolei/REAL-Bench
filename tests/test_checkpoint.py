@@ -5,20 +5,20 @@ import multiprocessing
 
 import pytest
 
-from tau2.data_model.simulation import (
+from realbench.data_model.simulation import (
     Info,
     Results,
     SimulationRun,
     TerminationReason,
     UserInfo,
 )
-from tau2.data_model.tasks import (
+from realbench.data_model.tasks import (
     EvaluationCriteria,
     Task,
     UserScenario,
 )
-from tau2.environment.environment import EnvironmentInfo
-from tau2.runner.checkpoint import (
+from realbench.environment.environment import EnvironmentInfo
+from realbench.runner.checkpoint import (
     create_checkpoint_replacer,
     create_checkpoint_saver,
     try_resume,
@@ -27,7 +27,7 @@ from tau2.runner.checkpoint import (
 
 @pytest.mark.parametrize("previous_version", [None, "v1.1"])
 def test_voice_resume_rejects_mixing_scheduling_versions(tmp_path, previous_version):
-    from tau2.data_model.run_config import AudioNativeConfig
+    from realbench.data_model.run_config import AudioNativeConfig
 
     task = _make_task("t0")
     previous_info = _make_info().model_copy(

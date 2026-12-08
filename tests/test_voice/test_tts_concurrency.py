@@ -10,16 +10,16 @@ import pytest
 from pydantic import ValidationError
 from tenacity import stop_after_attempt, wait_none
 
-from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
-from tau2.data_model.user_simulation import UserSimulationConfig
-from tau2.data_model.voice import ElevenLabsTTSConfig, MiMoTTSConfig, QwenTTSConfig
-from tau2.utils.errors import ProviderRequestError
-from tau2.voice.synthesis.concurrency import (
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.data_model.user_simulation import UserSimulationConfig
+from realbench.data_model.voice import ElevenLabsTTSConfig, MiMoTTSConfig, QwenTTSConfig
+from realbench.utils.errors import ProviderRequestError
+from realbench.voice.synthesis.concurrency import (
     _pool_directory,
     _try_acquire,
     tts_request_slot,
 )
-from tau2.voice.synthesis.synthesize import synthesize_voice
+from realbench.voice.synthesis.synthesize import synthesize_voice
 
 
 def config(directory, maximum=2):
@@ -49,7 +49,7 @@ def _worker_synthesis(directory, active, peak, lock, barrier, maximum):
                 active.value -= 1
 
     barrier.wait(timeout=30)
-    with patch("tau2.voice.mimo.synthesize_mimo", side_effect=fake_synthesize):
+    with patch("realbench.voice.mimo.synthesize_mimo", side_effect=fake_synthesize):
         synthesize_voice("The exact caller text.", "mimo", config(directory, maximum))
 
 
@@ -160,7 +160,7 @@ def test_retry_backoff_holds_no_slot_and_keeps_text_unchanged(tmp_path, monkeypa
         handle.close()
         backoffs.append(state.attempt_number)
 
-    monkeypatch.setattr("tau2.voice.mimo.synthesize_mimo", fake)
+    monkeypatch.setattr("realbench.voice.mimo.synthesize_mimo", fake)
     synthesize = synthesize_voice.retry_with(
         stop=stop_after_attempt(2), wait=wait_none(), before_sleep=before_sleep
     )

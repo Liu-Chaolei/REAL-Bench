@@ -4,20 +4,20 @@ The Gaia2 integration uses `config/config.env`, `config/qw.env` and
 See the [API configuration guide](../../docs/api-configuration.md).
 
 
-# Evaluate the complete Qwen Audio Agent with τ-Voice
+# Evaluate the complete Qwen Audio Agent with REAL-Bench Voice
 
 `qwen_agent` connects the real Gateway, native task runtime and Qwen Code ACP
-backend to τ-Voice. It is separate from `qwen`, which calls a DashScope model
+backend to REAL-Bench Voice. It is separate from `qwen`, which calls a DashScope model
 directly. The Qwen checkout is archived at its clean git revision. Reviewed
 Gateway error patches are applied with before/after hash checks at image build
-time; the integration does not edit that source at runtime. The scenario-clock image includes Qwen's
+time. The scenario-clock image includes Qwen's
 optional frontend time-provider interface (source commit `02426d5`).
 
 Supported runs are **English Gaia2**, with the normal Qwen routing and native
 permissions. A dedicated container, workspace,
 MCP environment and fresh sessions are created for every trial. Only public
 policy and tool schemas cross into that container; task instructions, reference
-actions, raw business databases and evaluation artifacts stay in τ.
+actions, raw business databases and evaluation artifacts stay in REAL-Bench.
 
 Use `--max-concurrency N` for parallel calls; the smoke helper defaults to `1`.
 Each call has its own container, control token, loopback ports, MCP server,
@@ -30,7 +30,7 @@ verification. Its image must declare `gaia2` support. See the
 
 ## Build
 
-Requires Docker and Python 3.12. From the τ-bench checkout:
+Requires Docker and Python 3.12. From the REAL-Bench checkout:
 
 ```bash
 python3 integrations/qwen_audio_agent/build_image.py /path/to/qwen-audio-agent
@@ -38,8 +38,7 @@ python3 integrations/qwen_audio_agent/build_image.py /path/to/qwen-audio-agent
 
 The build uses Qwen's own dependency lock and Qwen Code `0.26.0`. The image's
 source revision, source archive hash and immutable image ID are recorded with
-each simulation. The image follows the platform naming convention:
-`docker.v2.aispeech.com/sjtu/sjtu_yukai-tau-qwen-agent:0.5.2`.
+each simulation. The default local image tag is `realbench-qwen-agent:local`.
 The build script rejects a dirty Qwen checkout and never copies its `.env` files.
 
 For frontend-only updates, `--base-image <existing-image>` reuses a previously
@@ -54,8 +53,9 @@ Agent config's `image` explicitly to that verified image. Existing published
 images do not gain container-side fixes when the host Python code is updated.
 The committed defaults keep their existing image; local repair tags are not
 assumed to be available in a registry. `Dockerfile.bridge`, `Dockerfile.gateway`
-and `Dockerfile.audio-errors` also support overlays on verified existing images;
-pass the intended `BASE_IMAGE` and record its immutable `BASE_IMAGE_ID`.
+and `Dockerfile.audio-errors` also support overlays on verified images with the
+bridge installed at `/opt/realbench-bridge`. Pass the intended `BASE_IMAGE` and
+record its immutable `BASE_IMAGE_ID`.
 
 The Gateway patch targets source revision
 `02426d53050d3e7be59d45e5b4646e3c4e7c0dd9`. Its manifest checks every affected
@@ -84,7 +84,7 @@ Platform-injected home/shared-volume mounts are supported. Before any native
 preflight or model startup, the external launcher creates a private filesystem
 view in user, mount and PID namespaces. It keeps the actual UID/GID, exposes
 image programs/system directories read-only, and makes only one generated
-`/tmp/tau-qwen-*` trial directory plus runtime devices writable. Other shared
+`/tmp/realbench-qwen-*` trial directory plus runtime devices writable. Other shared
 storage and reference files do not appear in this view. Rules cover directory
 roots; no per-reference-file blacklist is maintained.
 
@@ -128,10 +128,10 @@ site packages from entering the evaluation environment:
 PYTHONNOUSERSITE=True UV_FROZEN=1 uv sync --python 3.12 --extra voice --extra dev
 ```
 
-`run_hpc.sh` always invokes this checkout's `.venv/bin/tau2` with user-site
+`run_hpc.sh` always invokes this checkout's `.venv/bin/realbench` with user-site
 packages disabled and the lock frozen. Standard host setup requires PortAudio
 headers/libraries for PyAudio. On this machine, compatible Ubuntu libraries were
-extracted without root into the ignored `.venv/lib/tau-native`; the launcher
+extracted without root into the ignored `.venv/lib/realbench-native`; the launcher
 includes that directory when present. No system packages or shared Python user
 site were modified. Recreating the venv requires normal PortAudio provisioning.
 
@@ -153,7 +153,7 @@ host date. Build and use the scenario-clock image for the dynamic Gaia2 config.
 This covers the designated time-query tools. Native `schedule_reminder`, its
 scheduler and arbitrary shell/code date calls still use host time. It also does
 not add pause/resume to `ScenarioRuntime`: stopping ticks is distinct from
-stopping that clock. See [the implementation plan](../../docs/scenario-clock-injection-plan.md).
+stopping that clock. See [the implementation plan](../../docs/archive/scenario-clock-injection-plan.md).
 
 ## Configure
 
@@ -242,7 +242,7 @@ The helper defaults to `--max-seconds 1200`, which is 6000 simulation ticks at
 the 0.2-second tick size. This gives Gaia2 dynamic follow-ups enough simulated
 time for backend retries and later stage delivery. Pass `--max-seconds 0`
 explicitly for an unlimited smoke run. Agent/user stop signals and
-infrastructure failures still end a trial. Ordinary `tau2 run` defaults are
+infrastructure failures still end a trial. Ordinary `realbench run` defaults are
 unchanged; its `--max-steps-seconds 0` explicitly disables the voice tick limit.
 SAASR caller generation can run in realtime, or with
 `--no-realtime-generation` using first-audio release: the scenario clock pauses
@@ -256,7 +256,7 @@ and `--save-to` name with `--resume`. Completed task/trial pairs are read from
 the checkpoint and skipped; unfinished pairs start fresh isolated calls. This
 resumes the batch, not an interrupted voice conversation.
 
-For ordinary CLI use, `run_hpc.sh run` accepts all tau arguments. The JSON config
+For ordinary CLI use, `run_hpc.sh run` accepts all realbench arguments. The JSON config
 contains the Qwen choices; configure evaluator LLM credentials separately or use
 the smoke helper to load the existing judge service privately. Repeat the same
 selected tasks and seed when comparing speech conditions.
@@ -265,7 +265,7 @@ selected tasks and seed when comparing speech conditions.
 integrations/qwen_audio_agent/run_hpc.sh view --file data/simulations/<run-name>
 ```
 
-Every business MCP request becomes a normal τ `ToolCall`. Only τ executes it;
+Every business MCP request becomes a normal REAL-Bench `ToolCall`. Only REAL-Bench executes it;
 its exact `ToolMessage` is returned to the backend. Calls and results remain in
 the standard tick trajectory for strict database replay and scoring. Native
 delegation, permissions and task progress are diagnostic Gateway events, not
@@ -328,7 +328,7 @@ for these contracts.
 The normal provider suite can explicitly include the complete system:
 
 ```bash
-QWEN_AGENT_TEST_ENABLED=1 TAU2_QWEN_AGENT_CONFIG=/absolute/path/to/config.json \
+QWEN_AGENT_TEST_ENABLED=1 REALBENCH_QWEN_AGENT_CONFIG=/absolute/path/to/config.json \
   PYTHONNOUSERSITE=True UV_FROZEN=1 uv run pytest tests/test_voice/test_audio_native/test_provider_suite.py -k qwen_agent
 ```
 

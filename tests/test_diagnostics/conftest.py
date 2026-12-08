@@ -6,7 +6,7 @@ pytest.importorskip(
     "jsonschema", reason="Install the diagnostics extra for schema tests"
 )
 
-from tau2.diagnostics.intent.config import MODEL_ENV_KEYS
+from realbench.diagnostics.intent.config import MODEL_ENV_KEYS
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@
 
 This is an isolated experiment for checking how much predicate-argument
 structure an English PropBank SRL model can recover from Gaia2-style requests.
-It does not change tau2's intent extraction or scoring pipeline.
+It does not change realbench's intent extraction or scoring pipeline.
 
 The experiment has three layers:
 

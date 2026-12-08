@@ -4,9 +4,9 @@ import pytest
 from jsonschema.exceptions import ValidationError
 from jsonschema.validators import validator_for
 
-from tau2.diagnostics.intent.config import IntentConfig, ValidationProfile
-from tau2.diagnostics.intent.units import build_items
-from tau2.diagnostics.intent.validation import validate_intent
+from realbench.diagnostics.intent.config import IntentConfig, ValidationProfile
+from realbench.diagnostics.intent.units import build_items
+from realbench.diagnostics.intent.validation import validate_intent
 
 CONFIG = IntentConfig(definition_set="gaia2")
 (SCHEMA, PROFILE, VALIDATION) = (

@@ -1,12 +1,12 @@
 # Glossary
 
-Terms used across the τ-bench 2.0 docs, in alphabetical order.
+Terms used across the REAL-Bench docs, in alphabetical order.
 
 ## Benchmark manifest
 
 The Gaia2 release manifest defines the Gaia2 and Compact selections and pins
 the input files they use. Both selections support text and voice.
-`tau2 benchmarks list` displays the selections and their task counts.
+`realbench benchmarks list` displays the selections and their task counts.
 
 ## Binding revision
 
@@ -48,12 +48,12 @@ been removed; task evaluators and current diagnostics remain separate.
 
 ## Binding
 
-Gaia2 resolves an English caller binding from `src/tau2/domains/gaia2/language_runtime.py`. The binding records the prompt, caller settings, task selection, and content fingerprints used by a run.
+Gaia2 resolves an English caller binding from `src/realbench/domains/gaia2/language_runtime.py`. The binding records the prompt, caller settings, task selection, and content fingerprints used by a run.
 
 ## Pin
 
 A value recorded in a manifest so that later runs can be checked against it: the subset digest of each task subset and the binding revision of
-each cell. `tau2 benchmarks pin <name>` recomputes pins from the checkout and
+each cell. `realbench benchmarks pin <name>` recomputes pins from the checkout and
 refuses to change them unless you also pass a new `--revision`.
 
 ## Trial
@@ -64,4 +64,4 @@ seeds. The released benchmarks are scored at one trial (pass@1);
 
 ## Historical benchmark names
 
-τ-i18n/τ-Multilingual and τ-Entity/elicitation are historical benchmark names. They remain readable in old serialized records but are not active run targets.
+multilingual evaluation and entity elicitation/elicitation are historical benchmark names. They remain readable in old serialized records but are not active run targets.

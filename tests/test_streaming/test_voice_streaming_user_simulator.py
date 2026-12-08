@@ -14,44 +14,26 @@ from threading import Event
 
 import pytest
 
-from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
-from tau2.data_model.message import (
+from realbench.data_model.audio import AudioEncoding, AudioFormat
+from realbench.data_model.message import (
     AssistantMessage,
     ToolCall,
     TurnTakingAction,
     UserMessage,
 )
-from tau2.data_model.voice import SynthesisConfig, VoiceSettings
-from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
+from realbench.data_model.voice import SynthesisConfig, VoiceSettings
+from realbench.user.user_simulator_streaming import VoiceStreamingUserSimulator
 
 
 @pytest.fixture(autouse=True)
 def offline_voice_boundaries(monkeypatch):
     """Interface tests exercise scheduling without live LLM or TTS requests."""
     monkeypatch.setattr(
-        "tau2.voice.synthesis.audio_effects.speech_generator.OutOfTurnSpeechGenerator.generate_all",
-        lambda *args, **kwargs: None,
-    )
-    monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **_: AssistantMessage(
             role="assistant", content="NO", cost=0, generation_time_seconds=0
         ),
     )
-
-    def synthesize(self, message, state, **kwargs):
-        return message.model_copy(
-            update={
-                "is_audio": True,
-                "audio_content": audio_bytes_to_string(b"\x01\x00" * 1600),
-                "audio_script_gold": message.content,
-                "audio_format": AudioFormat(
-                    encoding=AudioEncoding.PCM_S16LE, sample_rate=16000
-                ),
-            }
-        )
-
-    monkeypatch.setattr(VoiceStreamingUserSimulator, "synthesize_voice", synthesize)
 
 
 @pytest.fixture
@@ -72,10 +54,11 @@ def voice_settings():
 
 @pytest.fixture
 def streaming_user(
-    user_instructions: str, voice_settings
+    saasr_session, user_instructions: str, voice_settings
 ) -> VoiceStreamingUserSimulator:
     """Create a voice streaming user with default behavior."""
     return VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4o-mini",
         instructions=user_instructions,
         tools=None,
@@ -123,7 +106,7 @@ def test_user_finishes_queued_speech_during_agent_overlap(
     # Exercise the existing queue actions without mixing effects or generating audio.
     monkeypatch.setattr(
         streaming_user,
-        "_apply_chunk_effects",
+        "_mix_saasr_chunk",
         lambda chunk, *_args, **_kwargs: chunk
         or UserMessage(role="user", contains_speech=False),
     )
@@ -168,7 +151,6 @@ def test_voice_streaming_user_has_voice_methods(
     streaming_user: VoiceStreamingUserSimulator,
 ):
     """Test that voice streaming user has voice-specific methods."""
-    # Should have voice methods from VoiceMixin
     assert hasattr(streaming_user, "synthesize_voice")
     assert hasattr(streaming_user, "speech_detection")
     assert hasattr(streaming_user, "voice_settings")
@@ -195,8 +177,7 @@ def test_voice_streaming_user_state_initialization(
     assert state.time_since_last_talk == 0
     assert state.time_since_last_other_talk == 0
 
-    # Voice state fields (from VoiceState)
-    assert hasattr(state, "noise_generator")
+    assert state.elapsed_samples == 0
 
 
 def test_voice_streaming_user_state_independence(
@@ -295,10 +276,12 @@ def test_semantic_wait_signal_is_consumed_before_voice_generation(
     def unexpected_call(*args, **kwargs):
         pytest.fail("A wait decision should not be checked or synthesized")
 
-    monkeypatch.setattr("tau2.user.grounding.validate_user_candidate", unexpected_call)
+    monkeypatch.setattr(
+        "realbench.user.grounding.validate_user_candidate", unexpected_call
+    )
     monkeypatch.setattr(streaming_user, "synthesize_voice", unexpected_call)
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **_: AssistantMessage(
             role="assistant",
             content="###WAIT###",
@@ -325,9 +308,10 @@ def test_semantic_wait_signal_is_consumed_before_voice_generation(
 
 
 def test_audio_ticks_continue_while_caller_generation_is_pending(
-    user_instructions, voice_settings, monkeypatch
+    saasr_session, user_instructions, voice_settings, monkeypatch
 ):
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4.1-2025-04-14",
         instructions=user_instructions,
         tools=None,
@@ -455,9 +439,12 @@ def test_voice_streaming_user_speech_detection_wrong_role(
 # --- Backchanneling Parameter Tests ---
 
 
-def test_voice_streaming_user_backchannel_threshold(user_instructions, voice_settings):
+def test_voice_streaming_user_backchannel_threshold(
+    saasr_session, user_instructions, voice_settings
+):
     """Test that backchannel_min_threshold is properly set."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4o-mini",
         instructions=user_instructions,
         tools=None,
@@ -470,10 +457,11 @@ def test_voice_streaming_user_backchannel_threshold(user_instructions, voice_set
 
 
 def test_voice_streaming_user_backchannel_threshold_none_disables(
-    user_instructions, voice_settings
+    saasr_session, user_instructions, voice_settings
 ):
     """Test that backchannel_min_threshold=None disables backchanneling."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4o-mini",
         instructions=user_instructions,
         tools=None,
@@ -488,7 +476,7 @@ def test_voice_streaming_user_backchannel_threshold_none_disables(
 # --- Voice Settings Tests ---
 
 
-def test_voice_streaming_user_requires_synthesis(user_instructions):
+def test_voice_streaming_user_requires_synthesis(saasr_session, user_instructions):
     """Test that voice streaming user requires synthesis to be enabled."""
     # Settings with synthesis disabled should fail
     # Note: transcription_config must be None for user (not supported yet)
@@ -499,6 +487,7 @@ def test_voice_streaming_user_requires_synthesis(user_instructions):
 
     with pytest.raises(ValueError, match="synthesis"):
         VoiceStreamingUserSimulator(
+            saasr_session=saasr_session,
             llm="gpt-4o-mini",
             instructions=user_instructions,
             tools=None,
@@ -507,9 +496,12 @@ def test_voice_streaming_user_requires_synthesis(user_instructions):
         )
 
 
-def test_voice_streaming_user_thresholds(user_instructions, voice_settings):
+def test_voice_streaming_user_thresholds(
+    saasr_session, user_instructions, voice_settings
+):
     """Test that wait thresholds are properly set."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4o-mini",
         instructions=user_instructions,
         tools=None,
@@ -535,25 +527,19 @@ def test_voice_streaming_user_chunk_size(streaming_user: VoiceStreamingUserSimul
 def test_voice_streaming_user_outputs_audio_chunks(
     streaming_user: VoiceStreamingUserSimulator,
 ):
-    """Test that voice streaming user outputs audio chunks.
-
-    VoiceStreamingUserSimulator receives text but outputs audio (synthesized speech).
-    """
+    """Deliver SAASR caller audio as PCM16."""
     state = streaming_user.get_init_state()
 
     agent_msg = AssistantMessage(
         role="assistant", content="Hello, how can I help?", contains_speech=True
     )
 
-    # Keep sending messages until user responds with speech
-    chunk, state = streaming_user.get_next_chunk(state, agent_msg)
-
-    # Output should be a UserMessage
-    assert chunk is not None
+    chunk, _ = streaming_user.get_next_chunk(state, agent_msg)
     assert isinstance(chunk, UserMessage)
-    # Audio content may or may not be present depending on whether user is speaking
-    # But the message should have the is_audio attribute
-    assert hasattr(chunk, "is_audio")
+    assert chunk.is_audio
+    assert chunk.audio_format == AudioFormat(
+        encoding=AudioEncoding.PCM_S16LE, sample_rate=16000
+    )
 
 
 # --- Role Flipping Tests ---
@@ -646,9 +632,12 @@ def test_voice_streaming_user_tool_calls_not_chunked(
 # --- Integration Ticks Tests ---
 
 
-def test_voice_streaming_user_integration_ticks(user_instructions, voice_settings):
+def test_voice_streaming_user_integration_ticks(
+    saasr_session, user_instructions, voice_settings
+):
     """Test that integration_ticks parameter is properly set."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         llm="gpt-4o-mini",
         instructions=user_instructions,
         tools=None,

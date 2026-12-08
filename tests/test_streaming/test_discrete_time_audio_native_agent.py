@@ -20,19 +20,19 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tau2.agent.discrete_time_audio_native_agent import (
+from realbench.agent.discrete_time_audio_native_agent import (
     DiscreteTimeAgentState,
     DiscreteTimeAudioNativeAgent,
 )
-from tau2.data_model.audio import TELEPHONY_SAMPLE_RATE, AudioEncoding, AudioFormat
-from tau2.data_model.message import (
+from realbench.data_model.audio import TELEPHONY_SAMPLE_RATE, AudioEncoding, AudioFormat
+from realbench.data_model.message import (
     AssistantMessage,
     MultiToolMessage,
     ToolMessage,
     UserMessage,
 )
-from tau2.environment.tool import Tool
-from tau2.voice.audio_native.tick_result import TickResult
+from realbench.environment.tool import Tool
+from realbench.voice.audio_native.tick_result import TickResult
 
 # =============================================================================
 # Mock TickResult Helper
@@ -571,7 +571,7 @@ class TestCleanup:
         # Create agent without adapter - it will create and own one
         mock_adapter_instance = MagicMock()
         with patch(
-            "tau2.agent.discrete_time_audio_native_agent.create_adapter",
+            "realbench.agent.discrete_time_audio_native_agent.create_adapter",
             return_value=(mock_adapter_instance, "gpt-realtime-2026-01-12"),
         ):
             agent = DiscreteTimeAudioNativeAgent(
@@ -616,7 +616,7 @@ class TestCleanup:
         """Test that cleanup() disconnects the adapter when the agent owns it."""
         mock_adapter_instance = MagicMock()
         with patch(
-            "tau2.agent.discrete_time_audio_native_agent.create_adapter",
+            "realbench.agent.discrete_time_audio_native_agent.create_adapter",
             return_value=(mock_adapter_instance, "gpt-realtime-2026-01-12"),
         ):
             agent = DiscreteTimeAudioNativeAgent(
@@ -659,7 +659,7 @@ class TestConfiguration:
         self, mock_tools: List[Tool], domain_policy: str, mock_adapter
     ):
         """Test that default VAD config is SERVER_VAD."""
-        from tau2.adapters.openai.provider import OpenAIVADMode
+        from realbench.adapters.openai.provider import OpenAIVADMode
 
         agent = DiscreteTimeAudioNativeAgent(
             tools=mock_tools,
@@ -673,7 +673,7 @@ class TestConfiguration:
         self, mock_tools: List[Tool], domain_policy: str, mock_adapter
     ):
         """Test that custom VAD config is used."""
-        from tau2.adapters.openai.provider import (
+        from realbench.adapters.openai.provider import (
             OpenAIVADConfig,
             OpenAIVADMode,
         )

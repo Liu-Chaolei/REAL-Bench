@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from tau2.diagnostics.request_changes import management_events
+from realbench.diagnostics.request_changes import management_events
 
 
 def test_management_projection_joins_actual_calls_without_using_user_requests():
@@ -47,8 +47,8 @@ def test_management_projection_joins_actual_calls_without_using_user_requests():
 
 
 def test_feedback_change_boundary_is_a_view_not_trace_mutation():
-    from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-    from tau2.diagnostics.request_changes import feedback_evidence
+    from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+    from realbench.diagnostics.request_changes import feedback_evidence
 
     evidence = DiagnosticEvidence(
         simulation_id="s",
@@ -100,8 +100,11 @@ def test_feedback_change_boundary_is_a_view_not_trace_mutation():
 
 
 def test_cancel_has_two_delivered_request_boundaries_and_keeps_old_reply():
-    from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-    from tau2.diagnostics.request_changes import feedback_evidence, request_relations
+    from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+    from realbench.diagnostics.request_changes import (
+        feedback_evidence,
+        request_relations,
+    )
 
     inputs = [
         UserInput(id="a", event_id="A", text="Do A", started=0, ended=1, stage=0),
@@ -168,8 +171,8 @@ def test_cancel_has_two_delivered_request_boundaries_and_keeps_old_reply():
 
 
 def test_feedback_windows_use_delivered_requests_without_management_results():
-    from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-    from tau2.diagnostics.conciseness.evidence import build_windows
+    from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+    from realbench.diagnostics.conciseness.evidence import build_windows
 
     evidence = DiagnosticEvidence(
         simulation_id="s",

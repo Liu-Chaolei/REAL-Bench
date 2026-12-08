@@ -8,9 +8,9 @@ write raw base64 audio payloads into log files.
 
 import base64
 
-from tau2.data_model.audio import AudioEncoding, AudioFormat
-from tau2.data_model.message import SystemMessage, UserMessage
-from tau2.utils.llm_utils import _format_messages_for_logging, to_litellm_messages
+from realbench.data_model.audio import AudioEncoding, AudioFormat
+from realbench.data_model.message import SystemMessage, UserMessage
+from realbench.utils.llm_utils import _format_messages_for_logging, to_litellm_messages
 
 # base64 of a WAV-magic payload (b"RIFF....WAVE") — container detection input.
 _WAV_B64 = base64.b64encode(b"RIFF\x00\x00\x00\x00WAVE").decode()

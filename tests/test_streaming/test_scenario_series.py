@@ -4,16 +4,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.message import AssistantMessage, UserMessage
-from tau2.data_model.scenario import ScenarioAction, ScenarioSpec, ScenarioStage
-from tau2.data_model.semantic_communication import CommunicateScoring
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.environment.db import DB
-from tau2.environment.environment import Environment
-from tau2.environment.scenario import ScenarioRuntime
-from tau2.environment.toolkit import ToolKitBase
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-from tau2.orchestrator.scenario_stages import ScenarioStages
+from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.data_model.scenario import ScenarioAction, ScenarioSpec, ScenarioStage
+from realbench.data_model.semantic_communication import CommunicateScoring
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.environment.db import DB
+from realbench.environment.environment import Environment
+from realbench.environment.scenario import ScenarioRuntime
+from realbench.environment.toolkit import ToolKitBase
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.orchestrator.scenario_stages import ScenarioStages
 
 
 def spec():
@@ -248,9 +248,9 @@ def test_voice_three_stops_preserve_session_and_deliver_each_request_once():
 
 
 def test_text_three_stops_continue_in_the_same_user_and_agent(monkeypatch):
-    from tau2.agent.llm_agent import LLMAgent
-    from tau2.orchestrator.orchestrator import Orchestrator
-    from tau2.user.user_simulator import UserSimulator
+    from realbench.agent.llm_agent import LLMAgent
+    from realbench.orchestrator.orchestrator import Orchestrator
+    from realbench.user.user_simulator import UserSimulator
 
     scene = spec()
     environment = Environment("mock", "policy", tools=ToolKitBase(DB()))
@@ -328,32 +328,29 @@ def test_interrupted_request_cannot_consume_stop_for_the_following_stage():
 
 
 @pytest.mark.parametrize("termination_reason", ["user_stop", "watchdog_stall"])
-def test_missing_last_request_is_logged_without_overriding_business_score(
+def test_missing_last_request_is_logged_without_overriding_are_score(
     monkeypatch, termination_reason
 ):
-    from tau2.data_model.simulation import SimulationRun
-    from tau2.data_model.tasks import EvaluationCriteria, RewardType
-    from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
+    from realbench.data_model.simulation import RewardInfo, SimulationRun
+    from realbench.data_model.tasks import RewardType
+    from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
 
     scene = spec()
     task = Task(
         id="series",
         scenario=scene,
         user_scenario=UserScenario(instructions="Requests"),
-        evaluation_criteria=EvaluationCriteria(reward_basis=[RewardType.ENV_ASSERTION]),
     )
-    from tau2.data_model.simulation import RewardInfo
 
     monkeypatch.setattr(
-        "tau2.evaluator.evaluator.EnvironmentEvaluator.calculate_reward",
-        lambda **kw: RewardInfo(reward=1.0),
-    )
-    # This fixture does not depend on registering the retired mock domain.
-    monkeypatch.setattr(
-        "tau2.evaluator.evaluator.registry.get_env_constructor",
-        lambda domain: lambda **kwargs: Environment(
-            "mock", "Fixture policy", ToolKitBase(DB())
+        "realbench.domains.gaia2.are_scoring.calculate_are_reward",
+        lambda *args, **kwargs: RewardInfo(
+            reward=1.0, reward_breakdown={RewardType.ARE: 1.0}
         ),
+    )
+    monkeypatch.setattr(
+        "realbench.evaluator.evaluator.registry.get_env_constructor",
+        lambda domain: lambda **kwargs: SimpleNamespace(close=lambda: None),
     )
     summary = ScenarioStages(scene).summary(termination_reason)
     result = SimulationRun(
@@ -370,8 +367,8 @@ def test_missing_last_request_is_logged_without_overriding_business_score(
         task,
         EvaluationType.ALL,
         False,
-        "mock",
-        communicate_scoring=CommunicateScoring(scorer="substring"),
+        "gaia2",
+        communicate_scoring=CommunicateScoring(),
     )
     assert reward.reward == 1
     assert result.info["evaluation_log"]["missing_requests"]

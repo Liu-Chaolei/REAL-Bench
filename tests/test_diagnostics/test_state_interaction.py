@@ -7,28 +7,28 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
-from tau2.diagnostics.config import MetricsConfig
-from tau2.diagnostics.state.events import build_events, recorded_events
-from tau2.diagnostics.state.metrics import evaluate_state_interaction
-from tau2.diagnostics.state.models import (
+from realbench.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
+from realbench.diagnostics.config import MetricsConfig
+from realbench.diagnostics.state.events import build_events, recorded_events
+from realbench.diagnostics.state.metrics import evaluate_state_interaction
+from realbench.diagnostics.state.models import (
     AgentTurnInterpretation,
     DialogueEvent,
     Interpretation,
 )
-from tau2.diagnostics.state.projector import (
+from realbench.diagnostics.state.projector import (
     PROJECTOR_VERSION,
     StateProjector,
     project_state,
     replay_state,
 )
-from tau2.diagnostics.state.semantic import (
+from realbench.diagnostics.state.semantic import (
     INTERPRETATION_PROTOCOL_VERSION,
     InterpretationFormatError,
     SemanticInterpreter,
     decode_interpretation,
 )
-from tau2.diagnostics.state.sidecar import StateShadowWorker
+from realbench.diagnostics.state.sidecar import StateShadowWorker
 
 
 class Interpreter:
@@ -110,7 +110,7 @@ def test_state_response_decoder_reports_schema_location():
 
 
 def test_state_response_protocol_version_is_explicit():
-    assert INTERPRETATION_PROTOCOL_VERSION == "tau-state-interpretation/9"
+    assert INTERPRETATION_PROTOCOL_VERSION == "realbench-state-interpretation/9"
     schema = AgentTurnInterpretation.model_json_schema()
     assert schema["required"] == ["grounding"]
     assert "uses" not in schema["properties"]
@@ -929,7 +929,7 @@ def test_only_known_success_clears_an_existing_external_block(known_result):
 
 
 def test_text_order_uses_messages_and_call_ids_not_runtime_seconds():
-    from tau2.data_model.message import (
+    from realbench.data_model.message import (
         AssistantMessage,
         ToolCall,
         ToolMessage,
@@ -1096,7 +1096,7 @@ def test_grounding_uses_visible_tool_value_independently_of_reply_delivery():
 
 @pytest.mark.parametrize("online", [False, True])
 def test_state_effects_allow_alternative_tools_and_check_actual_outcome(online):
-    from tau2.diagnostics.state.adapter import DomainAdapter
+    from realbench.diagnostics.state.adapter import DomainAdapter
 
     item = dict(
         id="target",
@@ -1149,9 +1149,9 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
 ):
     import json
 
-    from tau2.diagnostics.config import MetricsConfig
-    from tau2.diagnostics.model import TauJsonModel
-    from tau2.diagnostics.suite import evaluate_evidence, summarize
+    from realbench.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.model import DiagnosticJsonModel
+    from realbench.diagnostics.suite import evaluate_evidence, summarize
 
     events = [ev("u", "user_turn", "Hello"), ev("a", "agent_turn", "Hello")]
     inputs = []
@@ -1163,7 +1163,7 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
             return '{"updates":[]}'
         return json.dumps(dict(greeting=True, **grounding()))
 
-    monkeypatch.setattr(TauJsonModel, "complete_sync", fake)
+    monkeypatch.setattr(DiagnosticJsonModel, "complete_sync", fake)
     task = SimpleNamespace(model_dump=lambda **_: {})
     report = evaluate_evidence(
         task,
@@ -1307,7 +1307,7 @@ def test_voice_uses_local_delivery_clock_not_scenario_seconds():
         started=9999,
         ended=10000,
     )
-    from tau2.data_model.diagnostics import UserInput
+    from realbench.data_model.diagnostics import UserInput
 
     e = evidence([], operations=[op])
     e.audio = {"activity": {"origin": 100}}
@@ -1344,7 +1344,7 @@ def test_voice_uses_local_delivery_clock_not_scenario_seconds():
 
 
 def test_mixed_state_versions_are_separate_in_summary():
-    from tau2.diagnostics.suite import summarize
+    from realbench.diagnostics.suite import summarize
 
     rows = [
         dict(
@@ -1360,14 +1360,17 @@ def test_mixed_state_versions_are_separate_in_summary():
                 }
             },
         )
-        for v, value in [("tau-state-interaction/1", 0), ("tau-state-interaction/2", 1)]
+        for v, value in [
+            ("realbench-state-interaction/1", 0),
+            ("realbench-state-interaction/2", 1),
+        ]
     ]
     report = summarize(rows)
     assert len(report["groups"]) == 2
     assert (
-        report["groups"]["tau-state-interaction/2"]["metrics"]["state_interaction"][
-            "progressivity"
-        ]["forward_rate"]
+        report["groups"]["realbench-state-interaction/2"]["metrics"][
+            "state_interaction"
+        ]["progressivity"]["forward_rate"]
         == 1
     )
 

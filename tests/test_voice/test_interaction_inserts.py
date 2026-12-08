@@ -2,11 +2,11 @@
 
 import numpy as np
 
-from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
-from tau2.data_model.audio_effects import SpeechEffectsConfig, UserSpeechInsert
-from tau2.data_model.voice import SynthesisConfig
-from tau2.voice import interaction_inserts
-from tau2.voice.interaction_inserts import InteractionInsertEngine
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.data_model.audio_effects import SpeechEffectsConfig, UserSpeechInsert
+from realbench.data_model.voice import SynthesisConfig
+from realbench.voice import interaction_inserts
+from realbench.voice.interaction_inserts import InteractionInsertEngine
 
 
 class FakeInsertGenerator:

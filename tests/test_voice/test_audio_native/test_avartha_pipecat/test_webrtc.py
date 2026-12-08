@@ -7,19 +7,19 @@ import pytest
 
 pytest.importorskip("aiortc")
 
-import tau2.adapters.avartha_pipecat.webrtc as webrtc_module  # noqa: E402
-from tau2.adapters.avartha_pipecat.config import (  # noqa: E402
+import realbench.adapters.avartha_pipecat.webrtc as webrtc_module  # noqa: E402
+from realbench.adapters.avartha_pipecat.config import (  # noqa: E402
     AvarthaPipecatConfig,
 )
-from tau2.adapters.avartha_pipecat.discrete_time_adapter import (  # noqa: E402
+from realbench.adapters.avartha_pipecat.discrete_time_adapter import (  # noqa: E402
     DiscreteTimeAvarthaPipecatAdapter,
 )
-from tau2.adapters.avartha_pipecat.provider import (  # noqa: E402
+from realbench.adapters.avartha_pipecat.provider import (  # noqa: E402
     HARNESS_TOOLS_PROTOCOL,
     ProviderErrorEvent,
     ToolCallEvent,
 )
-from tau2.adapters.avartha_pipecat.webrtc import (  # noqa: E402
+from realbench.adapters.avartha_pipecat.webrtc import (  # noqa: E402
     AvarthaWebRTCProvider,
     is_digital_silence,
     webrtc_start_body,
@@ -262,7 +262,7 @@ def test_call_starts_negotiates_boots_and_exchanges_tools(monkeypatch):
         "client-message",
         "disconnect-bot",
     ]
-    assert sent[0]["data"]["about"] == {"library": "tau2"}
+    assert sent[0]["data"]["about"] == {"library": "realbench"}
     assert sent[1]["data"]["t"] == "register_tools"
     assert sent[2]["data"] == {
         "t": "tool_result",

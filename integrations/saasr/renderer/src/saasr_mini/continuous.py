@@ -19,7 +19,7 @@ import soundfile as sf
 from scipy.signal import resample_poly
 
 from .audio import convolve_same_start, rms, stable_seed, write_audio
-from .pipeline import (
+from .scene import (
     _background_noise,
     _normalize_speaker_loudness,
     _rir,
@@ -32,8 +32,8 @@ from .scheduling import schedule
 VERSION = "saasr-continuous-v1"
 
 
-def load_scene(path: Path, *, model_dir=None, device=None):
-    """Load one main-speaker scene, applying deployment-only model overrides."""
+def load_scene(path: Path, *, model_dir=None, device=None, main_speaker_only=False):
+    """Load one scene with optional caller-only speech."""
     config = load_config(Path(path))
     if len(config.scenes) != 1 or not config.scenes[0].mainspeaker:
         raise ValueError("Continuous synthesis requires exactly one mainspeaker scene")
@@ -49,6 +49,15 @@ def load_scene(path: Path, *, model_dir=None, device=None):
         raise ValueError("rt60_seconds must be positive and finite")
     if not math.isfinite(config.peak_dbfs) or config.peak_dbfs > 0:
         raise ValueError("peak_dbfs must be finite and at most zero")
+    if main_speaker_only:
+        scene = replace(
+            scene,
+            dialogues=[],
+            speakers=1,
+            speaker_refs=(scene.speaker_refs[0],) if scene.speaker_refs else None,
+            speaker_positions_m=scene.speaker_positions_m[:1],
+        )
+        config = replace(config, scenes=[scene])
     speech = _speech_config_for_used_references(config)
     speech = replace(
         speech,

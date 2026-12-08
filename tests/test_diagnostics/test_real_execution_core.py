@@ -6,14 +6,14 @@ import random
 
 import pytest
 
-from tau2.diagnostics.execution.checks import (
+from realbench.diagnostics.execution.checks import (
     canonical_tool,
     compare_args,
     decode,
     hard_check,
 )
-from tau2.diagnostics.execution.matching import assignment
-from tau2.diagnostics.execution.scoring import (
+from realbench.diagnostics.execution.matching import assignment
+from realbench.diagnostics.execution.scoring import (
     aggregate,
     dependency_edges,
     dimension,

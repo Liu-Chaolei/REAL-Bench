@@ -5,11 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
-from tau2.diagnostics.execution.bindings import ReferenceBindings
-from tau2.diagnostics.execution.checks import compare_args, hard_check
-from tau2.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
-from tau2.domains.gaia2.vendor.apps.messaging_v2 import (
+from realbench.data_model.diagnostics import DiagnosticEvidence, OperationEvidence
+from realbench.diagnostics.execution.bindings import ReferenceBindings
+from realbench.diagnostics.execution.checks import compare_args, hard_check
+from realbench.diagnostics.execution.gaia2 import Gaia2ExecutionAdapter
+from realbench.domains.gaia2.vendor.apps.messaging_v2 import (
     MessagingAppMode,
     MessagingAppV2,
 )

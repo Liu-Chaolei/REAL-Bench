@@ -10,7 +10,7 @@ import { providerErrorDetail } from '../gateway-errors/provider-error-details.mj
 import { gatewayFailure } from '../core.mjs'
 import { errorDetail } from '../errors.mjs'
 
-const root = process.env.TAU_QWEN_TEST_ROOT
+const root = process.env.REALBENCH_QWEN_TEST_ROOT
 const options = { skip: !root, timeout: 15000 }
 const debt = { code: 'Arrearage', message: 'Access denied, please make sure your account is in good standing.', request_id: 'request-debt-42' }
 
@@ -179,7 +179,7 @@ test('abnormal transport close keeps native reconnection policy', options, async
 
 // Exercises actual Gateway -> GCP SDK -> bridge control socket, including startup.
 test('real Gateway surfaces untyped billing error before ready through bridge', {
-  skip: !process.env.TAU_QWEN_SYSTEM_TEST, timeout: 30000,
+  skip: !process.env.REALBENCH_QWEN_SYSTEM_TEST, timeout: 30000,
 }, async () => {
   const server = createServer()
   const realtime = new WebSocketServer({ server })
@@ -194,8 +194,8 @@ test('real Gateway surfaces untyped billing error before ready through bridge', 
   server.listen(0, '127.0.0.1'); await once(server, 'listening')
   const portServer = createServer(); portServer.listen(0, '127.0.0.1'); await once(portServer, 'listening')
   const port = portServer.address().port; await new Promise(resolve => portServer.close(resolve))
-  const child = spawn(process.execPath, ['bootstrap.mjs'], { cwd: '/opt/tau-bridge',
-    env: { ...process.env, TAU_BRIDGE_PORT: String(port), TAU_BRIDGE_TOKEN: 'contract-token',
+  const child = spawn(process.execPath, ['bootstrap.mjs'], { cwd: '/opt/realbench-bridge',
+    env: { ...process.env, REALBENCH_BRIDGE_PORT: String(port), REALBENCH_BRIDGE_TOKEN: 'contract-token',
       QWEN_AUDIO_REALTIME_PROVIDER: 'dashscope', QWEN_AUDIO_REALTIME_API_KEY: 'fake-key',
       QWEN_AUDIO_REALTIME_MODEL: 'qwen-audio-3.1-realtime-plus',
       QWEN_AUDIO_REALTIME_URL: `ws://127.0.0.1:${server.address().port}/realtime`,

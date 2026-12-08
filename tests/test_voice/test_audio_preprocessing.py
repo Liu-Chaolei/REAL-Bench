@@ -9,13 +9,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tau2.data_model.audio import AudioData, AudioEncoding, AudioFormat
-from tau2.voice.synthesis.audio_effects.effects import (
-    apply_band_pass_filter,
-    convert_to_telephony,
-)
-from tau2.voice.utils.audio_io import load_wav_file, save_wav_file
-from tau2.voice.utils.audio_preprocessing import (
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.voice.utils.audio_io import load_wav_file, save_wav_file
+from realbench.voice.utils.audio_preprocessing import (
     audio_data_to_numpy,
     convert_to_mono,
     convert_to_pcm16,
@@ -186,28 +182,6 @@ class TestAudioProcessing:
         assert np.max(np.abs(samples)) <= 32767
         # Check that audio is actually normalized to near the target
         assert np.max(np.abs(samples)) > 20000  # Should be reasonably loud
-
-    def test_apply_band_pass_filter(self, sample_pcm16_audio):
-        """Test band-pass filtering."""
-        result = apply_band_pass_filter(
-            sample_pcm16_audio, low_freq=300, high_freq=3400
-        )
-
-        assert result.format.sample_rate == sample_pcm16_audio.format.sample_rate
-        assert len(result.data) == len(sample_pcm16_audio.data)
-
-
-class TestTelephonyConversion:
-    """Test telephony format conversion."""
-
-    def test_convert_to_telephony(self, sample_pcm16_audio):
-        """Test conversion to telephony format (μ-law 8kHz)."""
-        result = convert_to_telephony(sample_pcm16_audio)
-
-        assert result.format.encoding == AudioEncoding.ULAW
-        assert result.format.sample_rate == 8000
-        assert result.format.sample_width == 1
-        assert len(result.data) > 0
 
 
 class TestAudioMixing:

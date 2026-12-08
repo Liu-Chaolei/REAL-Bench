@@ -10,11 +10,11 @@ import httpx
 import pytest
 from tenacity import stop_after_attempt, wait_none
 
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.data_model.voice import MiMoTTSConfig, SynthesisConfig
-from tau2.voice.mimo import pcm_wav, synthesize_mimo
-from tau2.voice.synthesis.synthesize import synthesize_voice
-from tau2.voice.transcription.played_audio.mimo import (
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.data_model.voice import MiMoTTSConfig, SynthesisConfig
+from realbench.voice.mimo import pcm_wav, synthesize_mimo
+from realbench.voice.synthesis.synthesize import synthesize_voice
+from realbench.voice.transcription.played_audio.mimo import (
     MiMoPlayedAudioTranscriber,
 )
 
@@ -49,7 +49,7 @@ def test_mimo_tts_normalizes_wav_and_preserves_provider_on_reload(
 
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.mimo.httpx.Client",
+        "realbench.voice.mimo.httpx.Client",
         lambda **kw: client_type(transport=httpx.MockTransport(reply), **kw),
     )
     config = MiMoTTSConfig(config_env_file=str(secret), voice_id="Chloe")
@@ -132,7 +132,7 @@ def test_mimo_error_body_is_not_copied_to_diagnostics(monkeypatch):
     monkeypatch.setenv("MIMO_API_KEY", "synthetic-secret")
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.mimo.httpx.Client",
+        "realbench.voice.mimo.httpx.Client",
         lambda **kw: client_type(
             transport=httpx.MockTransport(
                 lambda _: httpx.Response(
@@ -177,7 +177,7 @@ def test_mimo_tts_connection_error_retries(monkeypatch):
 
     client_type = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.mimo.httpx.Client",
+        "realbench.voice.mimo.httpx.Client",
         lambda **kw: client_type(transport=httpx.MockTransport(reply), **kw),
     )
 
@@ -204,8 +204,8 @@ def test_minimax_initial_customer_request_keeps_prompt_text_and_has_conversation
 ):
     from litellm import ModelResponse
 
-    from tau2.data_model.message import SystemMessage
-    from tau2.utils import llm_utils
+    from realbench.data_model.message import SystemMessage
+    from realbench.utils import llm_utils
 
     captured = []
 
@@ -246,8 +246,8 @@ def test_listener_decision_model_uses_configured_service_without_changing_policy
 ):
     from types import SimpleNamespace
 
-    from tau2.data_model.message import AssistantMessage
-    from tau2.user import user_simulator_streaming as module
+    from realbench.data_model.message import AssistantMessage
+    from realbench.user import user_simulator_streaming as module
 
     messages = [AssistantMessage(role="assistant", content="Let me check your order.")]
     state = SimpleNamespace(

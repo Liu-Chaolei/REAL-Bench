@@ -1,7 +1,7 @@
 {
   "calibration": {
     "id": "en-feedback-initial-v1",
-    "version": "tau-feedback-calibration/1",
+    "version": "realbench-feedback-calibration/1",
     "length_rule": "nfc_nonwhitespace/1",
     "reviewed": true,
     "provenance": "Initial English budget selected from reviewed illustrative examples; corpus calibration, independent annotation and held-out validation remain pending.",

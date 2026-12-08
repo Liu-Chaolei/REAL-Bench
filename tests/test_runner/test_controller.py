@@ -14,15 +14,19 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from tau2.data_model.simulation import SimulationRun, TerminationReason, TextRunConfig
-from tau2.run import get_tasks
-from tau2.runner import controller as controller_mod
-from tau2.runner import worker as worker_mod
-from tau2.runner.batch import prepare_batch
-from tau2.runner.controller import Controller, ControllerRun
-from tau2.runner.work import WorkUnit
-from tau2.runner.worker import ControllerClient, worker_loop
-from tau2.utils.errors import NonRetryableError
+from realbench.data_model.simulation import (
+    SimulationRun,
+    TerminationReason,
+    TextRunConfig,
+)
+from realbench.runner import controller as controller_mod
+from realbench.runner import get_tasks
+from realbench.runner import worker as worker_mod
+from realbench.runner.batch import prepare_batch
+from realbench.runner.controller import Controller, ControllerRun
+from realbench.runner.work import WorkUnit
+from realbench.runner.worker import ControllerClient, worker_loop
+from realbench.utils.errors import NonRetryableError
 
 TASK_IDS = [
     "0002_46myz87t501b0c902dy81rlbqbye2dyi",

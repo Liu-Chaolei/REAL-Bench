@@ -5,16 +5,16 @@ import json
 
 import pytest
 
-from tau2.agent.base.streaming import StreamingState
-from tau2.config import DEFAULT_QWEN_ASR_STREAMING_MODEL
-from tau2.data_model.message import AssistantMessage
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.data_model.transcript import (
+from realbench.agent.base.streaming import StreamingState
+from realbench.config import DEFAULT_QWEN_ASR_STREAMING_MODEL
+from realbench.data_model.message import AssistantMessage
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.data_model.transcript import (
     LiveTranscriptTick,
     ParticipantTick,
 )
-from tau2.voice.qwen_asr import qwen_streaming_asr_url
-from tau2.voice.transcription.played_audio.qwen_streaming import (
+from realbench.voice.qwen_asr import qwen_streaming_asr_url
+from realbench.voice.transcription.played_audio.qwen_streaming import (
     QwenStreamingPlayedAudioTranscriber,
 )
 
@@ -147,7 +147,7 @@ def peer(monkeypatch):
     value = Peer()
     monkeypatch.setenv("QWEN_API_KEY", "observer-private-key")
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.qwen_streaming.websockets.connect",
+        "realbench.voice.transcription.played_audio.qwen_streaming.websockets.connect",
         value.connect,
     )
     return value
@@ -249,13 +249,13 @@ def test_queued_sessions_freeze_stage_words_and_recheck_uses_original_stage(
 ):
     from pathlib import Path
 
-    from tau2.data_model.asr import HotwordSettings
-    from tau2.data_model.tasks import Task
-    from tau2.user.stage_asr_hotwords import load_stage_hotword_profile
-    from tau2.voice.qwen_asr import QwenASRResult
+    from realbench.data_model.asr import HotwordSettings
+    from realbench.data_model.tasks import Task
+    from realbench.user.stage_asr_hotwords import load_stage_hotword_profile
+    from realbench.voice.qwen_asr import QwenASRResult
 
     root = Path(__file__).resolve().parents[2]
-    raw = json.loads((root / "data/tau2/domains/gaia2/tasks.json").read_text())
+    raw = json.loads((root / "data/realbench/domains/gaia2/tasks.json").read_text())
     task = Task.model_validate(
         next(t for t in raw if t["id"] == "0007_tb52xggog13zgslxysl2jpf7k9h3wgz0")
     )
@@ -270,7 +270,7 @@ def test_queued_sessions_freeze_stage_words_and_recheck_uses_original_stage(
         return QwenASRResult(text="confirmed")
 
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.qwen_streaming.transcribe_qwen",
+        "realbench.voice.transcription.played_audio.qwen_streaming.transcribe_qwen",
         file_asr,
     )
 
@@ -472,7 +472,7 @@ def test_task_failed_retries_only_explicit_transient_codes(peer, code):
 
 
 def test_streaming_exhaustion_retains_service_failure_and_safe_attempts(peer):
-    from tau2.utils.errors import ProviderRequestError
+    from realbench.utils.errors import ProviderRequestError
 
     async def scenario():
         peer.behaviors = [{"task_failure": "InternalError"}] * 2

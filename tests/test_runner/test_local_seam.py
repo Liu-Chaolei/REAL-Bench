@@ -10,15 +10,15 @@ import uuid
 
 import pytest
 
-from tau2.data_model.simulation import (
+from realbench.data_model.simulation import (
     SimulationRun,
     TerminationReason,
     TextRunConfig,
 )
-from tau2.run import get_tasks
-from tau2.runner import batch as batch_mod
-from tau2.runner.batch import run_tasks
-from tau2.utils.errors import NonRetryableError
+from realbench.runner import batch as batch_mod
+from realbench.runner import get_tasks
+from realbench.runner.batch import run_tasks
+from realbench.utils.errors import NonRetryableError
 
 TASK_IDS = [
     "0002_46myz87t501b0c902dy81rlbqbye2dyi",
@@ -86,6 +86,7 @@ def test_all_task_trials_execute_and_checkpoint(tmp_path, monkeypatch):
     assert len(results.simulations) == 4
     with open(save_path) as f:
         saved = json.load(f)
+    assert saved["info"]["evaluation_type"] == "are"
     assert len(saved["simulations"]) == 4
     pairs = {(s["task_id"], s["trial"]) for s in saved["simulations"]}
     assert len(pairs) == 4

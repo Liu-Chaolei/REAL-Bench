@@ -5,11 +5,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.diagnostics import DiagnosticEvidence, UserInput
-from tau2.data_model.message import AssistantMessage, Tick, UserMessage
-from tau2.diagnostics.collect import delivered_inputs
-from tau2.diagnostics.conciseness.evidence import build_windows
-from tau2.diagnostics.request_changes import feedback_evidence, request_stage_inputs
+from realbench.data_model.diagnostics import DiagnosticEvidence, UserInput
+from realbench.data_model.message import AssistantMessage, Tick, UserMessage
+from realbench.diagnostics.collect import delivered_inputs
+from realbench.diagnostics.conciseness.evidence import build_windows
+from realbench.diagnostics.request_changes import (
+    feedback_evidence,
+    request_stage_inputs,
+)
 
 TASK_ID = "0107_sj2livi5op281u82sill7zhbowlxm6p9"
 INITIAL_ID = "Event-USER-75aad650-e611-46d7-b7ff-81abe50dc8c5"

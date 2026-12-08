@@ -4,43 +4,34 @@ import time
 
 import pytest
 
-from tau2.data_model.audio import AudioEncoding, AudioFormat, audio_bytes_to_string
-from tau2.data_model.message import (
+from realbench.data_model.message import (
     AssistantMessage,
     ToolCall,
     TurnTakingAction,
     UserMessage,
 )
-from tau2.data_model.scenario import ScenarioAction, ScenarioSpec
-from tau2.data_model.tasks import Task, UserScenario
-from tau2.data_model.transcript import LinearizationStrategy, ParticipantTick
-from tau2.data_model.voice import SynthesisConfig, VoiceSettings
-from tau2.environment.db import DB
-from tau2.environment.environment import Environment
-from tau2.environment.scenario import ScenarioRuntime
-from tau2.environment.toolkit import ToolKitBase, ToolType, is_tool
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-from tau2.user.user_simulator_base import UserError
-from tau2.user.user_simulator_streaming import VoiceStreamingUserSimulator
-from tau2.utils.transcript.linearization import linearize_ticks
-
-
-@pytest.fixture(autouse=True)
-def offline_background_speech(monkeypatch):
-    """Control-flow tests must not pre-generate background speech via live APIs."""
-    monkeypatch.setattr(
-        "tau2.voice.synthesis.audio_effects.speech_generator.OutOfTurnSpeechGenerator.generate_all",
-        lambda *args, **kwargs: None,
-    )
+from realbench.data_model.scenario import ScenarioAction, ScenarioSpec
+from realbench.data_model.tasks import Task, UserScenario
+from realbench.data_model.transcript import LinearizationStrategy, ParticipantTick
+from realbench.data_model.voice import SynthesisConfig, VoiceSettings
+from realbench.environment.db import DB
+from realbench.environment.environment import Environment
+from realbench.environment.scenario import ScenarioRuntime
+from realbench.environment.toolkit import ToolKitBase, ToolType, is_tool
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.user.user_simulator_base import UserError
+from realbench.user.user_simulator_streaming import VoiceStreamingUserSimulator
+from realbench.utils.transcript.linearization import linearize_ticks
 
 
 @pytest.mark.parametrize(
     "content",
     ["###STOP###", "###TRANSFER###", "###OUT-OF-SCOPE###", "Thanks. ###STOP###"],
 )
-def test_control_signals_bypass_grounding(monkeypatch, content):
+def test_control_signals_bypass_grounding(saasr_session, monkeypatch, content):
     """The saved 0304 STOP failure must not invoke a judge or synthesize speech."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Ask for help.",
         llm="unused",
@@ -52,13 +43,13 @@ def test_control_signals_bypass_grounding(monkeypatch, content):
     )
     user.scenario_constraints = "Preserve the original request."
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **kw: AssistantMessage(
             role="assistant", content=content, cost=0.25, generation_time_seconds=0.1
         ),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: pytest.fail("Control signals must not be sent to grounding"),
     )
     monkeypatch.setattr(
@@ -102,9 +93,12 @@ def test_text_and_audio_user_chunks_are_not_merged():
     ]
 
 
-def test_control_stop_is_removed_from_private_user_history():
+def test_control_stop_is_removed_from_private_user_history(
+    saasr_session,
+):
     """Internal STOP remains a returned signal but leaves user LLM history."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Complete the staged request.",
         llm="unused",
@@ -128,9 +122,10 @@ def test_control_stop_is_removed_from_private_user_history():
     assert state.ticks[-1].self_chunk is None
 
 
-def test_ordinary_voice_reply_still_requires_grounding(monkeypatch):
+def test_ordinary_voice_reply_still_requires_grounding(saasr_session, monkeypatch):
     """An ordinary invalid candidate still follows the existing grounding policy."""
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Book October 21.",
         llm="unused",
@@ -142,13 +137,13 @@ def test_ordinary_voice_reply_still_requires_grounding(monkeypatch):
     )
     user.scenario_constraints = "Book October 21."
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **kw: AssistantMessage(
             role="assistant", content="Book October 22 instead."
         ),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: AssistantMessage(
             role="assistant", content='{"valid":false,"reason":"Changed the date"}'
         ),
@@ -158,8 +153,11 @@ def test_ordinary_voice_reply_still_requires_grounding(monkeypatch):
         user._generate_full_duplex_voice_message(None, user.get_init_state())
 
 
-def test_voice_candidate_review_uses_heard_fragments_before_any_tts(monkeypatch):
+def test_voice_candidate_review_uses_heard_fragments_before_any_tts(
+    saasr_session, monkeypatch
+):
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Perform the original task.",
         llm="unused",
@@ -187,7 +185,7 @@ def test_voice_candidate_review_uses_heard_fragments_before_any_tts(monkeypatch)
             "end_ms": 400,
         },
     ]
-    from tau2.data_model.transcript import ParticipantTick
+    from realbench.data_model.transcript import ParticipantTick
 
     state.ticks = [
         ParticipantTick(
@@ -216,13 +214,13 @@ def test_voice_candidate_review_uses_heard_fragments_before_any_tts(monkeypatch)
     candidates = iter(["Finish today!", "Please continue the original task."])
     decisions = iter([False, True])
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **kw: AssistantMessage(
             role="assistant", content=next(candidates), cost=0.1
         ),
     )
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: AssistantMessage(
             role="assistant",
             content=__import__("json").dumps(
@@ -242,20 +240,25 @@ def test_voice_candidate_review_uses_heard_fragments_before_any_tts(monkeypatch)
         reviews.append((quote, pieces))
         return {"status": "ok", "review_text": "the moment"}
 
-    def synthesize(message, *a, **kw):
-        spoken.append(message.content)
-        return message
+    original_synthesize = saasr_session.synthesize
+
+    def synthesize(text):
+        spoken.append(text)
+        return original_synthesize(text)
 
     user.audio_recheck = review
-    monkeypatch.setattr(user, "synthesize_voice", synthesize)
+    monkeypatch.setattr(saasr_session, "synthesize", synthesize)
     result, _ = user._generate_full_duplex_voice_message(None, state)
     assert reviews == [("tomorrow", fragments)]
     assert spoken == ["Please continue the original task."]
     assert len(result.raw_data["user_recovery"]) == 2
 
 
-def test_verbatim_input_uses_existing_tts_and_waits_through_agent_speech(monkeypatch):
+def test_verbatim_input_uses_existing_tts_and_waits_through_agent_speech(
+    saasr_session, monkeypatch
+):
     user = VoiceStreamingUserSimulator(
+        saasr_session=saasr_session,
         tools=None,
         instructions="Request an appointment.",
         llm="unused",
@@ -269,22 +272,15 @@ def test_verbatim_input_uses_existing_tts_and_waits_through_agent_speech(monkeyp
     text = "Schedule a one-hour appointment on October 21, 2024."
     calls = []
 
-    def tts(message, state, **kwargs):
-        calls.append(message.content)
-        return message.model_copy(
-            update={
-                "is_audio": True,
-                "audio_content": audio_bytes_to_string(b"\x01\x00" * 1600),
-                "audio_format": AudioFormat(
-                    encoding=AudioEncoding.PCM_S16LE, sample_rate=16000
-                ),
-                "audio_script_gold": message.content,
-            }
-        )
+    original_synthesize = saasr_session.synthesize
 
-    monkeypatch.setattr(user, "synthesize_voice", tts)
+    def tts(text):
+        calls.append(text)
+        return original_synthesize(text)
+
+    monkeypatch.setattr(saasr_session, "synthesize", tts)
     monkeypatch.setattr(
-        "tau2.user.user_simulator_streaming.generate",
+        "realbench.user.user_simulator_streaming.generate",
         lambda **kw: pytest.fail("Scripted opening must not call an LLM"),
     )
     user.queue_scenario_input("request", text)
@@ -436,11 +432,11 @@ def test_tool_wait_does_not_block_full_duplex_ticks():
 
 
 def test_grounding_rejects_an_invented_user_preference(monkeypatch):
-    from tau2.user.grounding import validate_user_candidate
-    from tau2.user.user_simulator_base import UserError
+    from realbench.user.grounding import validate_user_candidate
+    from realbench.user.user_simulator_base import UserError
 
     monkeypatch.setattr(
-        "tau2.user.grounding.generate",
+        "realbench.user.grounding.generate",
         lambda **kw: AssistantMessage(
             role="assistant",
             content='{"valid":false,"reason":"Changed the requested appointment date"}',

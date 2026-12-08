@@ -1,9 +1,9 @@
 import pytest
 
-from tau2 import LLMAgent, Orchestrator, UserSimulator
-from tau2.data_model.message import AssistantMessage, UserMessage
-from tau2.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-from tau2.orchestrator.modes import CommunicationMode
+from realbench import LLMAgent, Orchestrator, UserSimulator
+from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
+from realbench.orchestrator.modes import CommunicationMode
 
 
 class TestBackwardCompatibility:
@@ -14,7 +14,7 @@ class TestBackwardCompatibility:
         agent, user, env, task = mock_setup
 
         orchestrator = Orchestrator(
-            domain="mock",
+            domain="gaia2",
             agent=agent,
             user=user,
             environment=env,
@@ -54,7 +54,7 @@ class TestCommunicationModes:
         agent, user, env, task = mock_setup
 
         orchestrator = Orchestrator(
-            domain="mock",
+            domain="gaia2",
             agent=agent,
             user=user,
             environment=env,
@@ -69,30 +69,16 @@ class TestCommunicationModes:
 
         with pytest.raises(ValueError, match="get_next_chunk"):
             FullDuplexOrchestrator(
-                domain="mock",
+                domain="gaia2",
                 agent=agent,  # Regular agent doesn't have get_next_chunk
                 user=user,
                 environment=env,
                 task=task,
             )
 
-    def test_full_duplex_requires_streaming_user(self, mock_agent_setup):
-        """FullDuplexOrchestrator requires streaming-capable user.
-
-        Note: The full version of this test (using TextStreamingLLMAgent) is in
-        src/experiments/tau_voice/tests/test_streaming_integration.py.
-        Here we verify the validation using a minimal mock with get_next_chunk.
-        """
-        from tau2.registry import registry
-        from tau2.run import get_tasks
-
-        tools, domain_policy = mock_agent_setup
-
-        # Create regular (non-streaming) user
-        user = UserSimulator(
-            instructions="Test user",
-            llm="gpt-4",
-        )
+    def test_full_duplex_requires_streaming_user(self, mock_setup):
+        """FullDuplexOrchestrator requires a streaming-capable user."""
+        _, user, env, task = mock_setup
 
         # Create a minimal mock that satisfies FullDuplexAgent's interface
         class _MockStreamingAgent:
@@ -102,14 +88,9 @@ class TestCommunicationModes:
             def get_init_state(self, message_history=None):
                 pass
 
-        env_constructor = registry.get_env_constructor("mock")
-        env = env_constructor()
-        tasks = get_tasks("mock", task_ids=["create_task_1"])
-        task = tasks[0]
-
         with pytest.raises(ValueError, match="get_next_chunk"):
             FullDuplexOrchestrator(
-                domain="mock",
+                domain="gaia2",
                 agent=_MockStreamingAgent(),
                 user=user,  # Regular user doesn't have get_next_chunk
                 environment=env,
@@ -137,45 +118,19 @@ class TestMessageEnhancements:
 
 
 @pytest.fixture
-def mock_agent_setup():
-    """Setup basic agent requirements."""
-    from tau2.registry import registry
+def mock_setup():
+    """Set up local orchestrator components on a Gaia2 task."""
+    from realbench.domains.gaia2.environment import get_environment, get_tasks
 
-    # Get environment to access tools
-    env_constructor = registry.get_env_constructor("mock")
-    env = env_constructor()
-    tools = env.get_tools()
-
-    # Get a minimal domain policy
-    domain_policy = "Mock domain for testing"
-
-    return tools, domain_policy
-
-
-@pytest.fixture
-def mock_setup(mock_agent_setup):
-    """Setup basic orchestrator components."""
-    from tau2.registry import registry
-    from tau2.run import get_tasks
-
-    tools, domain_policy = mock_agent_setup
-
-    agent = LLMAgent(
-        tools=tools,
-        domain_policy=domain_policy,
-        llm="gpt-4",
-    )
-
-    user = UserSimulator(
-        instructions="Test user",
-        llm="gpt-4",
-    )
-
-    env_constructor = registry.get_env_constructor("mock")
-    env = env_constructor()
-
-    # Use an actual task from the mock domain
-    tasks = get_tasks("mock", task_ids=["create_task_1"])
-    task = tasks[0]
-
-    return agent, user, env, task
+    task = get_tasks("base")[0]
+    env = get_environment(task=task)
+    try:
+        agent = LLMAgent(
+            tools=env.get_tools(),
+            domain_policy="Test domain policy",
+            llm="gpt-4",
+        )
+        user = UserSimulator(instructions="Test user", llm="gpt-4")
+        yield agent, user, env, task
+    finally:
+        env.close()

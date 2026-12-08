@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-from tau2.adapters.avartha_pipecat.config import AvarthaPipecatConfig
-from tau2.adapters.avartha_pipecat.provider import (
+from realbench.adapters.avartha_pipecat.config import AvarthaPipecatConfig
+from realbench.adapters.avartha_pipecat.provider import (
     HARNESS_TOOLS_PROTOCOL,
     AgentLLMStartedEvent,
     AgentPlaybackEvent,

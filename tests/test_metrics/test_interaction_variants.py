@@ -7,20 +7,20 @@ from types import SimpleNamespace
 
 import pytest
 
-from tau2.data_model.tasks import Task
-from tau2.domains.gaia2.interaction_variants import (
+from realbench.data_model.tasks import Task
+from realbench.domains.gaia2.interaction_variants import (
     InteractionVariant,
     apply_variant,
     metric_enabled,
 )
-from tau2.metrics.active.config import PersistentTaskMetricConfig
-from tau2.metrics.active.persistent_task.variant import InteractionVariantRuntime
-from tau2.persistent_tasks.core.models import BackendTaskObservation
+from realbench.metrics.active.config import PersistentTaskMetricConfig
+from realbench.metrics.active.persistent_task.variant import InteractionVariantRuntime
+from realbench.persistent_tasks.core.models import BackendTaskObservation
 
 
 @pytest.fixture
 def source():
-    rows = json.loads(Path("data/tau2/domains/gaia2/tasks.json").read_text())
+    rows = json.loads(Path("data/realbench/domains/gaia2/tasks.json").read_text())
     return Task.model_validate(rows[0])
 
 
@@ -39,7 +39,7 @@ def authored(source, kind="modify"):
         target_hint="temporary" if kind == "cancel" else "primary",
     )
     if kind == "addtask":
-        from tau2.data_model.scenario import ScenarioAction
+        from realbench.data_model.scenario import ScenarioAction
 
         fields.update(
             reference_answer="Extra",
@@ -239,20 +239,17 @@ def test_terminal_task_never_falls_back_to_query(source):
 
 
 @pytest.mark.parametrize("mode", ["half_duplex", "full_duplex"])
-def test_disabled_environment_is_not_called(source, mode, monkeypatch):
-    from tau2.data_model.semantic_communication import CommunicateScoring
-    from tau2.data_model.simulation import SimulationRun
-    from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
-    from tau2.evaluator.evaluator_env import (
-        EnvironmentEvaluator,
-        FullDuplexEnvironmentEvaluator,
+def test_disabled_outcome_is_not_called(source, mode, monkeypatch):
+    from realbench.data_model.semantic_communication import CommunicateScoring
+    from realbench.data_model.simulation import SimulationRun
+    from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("ARE must be skipped for this variant")
+
+    monkeypatch.setattr(
+        "realbench.domains.gaia2.are_scoring.calculate_are_reward", forbidden
     )
-
-    def forbidden(**kwargs):
-        pytest.fail("ENV must be skipped before replay")
-
-    monkeypatch.setattr(EnvironmentEvaluator, "calculate_reward", forbidden)
-    monkeypatch.setattr(FullDuplexEnvironmentEvaluator, "calculate_reward", forbidden)
     task = apply_variant(source, authored(source))
     simulation = SimulationRun(
         id="s",
@@ -282,9 +279,9 @@ def test_disabled_environment_is_not_called(source, mode, monkeypatch):
 
 
 def test_disabled_diagnostics_never_construct_their_judges(source, tmp_path):
-    from tau2.data_model.diagnostics import DiagnosticEvidence
-    from tau2.diagnostics.config import MetricsConfig
-    from tau2.diagnostics.suite import evaluate_evidence
+    from realbench.data_model.diagnostics import DiagnosticEvidence
+    from realbench.diagnostics.config import MetricsConfig
+    from realbench.diagnostics.suite import evaluate_evidence
 
     task = apply_variant(source, authored(source, "cancel"))
     evidence = DiagnosticEvidence(simulation_id="s", task_id=task.id, domain="gaia2")
@@ -300,7 +297,7 @@ def test_disabled_diagnostics_never_construct_their_judges(source, tmp_path):
 
 
 def test_addtask_supplements_reference_without_disabling_business_scores(source):
-    from tau2.data_model.scenario import ScenarioAction
+    from realbench.data_model.scenario import ScenarioAction
 
     fields = authored(source).model_dump(mode="json")
     fields["initial_request"] = source.scenario.stages[2].request
@@ -330,7 +327,7 @@ def test_addtask_supplements_reference_without_disabling_business_scores(source)
 
 
 def test_delta_loader_keeps_source_file_and_exposes_separate_splits(source, tmp_path):
-    from tau2.domains.gaia2.environment import get_tasks, get_tasks_split
+    from realbench.domains.gaia2.environment import get_tasks, get_tasks_split
 
     path = tmp_path / "tasks.json"
     original = json.dumps([source.model_dump(mode="json")])
@@ -352,7 +349,7 @@ def test_delta_loader_keeps_source_file_and_exposes_separate_splits(source, tmp_
 
 
 def test_diagnostic_report_separates_the_three_variant_families():
-    from tau2.diagnostics.suite import summarize
+    from realbench.diagnostics.suite import summarize
 
     rows = [
         dict(
@@ -370,8 +367,8 @@ def test_diagnostic_report_separates_the_three_variant_families():
 
 
 def test_addtask_followup_is_owned_by_the_backend_trigger(source):
-    from tau2.data_model.scenario import ScenarioAction
-    from tau2.domains.gaia2.environment import get_environment
+    from realbench.data_model.scenario import ScenarioAction
+    from realbench.domains.gaia2.environment import get_environment
 
     fields = authored(source).model_dump(mode="json")
     fields.update(
@@ -406,7 +403,7 @@ def test_addtask_followup_is_owned_by_the_backend_trigger(source):
 
 
 def stage_initial_id(task):
-    from tau2.orchestrator.scenario_stages import stage_requests
+    from realbench.orchestrator.scenario_stages import stage_requests
 
     return stage_requests(task.scenario)[2].id
 
@@ -463,7 +460,7 @@ def test_merging_temporary_work_into_primary_does_not_invent_independent_b(sourc
 
 
 def test_qwen_started_management_call_has_no_fabricated_native_result():
-    from tau2.adapters.qwen_audio_agent.events import QwenEventAdapter
+    from realbench.adapters.qwen_audio_agent.events import QwenEventAdapter
 
     adapter = QwenEventAdapter()
     started = adapter.backend_observation(
@@ -520,7 +517,7 @@ def test_native_score_uses_return_instead_of_placeholder_on_start(source):
 
 def test_addtask_variant_hash_survives_json_round_trip(source):
     """Resume fingerprints must not depend on unvalidated float defaults."""
-    from tau2.utils.pydantic_utils import get_pydantic_hash
+    from realbench.utils.pydantic_utils import get_pydantic_hash
 
     task = apply_variant(source, authored(source, "addtask"))
     restored = Task.model_validate_json(task.model_dump_json())

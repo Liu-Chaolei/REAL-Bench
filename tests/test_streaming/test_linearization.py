@@ -18,18 +18,18 @@ Algorithm Summary (CONTAINMENT_AWARE):
    - If same start time, other comes first (tie-breaker)
 4. Non-overlapping segments are placed chronologically
 
-See: src/experiments/tau_voice/linearization/cases.md
+See: src/experiments/voice/linearization/cases.md
 """
 
-from tau2.data_model.message import (
+from realbench.data_model.message import (
     AssistantMessage,
     MultiToolMessage,
     ToolCall,
     ToolMessage,
     UserMessage,
 )
-from tau2.data_model.transcript import LinearizationStrategy, ParticipantTick
-from tau2.utils.transcript.linearization import (
+from realbench.data_model.transcript import LinearizationStrategy, ParticipantTick
+from realbench.utils.transcript.linearization import (
     consolidate_messages,
     expand_env_chunks,
     has_meaningful_content,
@@ -1059,7 +1059,7 @@ class TestLinearizationWithEnvChunk:
 
 
 def test_public_segments_keep_speech_and_pending_tool_messages():
-    from tau2.utils.transcript.linearization import collect_containment_segments
+    from realbench.utils.transcript.linearization import collect_containment_segments
 
     call = tool_call_msg("call_1", "lookup")
     result = tool_result_msg("call_1", "found")

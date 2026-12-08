@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from tau2.utils.errors import (
+from realbench.utils.errors import (
     async_cleanup_steps,
     cleanup_steps,
     error_detail,

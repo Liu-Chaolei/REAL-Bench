@@ -16,20 +16,20 @@ Categories:
 5. Edge Cases - boundary conditions
 6. Tool Calls - proper call/result ordering (including MultiToolMessage)
 
-See: src/experiments/tau_voice/linearization/cases.md
+See: src/experiments/voice/linearization/cases.md
 """
 
 from dataclasses import dataclass
 from typing import Optional
 
-from tau2.data_model.message import (
+from realbench.data_model.message import (
     AssistantMessage,
     MultiToolMessage,
     ToolCall,
     ToolMessage,
     UserMessage,
 )
-from tau2.data_model.transcript import LinearizationStrategy, ParticipantTick
+from realbench.data_model.transcript import LinearizationStrategy, ParticipantTick
 
 
 @dataclass

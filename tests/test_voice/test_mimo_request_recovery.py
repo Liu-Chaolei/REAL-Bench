@@ -9,13 +9,13 @@ import httpx
 import pytest
 from tenacity import stop_after_attempt, wait_none
 
-from tau2.data_model.played_audio_asr import PlaybackASRConfig
-from tau2.data_model.voice import MiMoTTSConfig
-from tau2.utils.errors import ProviderRequestError, error_detail
-from tau2.utils.retry import is_retryable_provider_error
-from tau2.voice.mimo import pcm_wav, transcribe_mimo
-from tau2.voice.synthesis.synthesize import synthesize_voice
-from tau2.voice.transcription.played_audio.mimo import MiMoPlayedAudioTranscriber
+from realbench.data_model.played_audio_asr import PlaybackASRConfig
+from realbench.data_model.voice import MiMoTTSConfig
+from realbench.utils.errors import ProviderRequestError, error_detail
+from realbench.utils.retry import is_retryable_provider_error
+from realbench.voice.mimo import pcm_wav, transcribe_mimo
+from realbench.voice.synthesis.synthesize import synthesize_voice
+from realbench.voice.transcription.played_audio.mimo import MiMoPlayedAudioTranscriber
 
 KEY = "synthetic-private-key"
 PCM = b"\x10\x10" * 16000
@@ -68,7 +68,8 @@ def test_transport_error_retains_type_without_private_request(kind):
 def test_observer_retries_same_audio_once_and_publishes_single_fragment(monkeypatch):
     monkeypatch.setenv("MIMO_API_KEY", KEY)
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.mimo.provider_retry_wait", lambda _: 0
+        "realbench.voice.transcription.played_audio.mimo.provider_retry_wait",
+        lambda _: 0,
     )
     requests = []
 
@@ -117,7 +118,8 @@ def test_observer_exhaustion_keeps_original_error_at_every_boundary(
 ):
     monkeypatch.setenv("MIMO_API_KEY", KEY)
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.mimo.provider_retry_wait", lambda _: 0
+        "realbench.voice.transcription.played_audio.mimo.provider_retry_wait",
+        lambda _: 0,
     )
     calls = []
 
@@ -160,7 +162,8 @@ def test_observer_exhaustion_keeps_original_error_at_every_boundary(
 def test_observer_deadline_is_bounded_and_cancellation_is_not_retried(monkeypatch):
     monkeypatch.setenv("MIMO_API_KEY", KEY)
     monkeypatch.setattr(
-        "tau2.voice.transcription.played_audio.mimo.provider_retry_wait", lambda _: 0
+        "realbench.voice.transcription.played_audio.mimo.provider_retry_wait",
+        lambda _: 0,
     )
 
     async def remote(request):
@@ -220,7 +223,7 @@ def test_tts_uses_only_outer_synthesis_retry_budget(
 
     original = httpx.Client
     monkeypatch.setattr(
-        "tau2.voice.mimo.httpx.Client",
+        "realbench.voice.mimo.httpx.Client",
         lambda **kw: original(transport=httpx.MockTransport(remote), **kw),
     )
     synthesize = synthesize_voice.retry_with(

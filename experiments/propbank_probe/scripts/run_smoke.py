@@ -1,18 +1,37 @@
 """Run three deterministic fixture examples for the probe."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from propbank_probe.cli import main  # noqa: E402
 
-
 if __name__ == "__main__":
     output = ROOT / "results" / "smoke"
-    main(["parse", "--input", str(ROOT / "data" / "smoke_cases.jsonl"), "--backend", "fixture", "--output", str(output)])
-    main(["map", "--input", str(output / "normalized.jsonl"), "--mapping-config", str(ROOT / "data" / "gaia_mapping.yaml"), "--output", str(output)])
+    main(
+        [
+            "parse",
+            "--input",
+            str(ROOT / "data" / "smoke_cases.jsonl"),
+            "--backend",
+            "fixture",
+            "--output",
+            str(output),
+        ]
+    )
+    main(
+        [
+            "map",
+            "--input",
+            str(output / "normalized.jsonl"),
+            "--mapping-config",
+            str(ROOT / "data" / "gaia_mapping.yaml"),
+            "--output",
+            str(output),
+        ]
+    )
     main(
         [
             "report",
@@ -28,4 +47,3 @@ if __name__ == "__main__":
             str(output / "report.md"),
         ]
     )
-

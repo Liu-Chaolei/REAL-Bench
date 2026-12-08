@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tau2.config import DEFAULT_API_CONFIG_DIR
+from realbench.config import DEFAULT_API_CONFIG_DIR
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
     command = [
         sys.executable,
         "-m",
-        "tau2.cli",
+        "realbench.cli",
         "evaluate-trajs",
         *args.paths,
         "--recorded-data-root",
