@@ -169,6 +169,8 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
         self.current_user_chunk: Optional[UserMessage] = None
         self.current_agent_chunk: Optional[AssistantMessage] = None
         self.tick_duration_seconds = tick_duration_seconds
+        self._last_agent_activity_step = 0
+        self._live_nudges_sent = 0
         self.watchdog = (
             WatchdogController(watchdog_config, judge=watchdog_judge)
             if watchdog_config is not None
@@ -522,6 +524,22 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             or self.pending_agent_tool_results
             or self.pending_user_tool_results
         )
+        if (
+            getattr(self.agent, "provider", None) == "openai_live"
+            and self.scenario_stages is not None
+            and self.tick_duration_seconds is not None
+            and not communication_busy
+            and self._live_nudges_sent < 3
+            and (self.step_count - self._last_agent_activity_step)
+            * self.tick_duration_seconds
+            >= 60
+        ):
+            self.user.queue_scenario_input(
+                f"silence_nudge_{self._live_nudges_sent}",
+                "Sorry, I didn't catch anything. Any update on my request?",
+            )
+            self._live_nudges_sent += 1
+            self._last_agent_activity_step = self.step_count
         runtime_managers = self._runtime_managers()
         if runtime is not None:
             for manager in runtime_managers:
@@ -675,6 +693,10 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                 self.tick_duration_seconds,
             )
         tick.agent_chunk = deepcopy(agent_chunk)
+        if agent_tool_calls or (
+            agent_chunk and (agent_chunk.contains_speech or agent_chunk.content)
+        ):
+            self._last_agent_activity_step = self.step_count
         scene_audio = getattr(self.user, "saasr_session", None)
         if scene_audio is not None:
             scene_audio.record_sent(incoming_for_agent)
@@ -728,6 +750,13 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
 
         self.step_count += 1
         self.environment.sync_tools()
+        disconnect_reason = getattr(self.agent, "disconnect_reason", None)
+        if disconnect_reason and not self.done:
+            logger.warning(
+                "Live connection lost; grading the recorded call: {}", disconnect_reason
+            )
+            self.termination_reason = TerminationReason.CALL_DISCONNECTED
+            self.done = True
 
     def _process_participant_turn(
         self,

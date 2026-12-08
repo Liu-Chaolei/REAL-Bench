@@ -213,8 +213,8 @@ class BaseRunConfig(RunSettings):
             derived.add("transcription_language")
         if audio.transcription_language is not None and audio.provider != "openai":
             raise ValueError("transcription_language applies only to OpenAI Realtime")
-        if audio.voice is not None and audio.provider != "openai":
-            raise ValueError("voice override is supported for openai")
+        if audio.voice is not None and audio.provider not in {"openai", "openai_live"}:
+            raise ValueError("voice override is supported for openai and openai_live")
         if audio.provider == "livekit":
             from realbench.data_model.cascaded import CascadedConfigRequest
 
@@ -352,6 +352,21 @@ class VoiceRunConfig(BaseRunConfig, VoiceRunSettings):
     agent and a voice streaming user simulator, with a FullDuplexOrchestrator
     managing the tick-based simulation.
     """
+
+    @model_validator(mode="before")
+    @classmethod
+    def default_live_run_settings(cls, value):
+        """Enable Live recording and make retries explicit for Live runs."""
+        if isinstance(value, dict):
+            audio = value.get("audio_native_config")
+            provider = (
+                audio.get("provider")
+                if isinstance(audio, dict)
+                else getattr(audio, "provider", None)
+            )
+            if provider == "openai_live":
+                return {"audio_taps": True, "max_retries": 0, **value}
+        return value
 
     # ---- Properties ----
 
@@ -1139,6 +1154,7 @@ class TerminationReason(str, Enum):
     CONTEXT_WINDOW_EXCEEDED = "context_window_exceeded"
     UNEXPECTED_ERROR = "unexpected_error"
     WATCHDOG_STALL = "watchdog_stall"
+    CALL_DISCONNECTED = "call_disconnected"
 
 
 class SimulationRun(BaseModel):

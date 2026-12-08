@@ -11,6 +11,7 @@ GRADABLE_ENDINGS = frozenset(
         TerminationReason.MAX_STEPS,
         TerminationReason.TIMEOUT,
         TerminationReason.WATCHDOG_STALL,
+        TerminationReason.CALL_DISCONNECTED,
     }
 )
 AGENT_FAILURE_ENDINGS = frozenset(

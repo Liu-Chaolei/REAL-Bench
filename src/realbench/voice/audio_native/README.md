@@ -56,8 +56,11 @@ domain tools, and records the call's session ID on each simulation. See the
 [Avartha provider guide](../../adapters/avartha_pipecat/README.md) for the protocol,
 options, and live test setup.
 
-`openai_live` and `gemini` are retired. Saved results remain readable through
-the compatibility readers, while new runs and resume are rejected.
+`openai_live` runs GPT-Live-1 over WebSocket with a delegated Responses backend.
+See the [OpenAI Live provider guide](../../adapters/openai_live/README.md) for
+gateway setup and a Gaia2 smoke command.
+
+`gemini` is retired.
 
 ## Adding a New Provider
 

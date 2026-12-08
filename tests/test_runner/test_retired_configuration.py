@@ -15,8 +15,6 @@ from realbench.data_model.simulation import Info, Results, TextRunConfig, VoiceR
 
 def saved_results(provider):
     audio = {"provider": provider, "model": "historical-model"}
-    if provider == "openai_live":
-        audio["live_config"] = {"backend_model": "historical-backend"}
     return {
         "info": {
             "git_commit": "historical",
@@ -34,8 +32,8 @@ def saved_results(provider):
     }
 
 
-@pytest.mark.parametrize("provider", ["openai_live", "gemini"])
-def test_retired_provider_cannot_load_or_start(provider):
+def test_retired_provider_cannot_load_or_start():
+    provider = "gemini"
     with pytest.raises(ValueError, match="provider"):
         Results.model_validate(saved_results(provider))
     with pytest.raises(ValueError, match="provider"):
@@ -81,15 +79,13 @@ def test_saved_voice_trajectory_can_read_retired_yield_thresholds():
         AudioNativeConfig.model_validate(audio)
 
 
-def test_cli_exposes_current_providers_and_no_live_config():
+def test_cli_exposes_current_providers():
     parser = argparse.ArgumentParser()
     add_run_args(parser)
     actions = {action.dest: action for action in parser._actions}
     providers = actions["audio_native_provider"].choices
-    assert {"openai", "qwen_agent"} <= set(providers)
-    assert not {"gemini", "openai_live"} & set(providers)
-    assert (
-        not {"live_config", "retrieval_config", "retrieval_config_kwargs"}
-        & actions.keys()
-    )
+    assert {"openai", "openai_live", "qwen_agent"} <= set(providers)
+    assert "gemini" not in providers
+    assert "live_config" in actions
+    assert not {"retrieval_config", "retrieval_config_kwargs"} & actions.keys()
     assert VoiceRunConfig(audio_native_config=AudioNativeConfig(provider="openai"))

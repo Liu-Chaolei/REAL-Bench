@@ -259,6 +259,7 @@ DEFAULT_OPENAI_NOISE_REDUCTION = "near_field"  # fixed: "near_field", "far_field
 DEFAULT_OPENAI_VAD_THRESHOLD_LOW = 0.2  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT = 0.5  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD = DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT
+DEFAULT_OPENAI_LIVE_MODEL = "gpt-live-1"
 DEFAULT_OPENAI_OUTPUT_SAMPLE_RATE = 24000  # fixed, API-defined
 DEFAULT_OPENAI_TRANSCRIPTION_MODEL = configured_default(
     "OPENAI_TRANSCRIPTION_MODEL", "gpt-4o-transcribe"
@@ -362,6 +363,7 @@ LAUNA_SAMPLE_RATE = 24000  # fixed, both directions of the Launa voice API
 DEFAULT_AUDIO_NATIVE_MODELS = {
     "launa": DEFAULT_LAUNA_MODEL,
     "openai": DEFAULT_OPENAI_REALTIME_MODEL,
+    "openai_live": DEFAULT_OPENAI_LIVE_MODEL,
     "xai": DEFAULT_XAI_MODEL,
     "nova": DEFAULT_NOVA_MODEL,
     "qwen": DEFAULT_QWEN_MODEL,
@@ -386,6 +388,7 @@ DEFAULT_AUDIO_NATIVE_REASONING_EFFORT: dict[str, str | None] = {
 AUDIO_NATIVE_PROVIDER_TYPES = {
     "launa": "audio_native",
     "openai": "audio_native",
+    "openai_live": "audio_native",
     "xai": "audio_native",
     "nova": "audio_native",
     "qwen": "audio_native",

@@ -243,8 +243,8 @@ def add_run_args(parser):
     )
     parser.add_argument(
         "--audio-taps",
-        action="store_true",
-        default=False,
+        action=argparse.BooleanOptionalAction,
+        default=None,
         help="Enable audio tap recording for audio-native mode. Saves WAV files at each pipeline "
         "stage (pre-effects, post-noise, final, agent-input) for diagnosing "
         "signal property differences. Requires --audio-native.",
@@ -262,7 +262,7 @@ def add_run_args(parser):
     parser.add_argument(
         "--max-retries",
         type=int,
-        default=DEFAULT_RETRY_ATTEMPTS,
+        default=None,
         help=f"Maximum number of retries for failed tasks. Default is {DEFAULT_RETRY_ATTEMPTS}.",
     )
     parser.add_argument(
@@ -303,6 +303,7 @@ def add_run_args(parser):
         type=str,
         choices=[
             "openai",
+            "openai_live",
             "xai",
             "nova",
             "qwen",
@@ -314,6 +315,11 @@ def add_run_args(parser):
         ],
         default=DEFAULT_AUDIO_NATIVE_PROVIDER,
         help=f"Audio native API provider. Default is '{DEFAULT_AUDIO_NATIVE_PROVIDER}'.",
+    )
+    parser.add_argument(
+        "--live-config",
+        type=Path,
+        help="JSON configuration for the OpenAI Live frontend and delegated backend.",
     )
     parser.add_argument(
         "--cascaded-config",
@@ -656,6 +662,13 @@ def main():
         if args.user_persona:
             user_persona_config = PersonaConfig.from_dict(args.user_persona)  # noqa: F841
 
+        if args.live_config and (
+            not args.audio_native or args.audio_native_provider != "openai_live"
+        ):
+            run_parser.error(
+                "--live-config requires --audio-native-provider openai_live and --audio-native"
+            )
+
         # Build audio-native config if enabled
         audio_native_config = None
         if not args.audio_native and args.saasr_config:
@@ -741,7 +754,18 @@ def main():
                 )
             except (OSError, ValueError) as error:
                 run_parser.error(f"Invalid playback ASR configuration: {error}")
+            live_config = None
+            if args.live_config is not None:
+                from realbench.data_model.live_config import LiveConfig
+
+                try:
+                    live_config = LiveConfig.model_validate_json(
+                        args.live_config.read_text()
+                    )
+                except (OSError, ValueError) as error:
+                    run_parser.error(f"Invalid Live configuration: {error}")
             audio_native_config = AudioNativeConfig(
+                live_config=live_config,
                 played_audio_asr=played_audio_asr,
                 saasr_config=saasr_config,
                 # Provider
@@ -824,7 +848,11 @@ def main():
             seed=args.seed,
             log_level=args.log_level,
             verbose_logs=args.verbose_logs,
-            max_retries=args.max_retries,
+            **(
+                {"max_retries": args.max_retries}
+                if args.max_retries is not None
+                else {}
+            ),
             retry_delay=args.retry_delay,
             auto_resume=args.auto_resume,
             auto_review=args.auto_review,
@@ -891,7 +919,11 @@ def main():
                 **shared_kwargs,
                 audio_native_config=audio_native_config,
                 audio_debug=getattr(args, "audio_debug", False),
-                audio_taps=getattr(args, "audio_taps", False),
+                **(
+                    {"audio_taps": args.audio_taps}
+                    if args.audio_taps is not None
+                    else {}
+                ),
             )
         else:
             config = TextRunConfig(

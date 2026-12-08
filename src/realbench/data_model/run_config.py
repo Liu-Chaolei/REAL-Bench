@@ -39,6 +39,7 @@ from realbench.config import (
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
 )
 from realbench.data_model.cascaded import CascadedConfig, CascadedConfigRequest
+from realbench.data_model.live_config import LiveConfig
 from realbench.data_model.played_audio_asr import PlaybackASRConfig
 from realbench.data_model.saasr import SaasrConfig
 from realbench.data_model.semantic_communication import CommunicateScoring
@@ -63,6 +64,7 @@ class AudioNativeConfig(BaseModel):
     # Provider selection
     provider: Literal[
         "openai",
+        "openai_live",
         "xai",
         "nova",
         "qwen",
@@ -73,7 +75,7 @@ class AudioNativeConfig(BaseModel):
         "launa",
     ] = Field(
         default=DEFAULT_AUDIO_NATIVE_PROVIDER,
-        description="Audio native API provider: 'openai' (OpenAI Realtime), 'xai' (xAI Grok Voice Agent), 'nova' (Amazon Nova Sonic), 'qwen' (Alibaba Qwen Omni), 'avartha_pipecat' (hosted Avartha agent over Pipecat SmallWebRTC), 'phonic' (Phonic 1), 'launa' (Salesforce Launa), or 'livekit' (LiveKit cascaded STT→LLM→TTS)",
+        description="Audio native API provider: 'openai' (OpenAI Realtime), 'openai_live' (GPT-Live-1), 'xai' (xAI Grok Voice Agent), 'nova' (Amazon Nova Sonic), 'qwen' (Alibaba Qwen Omni), 'avartha_pipecat' (hosted Avartha agent over Pipecat SmallWebRTC), 'phonic' (Phonic 1), 'launa' (Salesforce Launa), or 'livekit' (LiveKit cascaded STT→LLM→TTS)",
     )
 
     transcription_language: Optional[str] = Field(
@@ -88,7 +90,11 @@ class AudioNativeConfig(BaseModel):
 
     voice: Optional[str] = Field(
         default=None,
-        description="Explicit OpenAI Realtime voice.",
+        description="Explicit OpenAI Realtime or OpenAI Live voice.",
+    )
+
+    live_config: LiveConfig | None = Field(
+        default=None, description="OpenAI Live frontend and delegated backend settings."
     )
 
     # Cascaded config (for livekit provider)
@@ -177,6 +183,18 @@ class AudioNativeConfig(BaseModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def resolve_openai_live(self):
+        """Resolve Live defaults and preserve explicitly supplied models."""
+        if self.provider == "openai_live":
+            if "model" not in self.model_fields_set:
+                self.model = DEFAULT_AUDIO_NATIVE_MODELS["openai_live"]
+            if self.live_config is None:
+                self.live_config = LiveConfig()
+        elif self.live_config is not None:
+            raise ValueError("live_config requires provider='openai_live'")
+        return self
+
     @model_serializer(mode="wrap")
     def serialize_avartha_config(self, handler):
         """Other providers keep their existing serialized contract."""
@@ -189,6 +207,8 @@ class AudioNativeConfig(BaseModel):
             value.pop("avartha_config", None)
         if self.qwen_agent_config is None:
             value.pop("qwen_agent_config", None)
+        if self.live_config is None:
+            value.pop("live_config", None)
         if self.saasr_identity is None:
             value.pop("saasr_identity", None)
         return value

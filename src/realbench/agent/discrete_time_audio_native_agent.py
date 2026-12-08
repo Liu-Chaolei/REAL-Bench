@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
     from realbench.adapters.xai.provider import XAIVADConfig
     from realbench.data_model.cascaded import CascadedConfig
+    from realbench.data_model.live_config import LiveConfig
     from realbench.voice.transcription.played_audio.observer import PlaybackObserver
 
 from pydantic import ConfigDict, Field
@@ -94,6 +95,7 @@ from realbench.voice.audio_native.tick_result import TickResult
 # Provider type alias
 AudioNativeProvider = Literal[
     "openai",
+    "openai_live",
     "xai",
     "nova",
     "qwen",
@@ -185,6 +187,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         additional_stop_tool_names: frozenset[str] = frozenset(),
         avartha_config: Optional["AvarthaPipecatConfig"] = None,
         qwen_agent_config: Optional["QwenAgentConfig"] = None,
+        live_config: Optional["LiveConfig"] = None,
     ):
         """Initialize the discrete-time audio native agent.
 
@@ -238,6 +241,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         self.additional_stop_tool_names = additional_stop_tool_names
         self.avartha_config = avartha_config
         self.qwen_agent_config = qwen_agent_config
+        self.live_config = live_config
         self.playback_observer: PlaybackObserver | None = None
         self.final_media = None
         self._diagnostics_enabled = False
@@ -316,6 +320,7 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
                 language=self.language,
                 avartha_config=self.avartha_config,
                 qwen_agent_config=self.qwen_agent_config,
+                live_config=self.live_config,
             )
         if self._diagnostics_enabled:
             self._adapter.enable_diagnostics()
@@ -864,6 +869,11 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
                             )
 
     @property
+    def disconnect_reason(self) -> str | None:
+        """Return the active transport closure reported by the adapter."""
+        return getattr(self._adapter, "disconnect_reason", None)
+
+    @property
     def has_pending_output(self) -> bool:
         """Whether known media/tool results still need transport before continuation."""
         return bool(self._adapter and self._adapter.has_pending_output)
@@ -1023,6 +1033,7 @@ def create_discrete_time_audio_native_agent(tools, domain_policy, **kwargs):
             language=audio_native_config.language,
             avartha_config=audio_native_config.avartha_config,
             qwen_agent_config=audio_native_config.qwen_agent_config,
+            live_config=audio_native_config.live_config,
         )
     else:
         # Fallback: use individual kwargs or defaults
@@ -1033,6 +1044,7 @@ def create_discrete_time_audio_native_agent(tools, domain_policy, **kwargs):
             modality=kwargs.get("modality", "audio"),
             provider=kwargs.get("provider", DEFAULT_AUDIO_NATIVE_PROVIDER),
             model=kwargs.get("model"),
+            live_config=kwargs.get("live_config"),
             language=kwargs.get("language"),
             audio_taps_dir=audio_taps_dir,
             **domain_kwargs,
