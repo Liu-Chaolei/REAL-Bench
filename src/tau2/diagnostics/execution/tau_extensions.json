@@ -1,5 +1,49 @@
 {
-  "version": "tau-gaia2-parameters/1",
+  "version": "tau-gaia2-parameters/3",
+  "state_value_aliases": {
+    "ContactsApp__add_new_contact": {
+      "gender": {"Gender.FEMALE": "Female", "Gender.MALE": "Male", "Gender.OTHER": "Other", "Gender.UNKNOWN": "Unknown"},
+      "status": {"Status.STUDENT": "Student", "Status.EMPLOYED": "Employed", "Status.UNEMPLOYED": "Unemployed", "Status.RETIRED": "Retired", "Status.UNKNOWN": "Unknown"}
+    }
+  },
+  "parameter_equivalences": {
+    "MessagingAppV2__create_group_conversation": {
+      "user_ids": {"kind": "automatic_group_member"}
+    },
+    "SandboxLocalFileSystem__open": {
+      "mode": {"kind": "text_file_mode", "default": "rb"}
+    },
+    "EmailClientApp__send_email": {
+      "attachment_paths": {"kind": "null_default", "default": []},
+      "recipients": {"kind": "null_default", "default": []},
+      "cc": {"kind": "null_default", "default": []}
+    },
+    "EmailClientApp__reply_to_email": {
+      "attachment_paths": {"kind": "null_default", "default": []},
+      "folder_name": {"kind": "email_folder", "default": "INBOX"}
+    },
+    "EmailClientApp__forward_email": {
+      "recipients": {"kind": "null_default", "default": []},
+      "folder_name": {"kind": "email_folder", "default": "INBOX"}
+    },
+    "EmailClientApp__delete_email": {
+      "folder_name": {"kind": "email_folder", "default": "INBOX"}
+    },
+    "EmailClientApp__download_attachments": {
+      "folder_name": {"kind": "email_folder", "default": "INBOX"}
+    },
+    "EmailClientApp__move_email": {
+      "source_folder_name": {"kind": "email_folder", "default": "INBOX"},
+      "dest_folder_name": {"kind": "email_folder", "default": "DRAFT"}
+    },
+    "CalendarApp__add_calendar_event": {
+      "attendees": {"kind": "null_default", "default": []}
+    },
+    "ContactsApp__add_new_contact": {
+      "gender": {"kind": "null_default", "default": "Unknown"},
+      "status": {"kind": "null_default", "default": "Unknown"}
+    }
+  },
   "tool_args": {
     "SandboxLocalFileSystem__open": {
       "path": "path_checker",

@@ -9,6 +9,7 @@ from contextvars import copy_context
 from copy import deepcopy
 from math import ceil
 from pathlib import Path
+from threading import Event
 from typing import Callable, List, Optional, Tuple
 
 from loguru import logger
@@ -76,6 +77,7 @@ from tau2.user.user_simulator_base import (
 from tau2.utils.errors import error_detail, safe_error_text
 from tau2.utils.llm_utils import generate
 from tau2.utils.transcript.linearization import merge_homogeneous_chunks
+from tau2.utils.user_llm_retry import user_request_cancellation
 from tau2.utils.utils import get_now
 from tau2.voice.interaction_inserts import (
     InteractionInsertEngine,
@@ -795,6 +797,9 @@ class VoiceStreamingUserSimulator(
     def cancel_pending_generation(self) -> None:
         """Close generation admission before the Agent and ASR are stopped."""
         self._generation_closed = True
+        for task in (self._generation_task, self._listener_task):
+            if task is not None:
+                task.cancel_event.set()
         if self.saasr_session is not None:
             self.saasr_session.cancelled.set()
 
@@ -986,7 +991,7 @@ class VoiceStreamingUserSimulator(
         logger.info("USER_GENERATION_EVENT {}", json.dumps(record))
 
     def _new_voice_task(
-        self, future, origin, action, state, rng=None
+        self, future, origin, action, state, rng=None, cancel_event=None
     ) -> PendingVoiceTask:
         self._voice_task_sequence += 1
         task = PendingVoiceTask(
@@ -1001,6 +1006,7 @@ class VoiceStreamingUserSimulator(
             decision=action.model_copy(deep=True),
             rng=rng,
             from_tool_result=self._needs_tool_reply,
+            cancel_event=cancel_event or Event(),
         )
         self._voice_event("started", task, state)
         return task
@@ -1030,6 +1036,7 @@ class VoiceStreamingUserSimulator(
         if task.discard_reason is None:
             task.discard_reason = reason
             self._voice_event("invalidated", task, state, reason=reason)
+        task.cancel_event.set()
         # Future.cancel cannot interrupt a running HTTP request. Keep its
         # handle until it settles, without queueing replacement requests.
         task.future.cancel()
@@ -1167,10 +1174,11 @@ class VoiceStreamingUserSimulator(
                 or state.tick_count % self.interruption_check_interval == 0
             ):
                 snapshot = self._generation_snapshot(state)
+                cancel_event = Event()
+                with user_request_cancellation(cancel_event):
+                    request_context = copy_context()
                 future = self._user_executor.submit(
-                    copy_context().run,
-                    self._compute_turn_taking_action,
-                    snapshot,
+                    request_context.run, self._compute_turn_taking_action, snapshot
                 )
                 self._listener_task = self._new_voice_task(
                     future,
@@ -1178,6 +1186,7 @@ class VoiceStreamingUserSimulator(
                     TurnTakingAction(action="wait"),
                     state,
                     rng=snapshot.backchannel_rng,
+                    cancel_event=cancel_event,
                 )
             return TurnTakingAction(action="wait", info="Listening")
         if (
@@ -1216,6 +1225,9 @@ class VoiceStreamingUserSimulator(
         snapshot = self._generation_snapshot(state)
         snapshot._llm_generation_seconds = None
         snapshot._tts_synthesis_seconds = None
+        cancel_event = Event()
+        with user_request_cancellation(cancel_event):
+            request_context = copy_context()
         self._last_generation_tick = state.tick_count
         if self._listener_task is not None:
             self._discard_task(self._listener_task, state, "generation_started")
@@ -1228,12 +1240,12 @@ class VoiceStreamingUserSimulator(
         )
         if action.action == "backchannel":
             future = self._user_executor.submit(
-                copy_context().run, self._generate_backchannel_result, snapshot
+                request_context.run, self._generate_backchannel_result, snapshot
             )
         else:
             scripted = self._scenario_inputs[0] if self._scenario_inputs else None
             future = self._user_executor.submit(
-                copy_context().run,
+                request_context.run,
                 self._generate_full_duplex_voice_message,
                 message,
                 snapshot,
@@ -1246,7 +1258,9 @@ class VoiceStreamingUserSimulator(
         if self._needs_tool_reply and origin == "normal":
             origin = "tool_result"
         action = action.model_copy(update={"generation_origin": origin})
-        self._generation_task = self._new_voice_task(future, origin, action, state)
+        self._generation_task = self._new_voice_task(
+            future, origin, action, state, cancel_event=cancel_event
+        )
 
     def _record_released_scenario_input(self, state, event_id, full_request):
         """Make the complete released request the caller's current goal."""

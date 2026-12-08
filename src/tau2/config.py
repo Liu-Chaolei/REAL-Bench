@@ -189,6 +189,7 @@ DEFAULT_QWEN_TTS_API_BASE = configured_default(
     "REALBENCH_TTS_BASE_URL", "https://dashscope.aliyuncs.com"
 )
 DEFAULT_QWEN_TTS_API_KEY_ENV = "DASHSCOPE_API_KEY"
+DEFAULT_TTS_MAX_CONCURRENCY = 3
 DEFAULT_QWEN_TTS_VOICE = configured_default("REALBENCH_TTS_VOICE", "loongbella_v3.1")
 VOICE_USER_SIMULATOR_DECISION_MODEL = configured_default(
     "REALBENCH_USER_MODEL", "gpt-5.4-mini-2026-03-17"

@@ -149,6 +149,38 @@ def test_cancelled_generation_future_is_not_a_user_or_renderer_failure(caller):
     assert user._generation_events[-1]["event"] == "cancelled"
 
 
+def test_obsolete_voice_request_context_cannot_send_another_user_request(caller):
+    from concurrent.futures import CancelledError
+
+    from tau2.utils.user_llm_retry import UserRequestPolicy, complete_user_request
+
+    user, state, executor = caller
+    start(user, state)
+    task = user._generation_task
+    context_run, _args = executor.calls[0][1:]
+    user._discard_task(task, state, "new_agent_input")
+    assert task.cancel_event.is_set()
+    with pytest.raises(CancelledError) as raised:
+        context_run(
+            lambda: complete_user_request(
+                lambda **_: pytest.fail("obsolete request must not be sent"),
+                policy=UserRequestPolicy(),
+            )
+        )
+    executor.finish(error=raised.value)
+    assert user._refresh_voice_tasks(state)
+    assert user._generation_task is None
+
+
+def test_stop_cancels_pending_user_network_retries(caller):
+    user, state, executor = caller
+    start(user, state)
+    task = user._generation_task
+    assert not task.cancel_event.is_set()
+    user.cancel_pending_generation()
+    assert task.cancel_event.is_set()
+
+
 @pytest.mark.parametrize("renderer", ["standard", "saasr"])
 @pytest.mark.parametrize("wording", ["fixed", "dynamic", "fallback"])
 def test_scripted_commit_records_complete_request(caller, renderer, wording):

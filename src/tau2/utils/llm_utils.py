@@ -40,6 +40,7 @@ from tau2.data_model.message import (
     UserMessage,
 )
 from tau2.environment.tool import Tool
+from tau2.utils.user_llm_retry import UserRequestPolicy, complete_user_request
 
 # Suppress Pydantic serialization warnings from LiteLLM
 # These occur due to type mismatches between streaming and non-streaming response types
@@ -77,6 +78,8 @@ litellm.drop_params = True
 # _RESPONSES_BRIDGE_PARAMS); this only silences LiteLLM's console banners.
 # Exceptions are still raised and logged.
 litellm.suppress_debug_info = True
+# User requests reject a nonzero ambient budget at their own boundary. Importing
+# this module never changes the budget used by Agent/Judge calls.
 
 warnings.filterwarnings(
     "ignore",
@@ -475,6 +478,7 @@ def generate(
     response_validation_retries: int = 0,
     api_role: str | None = None,
     api_config_dir: str | None = None,
+    user_request_policy: UserRequestPolicy | dict | None = None,
     **kwargs: Any,
 ) -> UserMessage | AssistantMessage:
     """Generate a reply, retrying invalid structured responses in this boundary.
@@ -491,6 +495,12 @@ def generate(
         profile = get_api_configuration(api_config_dir).text(api_role)
         model = profile.litellm_model
         kwargs = dict(kwargs, **profile.arguments())
+    user_request_policy = kwargs.pop("user_request_policy", user_request_policy)
+    request_policy = (
+        UserRequestPolicy.model_validate(user_request_policy or {})
+        if api_role is not None and api_role.upper() == "USER"
+        else None
+    )
     if response_validation_retries < 0:
         raise ValueError("response_validation_retries must be nonnegative")
     if response_validation_retries and response_model is None:
@@ -505,6 +515,7 @@ def generate(
             tools=tools,
             tool_choice=tool_choice,
             call_name=call_name,
+            **({"user_request_policy": request_policy} if request_policy else {}),
             **kwargs,
         )
         if response_model is None:
@@ -546,6 +557,7 @@ def _generate_once(
     tools: Optional[list[Tool]] = None,
     tool_choice: Optional[str] = None,
     call_name: Optional[str] = None,
+    user_request_policy: UserRequestPolicy | None = None,
     **kwargs: Any,
 ) -> UserMessage | AssistantMessage:
     """
@@ -566,6 +578,8 @@ def _generate_once(
     validate_message_history(messages)
     if kwargs.get("num_retries") is None:
         kwargs["num_retries"] = DEFAULT_MAX_RETRIES
+    if user_request_policy is not None:
+        kwargs.update(user_request_policy.provider_arguments())
 
     # The pinned LiteLLM release rejects (or silently drops) xhigh for GPT-5.5.
     # Pass it through the Responses API body so the requested effort reaches
@@ -641,14 +655,24 @@ def _generate_once(
     request_timestamp = datetime.now().isoformat()
 
     start_time = time.perf_counter()
+    user_request_record = None
     try:
-        response = completion(
+        request_kwargs = dict(
             model=api_model,
             messages=litellm_messages,
             tools=tools_schema,
             tool_choice=tool_choice,
             **kwargs,
         )
+        if user_request_policy is not None:
+            response, user_request_record = complete_user_request(
+                completion,
+                policy=user_request_policy,
+                user_call_name=call_name,
+                **request_kwargs,
+            )
+        else:
+            response = completion(**request_kwargs)
     except Exception as e:
         logger.error(e)
         raise e
@@ -686,6 +710,8 @@ def _generate_once(
         raw_data=response.to_dict(),
         generation_time_seconds=generation_time_seconds,
     )
+    if user_request_record is not None:
+        message.raw_data["user_request_retry"] = user_request_record
 
     # Log complete LLM call (request + response)
     response_data = {
@@ -695,6 +721,8 @@ def _generate_once(
         "usage": usage,
         "generation_time_seconds": generation_time_seconds,
     }
+    if user_request_record is not None:
+        response_data["user_request_retry"] = user_request_record
     # Add timestamp to request data
     request_data["timestamp"] = request_timestamp
     _write_llm_log(request_data, response_data, call_name=call_name)

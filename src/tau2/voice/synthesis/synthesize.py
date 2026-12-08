@@ -9,6 +9,7 @@ from tau2.data_model.voice import (
 )
 from tau2.utils.env_config import load_provider_environment
 from tau2.utils.retry import tts_retry
+from tau2.voice.synthesis.concurrency import tts_request_slot
 from tau2.voice.utils.elevenlabs_utils import tts_elevenlabs
 
 load_provider_environment()
@@ -21,6 +22,21 @@ def synthesize_voice(
     provider_config: ProviderConfig,
 ) -> AudioData:
     """Synthesize voice from text using the specified configuration."""
+    providers = {
+        "elevenlabs": ElevenLabsTTSConfig,
+        "mimo": MiMoTTSConfig,
+        "qwen": QwenTTSConfig,
+    }
+    if provider not in providers or not isinstance(
+        provider_config, providers[provider]
+    ):
+        raise ValueError(f"Unsupported synthesis provider: {provider}")
+    with tts_request_slot(provider, provider_config):
+        return _synthesize_voice(text, provider, provider_config)
+
+
+def _synthesize_voice(text, provider, provider_config):
+    """Dispatch an admitted attempt; retries acquire a fresh shared slot."""
     if provider == "elevenlabs" and isinstance(provider_config, ElevenLabsTTSConfig):
         audio_data = tts_elevenlabs(text=text, config=provider_config)
     elif provider == "mimo" and isinstance(provider_config, MiMoTTSConfig):

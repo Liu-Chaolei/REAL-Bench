@@ -64,6 +64,17 @@ class UserSimulationConfig(BaseModel):
             config_env_file=str(Path(directory) / "realbench.env"),
             voices=api.json_value("REALBENCH_TTS_VOICES_JSON", {}),
         )
+        concurrency = api.value("REALBENCH_TTS_MAX_CONCURRENCY")
+        if concurrency is not None:
+            try:
+                settings["max_concurrency"] = int(concurrency)
+            except ValueError:
+                raise ValueError(
+                    "REALBENCH_TTS_MAX_CONCURRENCY must be an integer"
+                ) from None
+        directory_setting = api.value("REALBENCH_TTS_CONCURRENCY_DIR")
+        if directory_setting is not None:
+            settings["concurrency_dir"] = directory_setting
         value["tts"] = (
             QwenTTSConfig if provider == "qwen" else MiMoTTSConfig
         ).model_validate(settings)

@@ -33,6 +33,7 @@ src/experiments/model_serving/vllm_serving/.*
 # Byte-compiled / optimized / DLL files
 __pycache__/
 data/.asr_hotword_cache/
+data/.tts-concurrency/
 *.py[cod]
 *$py.class
 

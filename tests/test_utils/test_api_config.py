@@ -117,6 +117,59 @@ def test_files_are_authoritative_and_snapshot_is_stable(api_dir, monkeypatch):
     )
 
 
+def test_user_network_budget_does_not_follow_role_connection_inheritance(api_dir):
+    path = Path(api_dir) / "realbench.env"
+    path.write_text(
+        path.read_text()
+        + (
+            "REALBENCH_USER_NUM_RETRIES=0\n"
+            "REALBENCH_USER_REQUEST_MAX_RETRIES=1\n"
+            "REALBENCH_USER_REQUEST_TIMEOUT_SECONDS=60\n"
+        )
+    )
+    api = ApiConfiguration(api_dir)
+    user = api.text("USER")
+    assert user.user_request_policy.max_retries == 1
+    assert user.user_request_policy.timeout_seconds == 60
+    assert user.public()["user_request_policy"] == {
+        "max_retries": 1,
+        "timeout_seconds": 60,
+    }
+    for role in (
+        "USER_DECISION",
+        "USER_GROUNDING",
+        "FOLLOWUP",
+        "HIDDEN_INTENT",
+        "ASR_HOTWORDS",
+        "ACTIVE_REQUEST",
+        "ENV_INTERFACE",
+    ):
+        profile = api.text(role)
+        assert profile.user_request_policy is None, role
+        assert "user_request_policy" not in profile.arguments(), role
+        assert profile.args["num_retries"] == 0, role
+        assert "timeout" not in profile.args, role
+    for role in ("AGENT", "JUDGE", "EXECUTION"):
+        assert api.text(role).user_request_policy is None
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [
+        "REALBENCH_USER_REQUEST_MAX_RETRIES=-1\n",
+        "REALBENCH_USER_REQUEST_MAX_RETRIES=1.5\n",
+        "REALBENCH_USER_REQUEST_TIMEOUT_SECONDS=0\n",
+        "REALBENCH_USER_REQUEST_TIMEOUT_SECONDS=nan\n",
+    ],
+)
+def test_invalid_user_network_policy_is_rejected_without_secrets(api_dir, setting):
+    path = Path(api_dir) / "realbench.env"
+    path.write_text(path.read_text() + setting)
+    with pytest.raises(ValueError, match="Invalid USER request retry policy") as raised:
+        ApiConfiguration(api_dir).text("USER")
+    assert "secret-" not in str(raised.value)
+
+
 @pytest.mark.parametrize(
     "extra,match",
     [

@@ -19,6 +19,7 @@ from tau2.config import (
     DEFAULT_QWEN_TTS_VOICE,
     DEFAULT_SEED,
     DEFAULT_SPEECH_EFFECTS_MODE,
+    DEFAULT_TTS_MAX_CONCURRENCY,
 )
 from tau2.data_model.audio import AudioEncoding, AudioFormat
 from tau2.data_model.audio_effects import (
@@ -90,7 +91,24 @@ DEFAULT_ELEVEN_LAB_AUDIO_FORMAT = AudioFormat(
 )
 
 
-class ElevenLabsTTSConfig(BaseModel):
+class TTSConcurrencyConfig(BaseModel):
+    """Shared admission settings for evaluation-side API speech synthesis."""
+
+    max_concurrency: int = Field(
+        default=DEFAULT_TTS_MAX_CONCURRENCY,
+        ge=0,
+        le=1024,
+        strict=True,
+        description="Maximum concurrent TTS calls per provider/endpoint/model; 0 disables admission.",
+    )
+    concurrency_dir: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Shared lock directory; defaults to TAU2_DATA_DIR/.tts-concurrency. All workers must share it.",
+    )
+
+
+class ElevenLabsTTSConfig(TTSConcurrencyConfig):
     """Configuration for ElevenLabs TTS."""
 
     model_id: str = Field(default="eleven_v3")
@@ -175,7 +193,7 @@ class LanguageVoiceDesign(BaseModel):
     )
 
 
-class MiMoTTSConfig(BaseModel):
+class MiMoTTSConfig(TTSConcurrencyConfig):
     """MiMo synthesis settings; credentials remain private file/env references."""
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
@@ -196,7 +214,7 @@ class MiMoTTSConfig(BaseModel):
     request_timeout_seconds: float = Field(default=60, gt=0)
 
 
-class QwenTTSConfig(BaseModel):
+class QwenTTSConfig(TTSConcurrencyConfig):
     """Qwen Audio HTTP synthesis settings with provider-specific voices."""
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)

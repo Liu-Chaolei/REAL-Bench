@@ -176,6 +176,23 @@ their existing timeline-based membership.
 Execution evaluates business WRITE attempts. Tool choice is one-to-one F1;
 parameters use all reference checker units; order uses projected dependency edges
 and actual call-start times; effects use executing app states after each operation.
+Parameter comparison applies a tool-specific equivalence allowlist from
+`execution/tau_extensions.json`: omitted/null email attachments mean an empty
+list, known mail-folder names are case-insensitive, contact creation defaults
+gender/status to `Unknown`, and `rt/wt/at/xt` are explicit spellings of text
+file modes. Nullable recipient/CC/attendee collections use their documented
+empty-list defaults. A missing reference field still stays unspecified; this
+does not equate null and empty values across arbitrary tools. Raw values remain
+in checks, with `tool_argument_equivalence` and normalized comparison fields.
+For Messages/Chats group creation, member comparison also ignores the exact
+`current_user_id` recorded in that call's own app before-frame. It preserves
+the tool's minimum input length, retains every other member and records the
+identity source. Missing identity evidence retains strict comparison; contact
+names, other apps and initial/final snapshots do not substitute for it. Explicit
+reference ID bindings reuse this rule after resolution. Adding/removing a
+participant and group-title/effect checks retain their existing behavior.
+Effects also decode known serialized contact enums in copied state values;
+serialized enum names are not accepted as new API argument spellings.
 Equal call-start timestamps can be ordered by the same trial's serial Gaia2
 tool journal. Journal entries must match calls uniquely by ID, tool name and
 normalized arguments, with valid increasing sequence numbers. New evidence

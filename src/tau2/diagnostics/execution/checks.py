@@ -143,11 +143,64 @@ def hard_check(checker: str, actual: Any, expected: Any, user_name: str = ""):
     return None
 
 
-def compare_args(tool: str, actual: dict, expected: dict, user_name: str = "") -> list:
+def _comparison_value(value, rule, *, provided=True):
+    """Apply only execution-equivalent defaults proven by the pinned tool code."""
+    if not provided or rule["kind"] == "null_default" and value is None:
+        return rule["default"]
+    if rule["kind"] == "email_folder" and isinstance(value, str):
+        upper = value.upper()
+        # The application uses an enum lookup, not arbitrary string/path
+        # normalization. Invalid folders, whitespace and null stay invalid.
+        if upper in {"INBOX", "SENT", "DRAFT", "TRASH"}:
+            return upper
+    if rule["kind"] == "text_file_mode" and isinstance(value, str):
+        # An explicit text flag does not change these modes. Binary, update,
+        # truncation, append and exclusive-create semantics stay distinct.
+        return {"rt": "r", "wt": "w", "at": "a", "xt": "x"}.get(value, value)
+    return value
+
+
+def _group_member_comparison(actual, expected, current_user_id):
+    """Ignore only the exact automatic member of two valid group inputs.
+
+    The caller must obtain the identity from this operation's own app snapshot.
+    Keep the tool's raw minimum-length validation: removing the automatic member
+    must not equate an invalid one-element input with an accepted input.
+    """
+    if not isinstance(current_user_id, str) or not current_user_id:
+        return {}
+    if not all(
+        isinstance(value, list)
+        and len(value) >= 2
+        and all(isinstance(member, str) for member in value)
+        for value in (actual, expected)
+    ):
+        return {}
+    return {
+        "equivalence_rule": "automatic_group_member",
+        "current_user_id": current_user_id,
+        "actual_provided": True,
+        "comparison_actual": [member for member in actual if member != current_user_id],
+        "comparison_expected": [
+            member for member in expected if member != current_user_id
+        ],
+    }
+
+
+def compare_args(
+    tool: str,
+    actual: dict,
+    expected: dict,
+    user_name: str = "",
+    *,
+    current_user_id: str | None = None,
+) -> list:
+    """Compare arguments, optionally using an observed messaging app identity."""
     config = POLICY["tool_args"].get(tool)
     if config is None:
         return [{"parameter": "*", "passed": None, "reason": "unsupported_tool"}]
     checks, soft = [], {}
+    rules = EXTENSIONS.get("parameter_equivalences", {}).get(tool, {})
     for name, checker in config.items():
         if name in POLICY.get("reference_only_parameters", {}).get(tool, []):
             if name not in expected or expected[name] in (None, "", [], {}):
@@ -158,15 +211,60 @@ def compare_args(tool: str, actual: dict, expected: dict, user_name: str = "") -
             continue
         passed = None
         reason = "missing_reference_parameter"
+        normalization = {}
         if name in expected:
+            comparison_actual, comparison_expected = actual.get(name), expected[name]
+            if name in rules:
+                rule = rules[name]
+                if rule["kind"] == "automatic_group_member":
+                    normalization = _group_member_comparison(
+                        comparison_actual, comparison_expected, current_user_id
+                    )
+                    comparison_actual = normalization.get(
+                        "comparison_actual", comparison_actual
+                    )
+                    comparison_expected = normalization.get(
+                        "comparison_expected", comparison_expected
+                    )
+                else:
+                    comparison_actual = _comparison_value(
+                        comparison_actual, rule, provided=name in actual
+                    )
+                    comparison_expected = _comparison_value(comparison_expected, rule)
+                    if (
+                        name not in actual
+                        or comparison_actual != actual[name]
+                        or comparison_expected != expected[name]
+                    ):
+                        normalization = {
+                            "equivalence_rule": rule["kind"],
+                            "actual_provided": name in actual,
+                            "comparison_actual": comparison_actual,
+                            "comparison_expected": comparison_expected,
+                        }
             passed = (
-                hard_check(checker, actual[name], expected[name], user_name)
-                if name in actual
+                hard_check(checker, comparison_actual, comparison_expected, user_name)
+                if name in actual or "default" in rules.get(name, {})
                 else False
             )
+            if (
+                name in rules
+                and rules[name]["kind"] == "null_default"
+                and isinstance(rules[name]["default"], list)
+                and not unresolved(comparison_expected)
+                and (
+                    not isinstance(comparison_actual, list)
+                    or not isinstance(comparison_expected, list)
+                )
+            ):
+                # The email/calendar APIs accept lists or null, not arbitrary
+                # falsey iterables such as an empty string or dictionary.
+                passed = False
             reason = (
                 "original_hard_checker" if passed is not None else "unresolved_check"
             )
+            if normalization and passed is not None:
+                reason = "tool_argument_equivalence"
         checks.append(
             {
                 "parameter": name,
@@ -175,6 +273,7 @@ def compare_args(tool: str, actual: dict, expected: dict, user_name: str = "") -
                 "actual": actual.get(name),
                 "passed": passed,
                 "reason": reason,
+                **normalization,
                 "critical": name.endswith("_id")
                 or name
                 in {"recipients", "email", "phone", "start_datetime", "end_datetime"},

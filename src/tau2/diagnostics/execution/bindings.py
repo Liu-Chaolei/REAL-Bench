@@ -6,7 +6,7 @@ import copy
 import math
 import re
 
-from .checks import hard_check, unresolved
+from .checks import compare_args, hard_check, unresolved
 
 TOKEN = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
 ID_FIELDS = (
@@ -155,6 +155,32 @@ class ReferenceBindings:
                     passed=None,
                     reason="bound_semantic_parameter_requires_review",
                 )
+            elif check.get("equivalence_rule") == "automatic_group_member":
+                # A bound participant ID may itself be the automatic member.
+                # Reuse the same comparison with the same observed identity.
+                resolved = next(
+                    row
+                    for row in compare_args(
+                        reference["tool"],
+                        actual["args"],
+                        {name: expected[name]},
+                        user_name,
+                        current_user_id=check["current_user_id"],
+                    )
+                    if row["parameter"] == name
+                )
+                for key in (
+                    "equivalence_rule",
+                    "current_user_id",
+                    "actual_provided",
+                    "comparison_actual",
+                    "comparison_expected",
+                ):
+                    check.pop(key, None)
+                check.update(resolved)
+                if "equivalence_rule" not in resolved:
+                    check.pop("identity_evidence", None)
+                    check["reason"] = "resolved_reference_parameter"
             else:
                 check.update(
                     expected=expected[name],

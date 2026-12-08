@@ -14,6 +14,7 @@ from tau2.utils.env_config import (
     resolve_env_reference,
     resolve_generation_arguments,
 )
+from tau2.utils.user_llm_retry import UserRequestPolicy
 
 ROLE_PARENTS = {
     "REVIEW": "JUDGE",
@@ -79,6 +80,7 @@ class TextApiProfile(BaseModel):
     api_key: SecretStr = Field(exclude=True, repr=False)
     key_reference: str
     args: dict = Field(default_factory=dict)
+    user_request_policy: UserRequestPolicy | None = None
     source: str
 
     @property
@@ -89,13 +91,16 @@ class TextApiProfile(BaseModel):
 
     def arguments(self) -> dict:
         """Build ephemeral client arguments; callers must not serialize them."""
-        return dict(
+        result = dict(
             self.args, api_base=self.base_url, api_key=self.api_key.get_secret_value()
         )
+        if self.user_request_policy is not None:
+            result["user_request_policy"] = self.user_request_policy.model_dump()
+        return result
 
     def public(self) -> dict:
         """Non-secret identity for provenance and cache keys."""
-        return dict(
+        result = dict(
             role=self.role,
             inherited_from=self.inherited_from,
             model=self.litellm_model,
@@ -105,6 +110,9 @@ class TextApiProfile(BaseModel):
             key_reference=self.key_reference,
             source=self.source,
         )
+        if self.user_request_policy is not None:
+            result["user_request_policy"] = self.user_request_policy.model_dump()
+        return result
 
 
 class ApiConfiguration:
@@ -170,7 +178,26 @@ class ApiConfiguration:
         else:
             raise ValueError(f"Missing API connection for {role}")
         args = resolve_generation_arguments(self.values, prefix[:-1], profile.args)
-        profile = profile.model_copy(update={"args": args, "inherited_from": inherited})
+        request_policy = None
+        if role == "USER":
+            try:
+                request_policy = UserRequestPolicy(
+                    max_retries=int(
+                        self.value("REALBENCH_USER_REQUEST_MAX_RETRIES", "1")
+                    ),
+                    timeout_seconds=float(
+                        self.value("REALBENCH_USER_REQUEST_TIMEOUT_SECONDS", "60")
+                    ),
+                )
+            except (TypeError, ValueError):
+                raise ValueError("Invalid USER request retry policy") from None
+        profile = profile.model_copy(
+            update={
+                "args": args,
+                "inherited_from": inherited,
+                "user_request_policy": request_policy,
+            }
+        )
         self._profiles[role] = profile
         return profile
 

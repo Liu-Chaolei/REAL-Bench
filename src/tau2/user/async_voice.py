@@ -2,6 +2,7 @@
 
 from concurrent.futures import Future
 from random import Random
+from threading import Event
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,3 +37,4 @@ class PendingVoiceTask(BaseModel):
     rng: Random | None = Field(default=None, exclude=True)
     from_tool_result: bool = False
     discard_reason: str | None = None
+    cancel_event: Event = Field(default_factory=Event, exclude=True)

@@ -10,6 +10,7 @@ import posixpath
 
 from tau2.diagnostics.execution.bindings import TOKEN, ReferenceBindings
 from tau2.diagnostics.execution.checks import (
+    EXTENSIONS,
     POLICY,
     compare_args,
     hard_check,
@@ -237,6 +238,13 @@ class EffectEvaluator:
         )
         tool = c["operation"]["tool"]
         values = dict(record)
+        state_aliases = EXTENSIONS.get("state_value_aliases", {}).get(tool, {})
+        converted = {}
+        for name, aliases in state_aliases.items():
+            value = values.get(name)
+            if isinstance(value, str) and value in aliases:
+                converted[name] = value
+                values[name] = aliases[value]
         for name in ("start_datetime", "end_datetime"):
             if name in values:
                 values[name] = state_datetime_to_api(values[name])
@@ -276,7 +284,14 @@ class EffectEvaluator:
                     and expected[name] is None
                 ):
                     continue
-                result.append(check(name, row["passed"]))
+                item = check(name, row["passed"])
+                if name in converted:
+                    item.update(
+                        reason="stored_enum_representation",
+                        state_actual=converted[name],
+                        comparison_actual=values[name],
+                    )
+                result.append(item)
         return result
 
     def created(self, c, collection):

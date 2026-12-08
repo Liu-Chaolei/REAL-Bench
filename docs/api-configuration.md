@@ -85,6 +85,17 @@ REALBENCH_JUDGE_ENABLE_THINKING=false
 模型保存原始名称。API 只接受 chat 或 responses，由适配层添加 LiteLLM 前缀。调用参数可用 REASONING_EFFORT、TEMPERATURE、MAX_TOKENS、NUM_RETRIES、TIMEOUT_SECONDS，未设置的参数不发送。
 Qwen Chat 的 `ENABLE_THINKING=false` 随角色参数继承，并优先于 `REASONING_EFFORT`。
 
+User模拟器的网络重试由项目层单独控制：
+
+```dotenv
+REALBENCH_USER_REQUEST_TIMEOUT_SECONDS=60
+REALBENCH_USER_REQUEST_MAX_RETRIES=1
+```
+
+这两个设置仅用于`api_role=USER`的调用，不随USER连接继承到FOLLOWUP、USER_GROUNDING或其他独立角色。每份输入默认最多初次请求加一次重试，SDK及LiteLLM内部重试关闭；普通回复、插话/附和判断都使用此预算。`REALBENCH_USER_NUM_RETRIES`仍保留，供继承角色沿用原设置，对USER本身由上述独立策略优先。非零的LiteLLM全局默认重试会使USER在发请求前明确报配置错误，避免Responses内部悄悄叠加预算；不在并发调用之间切换该全局值。
+
+重试只覆盖超时、连接、限流与选定临时服务错误，参数/认证错误不重发。429遵循有上限的Retry-After；超过10秒等待上限则停止本次局部重试。60秒是网络阶段超时，不是整轮严格墙钟截止。空回复、事实校验拒绝、结构纠正仍保留各自原恢复预算。语音上下文过期或任务停止会阻止尚未发送的重试；正在执行的同步HTTP请求仍需自行结束。
+
 | 默认角色 | 继承它的角色 |
 | --- | --- |
 | USER | USER_DECISION、USER_GROUNDING、FOLLOWUP、HIDDEN_INTENT、ASR_HOTWORDS、ACTIVE_REQUEST |
@@ -108,10 +119,19 @@ REALBENCH_TTS_MODEL=qwen-audio-3.1-tts-flash
 REALBENCH_TTS_BASE_URL=https://dashscope.aliyuncs.com
 REALBENCH_TTS_API_KEY=${QWEN_AUDIO_API_KEY}
 REALBENCH_TTS_VOICE=loongbella_v3.1
+REALBENCH_TTS_MAX_CONCURRENCY=3
 REALBENCH_TTS_VOICES_JSON='{"mamadou_diallo":"Brian_v3.1","priya_patil":"loongbella_v3.1"}'
 ```
 
 Realtime、ASR、TTS 可以共用 Key，但地址、模型各自管理。ASR 地址由现有适配器转换成对应 HTTP 接口。语音模型必须符合所选适配器支持的协议。实验时序、采样、热词开关、音效继续通过运行 JSON/CLI 管理。
+
+`REALBENCH_TTS_MAX_CONCURRENCY` 限制评测侧同时进行的 API TTS 合成，默认 **3**，设为 **0** 关闭。用户主语音和插话共用限制；同一 provider、端点和 model 的所有音色及 Key 共用一组名额，不假定不同 Key 对应独立账户额度。不同 provider、端点或模型分别计数。这是并发限制，不是每秒请求数限制，也不控制被测 Agent 容器内部的语音服务或 SAASR 本地背景渲染。
+
+多个 worker 通过共享文件锁协调，默认目录为 `TAU2_DATA_DIR/.tts-concurrency`；未指定 `TAU2_DATA_DIR` 时使用项目 `data/`。若 worker 使用不同数据目录，可在同一配置中设置 `REALBENCH_TTS_CONCURRENCY_DIR`，让它们指向同一个共享目录。多机需要共享同一物理目录，且文件系统支持跨主机 `flock`；互不共享的本地目录不能提供跨机器限制。运行期间不要删除锁文件。
+
+名额只在合成调用期间占用，失败和异常退出会释放；重试退避期间不占名额，重试时重新排队。进程被杀后由系统释放锁，无需猜测过期租约。若两个运行对同一组配置了不同上限，调整只在该组没有进行中的调用时生效，避免扩容绕过当前限制；同一批 worker 应使用相同配置。
+
+排队不改写对话时间或提前播放回复；等待计入实际生成延迟。TTS 请求自身的网络超时在拿到名额后开始。直接使用 provider JSON 配置时，对应字段为 `max_concurrency` 和可选 `concurrency_dir`；它们随 user 配置序列化到 worker。旧配置不含新字段时使用默认3。
 
 ## 快照与记录
 

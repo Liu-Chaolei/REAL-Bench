@@ -367,8 +367,34 @@ class Gaia2ExecutionAdapter:
             key = (ref["id"], call["id"])
             if key in cache:
                 return copy.deepcopy(cache[key])
-            rows = compare_args(ref["tool"], call["args"], ref["args"], self.user_name)
+            current_user_id = None
+            before_key = call["evidence"].before_frame
+            if (
+                ref["tool"] == "MessagingAppV2__create_group_conversation"
+                and ref["app"] == call["app"]
+                and call["app"] in {"Messages", "Chats"}
+            ):
+                before = evidence.frames.get(before_key)
+                state = before.get(call["app"]) if isinstance(before, dict) else None
+                identity = (
+                    state.get("current_user_id") if isinstance(state, dict) else None
+                )
+                if isinstance(identity, str) and identity:
+                    current_user_id = identity
+            rows = compare_args(
+                ref["tool"],
+                call["args"],
+                ref["args"],
+                self.user_name,
+                current_user_id=current_user_id,
+            )
             for row in rows:
+                if row.get("equivalence_rule") == "automatic_group_member":
+                    row["identity_evidence"] = {
+                        "source": "operation_before_frame",
+                        "frame": before_key,
+                        "app": call["app"],
+                    }
                 row["matching_weight"] = (
                     1
                     if row["parameter"] == "$semantic_group"

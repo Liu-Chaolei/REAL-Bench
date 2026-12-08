@@ -37,6 +37,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collide. voice-v2 and text-v1 names are unchanged.
 
 ### Changed
+- Caller LLM requests use one project-owned transport retry budget: a 60-second
+  network timeout and at most one retry by default. SDK/LiteLLM retries are
+  disabled for those attempts; other model roles retain their existing settings.
+  Voice task invalidation cancels pending retry waits. Attempt evidence preserves
+  original failures and successful messages record the complete request history.
+- Execution group creation treats explicit and automatically added self-members
+  as equivalent only when the operation's own Messages/Chats before-frame
+  identifies that member. Matching and resolved reference bindings share the
+  rule, retain original arguments and record identity provenance. Missing or
+  unrelated identity evidence cannot relax comparison of other participants.
+- Execution parameter comparison honors tool-specific defaults for empty email
+  attachments and nullable collections, email-folder case, unknown contact enums
+  and explicit text file modes. Original arguments remain in evidence alongside
+  normalized comparison values; nonempty attachments and distinct modes stay strict.
+- Evaluation-side TTS synthesis shares a filesystem concurrency cap across
+  worker processes. `REALBENCH_TTS_MAX_CONCURRENCY` defaults to 3 (0 disables
+  it); each retry reacquires a slot and releases it before backoff. Workers
+  share `TAU2_DATA_DIR/.tts-concurrency` or an explicit concurrency directory.
 - Delivered scenario requests use their unique recorded event ID to determine
   stage membership, so leading silence cannot detach a request from its stage.
   Feedback normalizes historical request provenance before splitting management
@@ -74,11 +92,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ID across the bridge and Python runner. Untyped DashScope billing errors are
   recognized immediately; explicitly fatal provider failures stop one task's
   retries without aborting the batch. Native transient recovery is preserved.
-  Build paths include the repair; existing image defaults remain unchanged.
+  The local unified config uses a new Gateway repair image; old images remain.
 - Qwen bridge shutdown now shares one cleanup promise, attempts each owner after
   cleanup errors, and retains the first failure and safe socket-close details.
   Optional structured error events remain compatible with message-only hosts.
-  Rebuilt images include the repair; existing images remain available. Routing, permissions,
+  The local Gaia2 unified config uses the separately tagged bridge repair image;
+  the previous scenario-clock image remains available. Routing, permissions,
   media processing, tool execution and grading rules are unchanged.
 - 2.0 scoring excludes infrastructure-errored calls from the denominator
   instead of blocking the cell. A cell is complete once every owed call is
