@@ -8,6 +8,7 @@ from loguru import logger
 from realbench.config import (
     DEFAULT_BENCHMARK_WORKERS,
     DEFAULT_VOICE_BENCHMARK,
+    DEFAULT_VOICE_BENCHMARK_OPENAI_VOICE,
 )
 from realbench.data_model.simulation import RunConfig, VoiceRunConfig
 from realbench.runner.presets import (
@@ -46,7 +47,8 @@ def add_benchmark_run_args(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--voice",
-        help="OpenAI Realtime agent voice override; the released default is marin.",
+        help="OpenAI Realtime agent voice override; the released default is "
+        f"{DEFAULT_VOICE_BENCHMARK_OPENAI_VOICE}.",
     )
 
 

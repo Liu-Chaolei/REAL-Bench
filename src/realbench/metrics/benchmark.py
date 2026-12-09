@@ -345,9 +345,12 @@ def read_task_trials(path: Path, frame: BenchmarkFrame) -> list[TaskTrial]:
     observations = []
     seen = set()
     condition_fingerprint = record.condition_fingerprint
-    if info.evaluation_type == "are":
+    if info.evaluation_type in {"are", "env"}:
         condition_fingerprint = _digest(
-            {"conditions": condition_fingerprint, "evaluation_type": "are"}
+            {
+                "conditions": condition_fingerprint,
+                "evaluation_type": info.evaluation_type,
+            }
         )
     for simulation in Results.iter_simulations(path):
         if simulation.task_id not in contexts or simulation.trial not in frame.trials:

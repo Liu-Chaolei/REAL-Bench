@@ -663,6 +663,7 @@ def _generate_once(
         "kwargs": {
             k: str(v) if not isinstance(v, (str, int, float, bool, type(None))) else v
             for k, v in kwargs.items()
+            if k != "api_key"
         },
     }
     request_timestamp = datetime.now().isoformat()

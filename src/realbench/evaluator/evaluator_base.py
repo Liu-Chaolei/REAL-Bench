@@ -12,7 +12,8 @@ TrajectoryItemType = TypeVar("TrajectoryItemType")
 def evaluation_error_info(error: Exception) -> dict:
     """Classify a scoring failure without replacing its completed conversation."""
     components = {
-        "are_scoring.py": "are",
+        "/gaia2/scoring.py": "env_assertion",
+        "/environment/replay.py": "env_assertion",
     }
     component = next(
         (

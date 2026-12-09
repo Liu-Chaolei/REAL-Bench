@@ -1,7 +1,8 @@
 # Gaia2 evaluation
 
-Use the ARE verifier for whole-task Gaia2 scoring in half-duplex and full-duplex
-runs. Both modes grade the recorded execution journal against reference events.
+Use environment assertions for whole-task Gaia2 scoring in half-duplex and
+full-duplex runs. Both modes replay the recorded execution journal and compare
+the final business state with the reference execution.
 
 Use the semantic communication matcher for reference text, scenario anchors
 and backend replies. Keep recorded reward fields readable for saved results.

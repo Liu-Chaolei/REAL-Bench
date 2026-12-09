@@ -46,7 +46,7 @@ def run_simulation(
         orchestrator: A fully constructed Orchestrator (half-duplex) or
             FullDuplexOrchestrator (full-duplex/voice). Must have agent, user,
             environment, and task set.
-        evaluation_type: Whole-task scoring mode. Gaia2 uses ARE by default.
+        evaluation_type: Whole-task scoring mode. Gaia2 uses environment assertions.
         env_kwargs: Additional kwargs passed to the evaluator's environment
             constructor.
         communicate_scoring: Scorer for orchestrators built without a call

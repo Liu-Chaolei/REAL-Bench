@@ -745,15 +745,6 @@ wheels = [
 ]
 
 [[package]]
-name = "gaia2-core"
-version = "0.1.0"
-source = { git = "https://github.com/facebookresearch/meta-agents-research-environments.git?subdirectory=gaia2-cli%2Fcore&rev=a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4#a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4" }
-dependencies = [
-    { name = "jinja2" },
-    { name = "pydantic" },
-]
-
-[[package]]
 name = "google-crc32c"
 version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2263,7 +2254,6 @@ dependencies = [
     { name = "deepdiff" },
     { name = "docstring-parser" },
     { name = "fastapi" },
-    { name = "gaia2-core" },
     { name = "httpx" },
     { name = "litellm" },
     { name = "loguru" },
@@ -2405,7 +2395,6 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115.11" },
     { name = "fastparquet", marker = "extra == 'gaia2'", specifier = ">=2024.11.0" },
     { name = "fsspec", marker = "extra == 'gaia2'", specifier = ">=2024.10.0" },
-    { name = "gaia2-core", git = "https://github.com/facebookresearch/meta-agents-research-environments.git?subdirectory=gaia2-cli%2Fcore&rev=a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4" },
     { name = "httpx", specifier = ">=0.24.0" },
     { name = "httpx", extras = ["socks"], marker = "extra == 'live'", specifier = ">=0.24.0" },
     { name = "huggingface-hub", marker = "extra == 'gaia2'", specifier = ">=0.26.0" },

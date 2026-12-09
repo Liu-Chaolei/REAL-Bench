@@ -26,9 +26,8 @@ def get_communication_mode(
 ) -> CommunicationMode:
     """Detect the communication mode of a simulation in the results.
 
-    ARE uses this mode to apply voice-specific judging. Per-simulation signals
-    take precedence. The run-level info covers trajectories that predate the
-    SimulationRun.mode field or were saved without ticks.
+    Per-simulation signals take precedence. The run-level info covers
+    trajectories that predate the SimulationRun.mode field or lack ticks.
     """
     if simulation is not None and (
         simulation.mode == CommunicationMode.FULL_DUPLEX.value
@@ -100,7 +99,7 @@ def compute_simulation_rewards(
     """
     domain = results.info.environment_info.domain_name
     evaluation_type = EvaluationType.for_domain(
-        domain, evaluation_type or EvaluationType.ARE
+        domain, evaluation_type or EvaluationType.ENV
     )
     results = deepcopy(results)
     results.simulation_index = None
@@ -113,9 +112,6 @@ def compute_simulation_rewards(
         recorded_data_root = validate_recorded_data(results, recorded_data_root)
     if fresh_tasks:
         results = _load_fresh_tasks(results, console=console)
-    from realbench.domains.gaia2.are_scoring import require_are
-
-    require_are()
     tasks = {task.id: task for task in results.tasks}
     if api_config_dir is not None or judge_from_user_llm:
         results.info.communicate_scoring = CommunicateScoring.model_validate(
@@ -159,6 +155,7 @@ def compute_simulation_rewards(
                     solo_mode=False,
                     mode=get_communication_mode(results, simulation),
                     env_kwargs=env_kwargs,
+                    strict_replay=False,
                     communicate_scoring=scoring,
                 )
 

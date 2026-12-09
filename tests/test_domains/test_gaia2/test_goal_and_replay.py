@@ -11,7 +11,10 @@ pytest.importorskip("termcolor")
 
 from realbench.data_model.message import ToolCall
 from realbench.data_model.scenario import ScenarioAction, ScenarioSpec
+from realbench.data_model.semantic_communication import CommunicateScoring
+from realbench.data_model.simulation import SimulationRun, TerminationReason
 from realbench.data_model.tasks import (
+    RewardType,
     Task,
     UserScenario,
 )
@@ -19,6 +22,7 @@ from realbench.domains.gaia2.environment import get_environment
 from realbench.domains.gaia2.scoring import check_goal
 from realbench.domains.gaia2.utils import canonical_json
 from realbench.environment.replay import replay_environment
+from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
 
 
 def make_environment(tmp_path, snapshot, actions, resources=None):
@@ -109,8 +113,32 @@ def test_missing_and_wrong_state_fail_but_correct_state_replays(tmp_path):
             )
         ],
     )
+
+    def score():
+        simulation = SimulationRun(
+            id="fixture",
+            task_id=task.id,
+            start_time="start",
+            end_time="end",
+            duration=1,
+            termination_reason=TerminationReason.AGENT_STOP,
+            environment_trace=[
+                row.model_dump(mode="json")
+                for row in environment.scenario_runtime.records
+            ],
+        )
+        return evaluate_simulation(
+            simulation,
+            task,
+            EvaluationType.ENV,
+            solo_mode=False,
+            domain="gaia2",
+            env_kwargs={"root": tmp_path},
+            communicate_scoring=CommunicateScoring(scorer="substring"),
+        )
+
     try:
-        assert not check_goal(environment.tools)
+        assert score().reward_breakdown == {RewardType.ENV_ASSERTION: 0}
         wrong = ToolCall(
             id="wrong",
             name="Contacts__edit_contact",
@@ -118,7 +146,7 @@ def test_missing_and_wrong_state_fail_but_correct_state_replays(tmp_path):
             requestor="assistant",
         )
         assert not environment.get_response(wrong).error
-        assert not check_goal(environment.tools)
+        assert score().reward_breakdown == {RewardType.ENV_ASSERTION: 0}
         right = ToolCall(
             id="right",
             name="Contacts__edit_contact",
@@ -126,7 +154,9 @@ def test_missing_and_wrong_state_fail_but_correct_state_replays(tmp_path):
             requestor="assistant",
         )
         assert not environment.get_response(right).error
-        assert check_goal(environment.tools)
+        reward = score()
+        assert reward.reward_breakdown == {RewardType.ENV_ASSERTION: 1}
+        assert reward.env_assertions[0].met
         trace = [
             row.model_dump(mode="json") for row in environment.scenario_runtime.records
         ]

@@ -3,7 +3,7 @@
 from realbench.data_model.simulation import TerminationReason
 from realbench.data_model.tasks import RewardType
 
-GRADING_VERSION = "realbench-outcome-grading-v4"
+GRADING_VERSION = "realbench-outcome-grading-v5"
 GRADABLE_ENDINGS = frozenset(
     {
         TerminationReason.AGENT_STOP,
@@ -30,7 +30,7 @@ def can_grade(termination_reason):
 
 def scoring_status(termination_reason, reward):
     """Mark both adjudicated trials and terminal agent failures as scored."""
-    if can_grade(termination_reason) or RewardType.ARE in (
+    if can_grade(termination_reason) or RewardType.ENV_ASSERTION in (
         reward.reward_breakdown or {}
     ):
         return "completed"

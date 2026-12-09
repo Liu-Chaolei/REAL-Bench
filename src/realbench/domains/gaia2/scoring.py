@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from realbench.data_model.message import AssistantMessage
+from realbench.data_model.tasks import EnvAssertion
 from realbench.domains.gaia2.location_rules import VOICE_LOCATION_RULES
 from realbench.domains.gaia2.tools import Gaia2Tools
 from realbench.environment.scenario import ScenarioRuntime, resolve_references
@@ -212,7 +213,7 @@ _VOICE_RELAXED_LITERAL_SOURCES = frozenset(
 )
 
 
-def reference_execution(snapshot: list[dict], spec, assets: Path):
+def reference_execution(snapshot: list[dict], spec, assets: Path, *, observe=None):
     """Derive a target by executing the source operations with a virtual clock.
 
     This is data preparation/reward evaluation, never an alternate agent runner.
@@ -241,6 +242,8 @@ def reference_execution(snapshot: list[dict], spec, assets: Path):
             )
             runtime._manual = max(runtime.elapsed, due)
             arguments = resolve_references(event.arguments, runtime.results)
+            if observe is not None:
+                observe(target, event, before=True)
             if (
                 event.kind == "user"
                 or event.tool == "AgentUserInterface__send_message_to_user"
@@ -250,6 +253,8 @@ def reference_execution(snapshot: list[dict], spec, assets: Path):
                 result = target.execute(event.tool, arguments)
             runtime.results[event.id] = result
             runtime.completed[event.id] = runtime.elapsed
+            if observe is not None:
+                observe(target, event, before=False)
             pending.remove(event)
         target.refresh_db(include_files=True)
         return copy.deepcopy(target.db.apps), dict(runtime.results)
@@ -575,6 +580,15 @@ def _equivalent(
     if solution is not None and state_bindings is not None:
         state_bindings.update(solution[0])
     return solution is not None
+
+
+def scenario_goal_assertion(source_id: str) -> EnvAssertion:
+    """Build the evaluator-only assertion for a Gaia2 scenario."""
+    return EnvAssertion(
+        env_type="assistant",
+        func_name="assert_scenario_goal",
+        arguments={"source_id": source_id},
+    )
 
 
 def check_goal(tools: Gaia2Tools) -> bool:

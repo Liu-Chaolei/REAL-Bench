@@ -1,4 +1,4 @@
-"""Adapt recorded REAL-Bench deliveries to Meta's Gaia2 CLI verifier."""
+"""Legacy adapter for Meta's Gaia2 CLI verifier."""
 
 from __future__ import annotations
 
@@ -10,7 +10,13 @@ from realbench.data_model.scenario import ScenarioRecord
 from realbench.data_model.simulation import RewardInfo
 from realbench.data_model.tasks import RewardType
 from realbench.diagnostics.execution.checks import canonical_tool
-from realbench.domains.gaia2.interaction_variants import InteractionVariant, variant_for
+from realbench.domains.gaia2.interaction_variants import (
+    AddTaskDeliveryError as AddTaskDeliveryError,
+)
+from realbench.domains.gaia2.interaction_variants import (
+    require_addtask_delivery,
+    variant_for,
+)
 from realbench.environment.scenario import resolve_references
 from realbench.utils.llm_utils import generate
 
@@ -20,6 +26,7 @@ _JUDGE_VERDICT = re.compile(r"\[\[(Success|Failure|True|False)\]\]", re.IGNORECA
 _REFERENCE = re.compile(r"\{\{([^{}]+)\}\}")
 _CONTACT_TOOLS = {"Contacts__add_new_contact", "InternalContacts__add_new_contact"}
 _CONTACT_TEXT_FIELDS = ("city_living", "country", "job")
+_TIMING_THRESHOLD_SECONDS = 1.0
 
 
 def _contact_arguments(arguments):
@@ -47,7 +54,7 @@ def require_are():
         if exc.name != "gaia2_core":
             raise
         raise ValueError(
-            "Install the Gaia2 verifier with uv sync --frozen --inexact --extra gaia2"
+            f"The legacy ARE adapter requires gaia2-core from revision {ARE_REVISION}"
         ) from exc
     return Judge
 
@@ -80,7 +87,7 @@ def _resolve_available(arguments, results):
     return resolve_references(arguments, bindings)
 
 
-def _oracle(spec, operations, read_results):
+def _oracle(spec, operations, read_results, omitted=frozenset()):
     from gaia2_core.types import OracleEvent
 
     events = {event.id: event for event in spec.events}
@@ -89,14 +96,15 @@ def _oracle(spec, operations, read_results):
     stage_by_id = {
         key: index for index, stage in enumerate(spec.stages) for key in stage.event_ids
     }
-    kept = {
+    reference_actions = {
         key
         for key, event in events.items()
         if event.kind == "reference"
         and (event.tool == ANSWER or operations[event.tool].write_operation)
     }
-    if not kept:
+    if not reference_actions:
         raise ValueError("Gaia2 scenario has no ARE reference writes or replies")
+    kept = reference_actions - omitted
     turns, projected, timing_parents, when = {}, {}, {}, {}
     for key in ordered:
         event = events[key]
@@ -129,7 +137,7 @@ def _oracle(spec, operations, read_results):
             event.delay_seconds
         )
 
-    count = 1 + max(turns[key] for key in kept)
+    count = 1 + max(turns[key] for key in reference_actions)
     oracle = [[] for _ in range(count)]
     dependencies = [{} for _ in range(count)]
     tasks = [[] for _ in range(count)]
@@ -161,7 +169,39 @@ def _oracle(spec, operations, read_results):
     return oracle, dependencies, ["\n".join(turn) for turn in tasks], turns
 
 
-def _actual(records, turns, count, operations, voice):
+def _voice_answer_turns(oracle, dependencies, deadlines, minimum_delays):
+    """Find turns where a single transcript can stand in for a spoken answer."""
+    timed_events = set(deadlines) | set(minimum_delays)
+    timed_events.update(
+        event.event_id
+        for turn in oracle
+        for event in turn
+        if (event.event_relative_time or 0) > _TIMING_THRESHOLD_SECONDS
+    )
+    # The completion time of a reply can also be the clock for a later action.
+    timing_anchors = timed_events | {
+        parent
+        for graph in dependencies
+        for event_id, parents in graph.items()
+        if event_id in timed_events
+        for parent in parents
+    }
+    aggregate_turns = set()
+    for index, turn in enumerate(oracle):
+        replies = [event for event in turn if event.tool_name == ANSWER]
+        if len(replies) == 1 and replies[0].event_id not in timing_anchors:
+            aggregate_turns.add(index)
+    return aggregate_turns
+
+
+def _actual(
+    records,
+    turns,
+    count,
+    operations,
+    voice,
+    aggregate_answer_turns,
+):
     from gaia2_core.types import CompletedEvent
 
     actual = [[] for _ in range(count)]
@@ -172,11 +212,16 @@ def _actual(records, turns, count, operations, voice):
     for row in sorted(records, key=lambda r: (r.time, r.sequence)):
         if row.kind in {"user", "environment"}:
             if row.kind == "user":
-                previous_agent = None
+                # Untagged caller speech, including backchannels, stays within the
+                # current request. Scripted and dynamic inputs carry an event ID.
+                if turn not in aggregate_answer_turns or row.event_id:
+                    previous_agent = None
                 turn = min(count - 1, max(turn, turns.get(row.event_id, turn)))
             elif row.error:
                 continue
             if row.event_id in turns and row.event_id not in environment_results:
+                if row.kind == "environment" and turn in aggregate_answer_turns:
+                    previous_agent = None
                 # The upstream CLI accepts ENV timestamps as timing parents.
                 actual[turn].append(
                     CompletedEvent(
@@ -194,7 +239,10 @@ def _actual(records, turns, count, operations, voice):
             if (
                 voice
                 and previous_agent is not None
-                and row.time - previous_agent.event_time <= 2
+                and (
+                    turn in aggregate_answer_turns
+                    or row.time - previous_agent.event_time <= 2
+                )
             ):
                 action = previous_agent.action
                 action.args["content"] += " " + row.result.strip()
@@ -226,40 +274,18 @@ def _actual(records, turns, count, operations, voice):
     return actual, environment_results, journal_positions
 
 
-class AddTaskDeliveryError(ValueError):
-    """An accepted primary request never received the complete AddTask follow-up."""
-
-
-def _require_addtask_delivery(simulation, variant: InteractionVariant):
-    """Exclude attempts where the caller missed a follow-up after acceptance."""
-    info = getattr(simulation, "info", None) or {}
-    mechanisms = (info.get("scenario_mechanisms") or {}).get("mechanisms", {})
-    summary = mechanisms.get("interaction_variant") or {}
-    if summary.get("variant_id") != variant.id or not any(
-        record.get("phase") == "initial" and record.get("accepted_at") is not None
-        for record in summary.get("acceptances", [])
-    ):
-        return
-    if not any(
-        request.get("request_id") == variant.request_id()
-        and (request.get("delivery") or {}).get("delivered_at") is not None
-        for request in summary.get("requests", [])
-    ):
-        raise AddTaskDeliveryError(
-            "AddTask follow-up was not fully delivered after acceptance"
-        )
-
-
 def calculate_are_reward(simulation, task, environment, scoring, *, voice):
     """Grade a task using the pinned upstream judge and the execution journal."""
     from gaia2_core.judge.config import CheckerType, build_checker_registries
     from gaia2_core.types import JudgmentResult, UserDetails
 
+    from realbench.domains.gaia2.write_assertions import omitted_writes
+
     if simulation.environment_trace is None:
         raise ValueError("ARE scoring requires the recorded Gaia2 execution journal")
     variant = variant_for(task)
     if variant is not None and variant.variant_type == "addtask":
-        _require_addtask_delivery(simulation, variant)
+        require_addtask_delivery(simulation, variant)
     if scoring.judge is None:
         raise ValueError("ARE scoring requires a semantic judge model")
     spec = task.scenario
@@ -290,9 +316,19 @@ def calculate_are_reward(simulation, task, environment, scoring, *, voice):
         )
         read_results = {key: results[key] for key in referenced_reads}
     oracle, dependencies, requests, turns = _oracle(spec, operations, read_results)
-    actual, env_results, journal_positions = _actual(
-        records, turns, len(oracle), operations, voice
+    omitted = omitted_writes(
+        environment,
+        records,
+        oracle,
+        turns,
+        answer_tool=ANSWER,
+        referenced_ids=inputs,
+        timing_threshold=_TIMING_THRESHOLD_SECONDS,
     )
+    if omitted:
+        oracle, dependencies, requests, turns = _oracle(
+            spec, operations, read_results, omitted
+        )
     environment_ids = {event.id for event in spec.events if event.kind == "environment"}
     environment_parents = {
         event.event_id: tuple(p for p in event.dependency_ids if p in environment_ids)
@@ -309,6 +345,19 @@ def calculate_are_reward(simulation, task, environment, scoring, *, voice):
         for event in spec.events
         if event.minimum_delay_seconds is not None
     }
+    aggregate_answer_turns = (
+        _voice_answer_turns(oracle, dependencies, deadlines, minimum_delays)
+        if voice
+        else set()
+    )
+    actual, env_results, journal_positions = _actual(
+        records,
+        turns,
+        len(oracle),
+        operations,
+        voice,
+        aggregate_answer_turns,
+    )
     tool_start_times = {
         f"realbench-{row.sequence}": row.started_time
         for row in records
@@ -451,6 +500,7 @@ def calculate_are_reward(simulation, task, environment, scoring, *, voice):
         start_time=spec.start_time,
         engine=engine,
         extra_send_message_to_user_allowed=extra_answers,
+        check_time_threshold_seconds=_TIMING_THRESHOLD_SECONDS,
     )
     judge.env_return_values.update(env_results)
     configured, _ = build_checker_registries(mode="eval")

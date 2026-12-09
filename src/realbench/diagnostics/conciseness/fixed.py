@@ -17,7 +17,13 @@ def _load_catalog(path, modified_ns, size):
     catalog = json.loads(path.read_bytes())
     if catalog["version"] != "realbench-fixed-feedback-points/2":
         raise ValueError(f"Unsupported feedback catalog version in {path}")
-    return catalog["tasks"]
+    return catalog
+
+
+def load_catalog(path: Path):
+    """Read the fixed feedback catalog, caching it by file identity."""
+    stat = path.stat()
+    return _load_catalog(path, stat.st_mtime_ns, stat.st_size)
 
 
 def load_fixed_stages(task, evidence):
@@ -28,8 +34,7 @@ def load_fixed_stages(task, evidence):
     for root in dict.fromkeys((DATA_DIR, DEFAULT_DATA_DIR)):
         path = root / CATALOG
         if path.is_file():
-            stat = path.stat()
-            row = _load_catalog(path, stat.st_mtime_ns, stat.st_size).get(task.id)
+            row = load_catalog(path)["tasks"].get(task.id)
             if row and row["reference_key"] == digest(
                 [scenario.snapshot, reference_key(task)]
             ):

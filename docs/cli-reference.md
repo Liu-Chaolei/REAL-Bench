@@ -215,7 +215,7 @@ usage: realbench run [-h] [--played-audio-asr-config PLAYED_AUDIO_ASR_CONFIG]
                      [--communicate-judge JSON] [--language {en}]
                      [--benchmark {none,compact,gaia2}] [--dry-run] [--json]
                      [--global-limit GLOBAL_LIMIT] [--voice VOICE]
-                     [--evaluation-type {are,all}] [--domain {gaia2}]
+                     [--evaluation-type {env,all}] [--domain {gaia2}]
                      [--num-trials NUM_TRIALS]
                      [--agent {llm_agent,llm_agent_gt,llm_agent_solo,discrete_time_audio_native_agent}]
                      [--agent-llm AGENT_LLM] [--agent-llm-args AGENT_LLM_ARGS]
@@ -278,10 +278,10 @@ options:
   --global-limit GLOBAL_LIMIT
                         Total concurrent calls across the benchmark worker fleet.
   --voice VOICE         OpenAI Realtime agent voice override; the released default is
-                        marin.
-  --evaluation-type {are,all}
-                        Gaia2 whole-task scoring mode. The legacy all value also uses
-                        ARE.
+                        alloy.
+  --evaluation-type {env,all}
+                        Gaia2 environment assertion scoring. The legacy all value is an
+                        alias.
   --domain {gaia2}, -d {gaia2}
                         Domain filter; repeatable for released voice runs. Omit to run
                         all released voice domains.
@@ -537,7 +537,7 @@ options:
 usage: realbench evaluate-trajs [-h] [-o OUTPUT_DIR] [--fresh-tasks]
                                 [--recorded-data-root RECORDED_DATA_ROOT]
                                 [--api-config-dir API_CONFIG_DIR]
-                                [--evaluation-type {are,all}] [--judge-from-user-llm]
+                                [--evaluation-type {env,all}] [--judge-from-user-llm]
                                 paths [paths ...]
 
 positional arguments:
@@ -554,9 +554,9 @@ options:
                         Archived Gaia2 data and language binding for strict historical
                         rescoring
   --api-config-dir API_CONFIG_DIR
-  --evaluation-type {are,all}
+  --evaluation-type {env,all}
                         Gaia2 whole-task scoring mode. Saved runs are re-graded with
-                        ARE by default.
+                        environment assertions.
   --judge-from-user-llm
                         Use the configured user model connection for judging.
 ```

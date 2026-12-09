@@ -102,7 +102,7 @@ class BaseRunConfig(RunSettings):
             ActiveMetricsConfig.model_validate(self.active_metrics)
         return self
 
-    evaluation_type: Literal["all", "are"] = "are"
+    evaluation_type: Literal["all", "env"] = "env"
 
     language: str = Field(
         default=DEFAULT_LANGUAGE,

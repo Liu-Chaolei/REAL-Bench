@@ -65,3 +65,9 @@ acoustic scene from its slot.
 The derived task text and reference answers use ASCII. The builder applies the
 same spellings to names and labels in the environment snapshots and to the
 searchable title in the news attachment.
+
+For this three-stage release, `ENV_ASSERTION` also requires correct replies
+for stages with an authored mandatory query result or limitation. The check
+uses the fixed reference answers and the replies delivered in the same stage.
+Use this dataset root for both new runs and `realbench evaluate-trajs` so both
+use the same answer key. [Fixed answer points](compact-100-feedback-points.md)

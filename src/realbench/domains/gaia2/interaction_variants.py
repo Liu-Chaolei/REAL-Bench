@@ -57,6 +57,30 @@ class InteractionVariant(BaseModel):
         return f"{self.id}:{phase}"
 
 
+class AddTaskDeliveryError(ValueError):
+    """An accepted primary request never received the complete AddTask follow-up."""
+
+
+def require_addtask_delivery(simulation, variant: InteractionVariant):
+    """Exclude attempts where the caller missed a follow-up after acceptance."""
+    info = getattr(simulation, "info", None) or {}
+    mechanisms = (info.get("scenario_mechanisms") or {}).get("mechanisms", {})
+    summary = mechanisms.get("interaction_variant") or {}
+    if summary.get("variant_id") != variant.id or not any(
+        record.get("phase") == "initial" and record.get("accepted_at") is not None
+        for record in summary.get("acceptances", [])
+    ):
+        return
+    if not any(
+        request.get("request_id") == variant.request_id()
+        and (request.get("delivery") or {}).get("delivered_at") is not None
+        for request in summary.get("requests", [])
+    ):
+        raise AddTaskDeliveryError(
+            "AddTask follow-up was not fully delivered after acceptance"
+        )
+
+
 def variant_for(task):
     """Read the new variant contract without interpreting legacy async profiles."""
     raw = getattr(getattr(task, "scenario", None), "async_interaction", None)

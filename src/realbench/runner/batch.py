@@ -749,12 +749,6 @@ def prepare_batch(
     evaluation_type = EvaluationType.for_domain(
         config.domain, evaluation_type or config.evaluation_type
     )
-    if evaluation_type == EvaluationType.ARE:
-        from realbench.domains.gaia2.are_scoring import require_are
-
-        if config.communicate_scoring.judge is None:
-            raise ValueError("ARE scoring requires a semantic judge model")
-        require_are()
 
     if isinstance(save_path, str):
         save_path = Path(save_path)

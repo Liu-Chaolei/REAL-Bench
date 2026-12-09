@@ -10,7 +10,7 @@ from realbench.diagnostics.config import MetricsConfig
 from realbench.diagnostics.intent.io import digest, write_json
 from realbench.diagnostics.model import DiagnosticJsonModel, RequestBudget
 from realbench.diagnostics.state.fixed_graph import load_fixed_graph
-from realbench.metrics.outcome import are_value
+from realbench.metrics.outcome import result_metric
 from realbench.utils.errors import error_detail
 from realbench.utils.recorded_versions import recorded_version
 
@@ -428,6 +428,7 @@ def run_saved(results_path, config, only=None, dry_run=False):
                     meta.info.environment_info.domain_name,
                     meta.info.language,
                     getattr(meta.info, "task_set_name", None),
+                    meta.info.evaluation_type,
                 )
             for task in meta.tasks:
                 for trial in range(meta.info.num_trials):
@@ -443,7 +444,10 @@ def run_saved(results_path, config, only=None, dry_run=False):
                         )
 
     def process(job):
-        run, sim, task, directory, domain, language, task_set_name = job
+        run, sim, task, directory, domain, language, task_set_name, evaluation_type = (
+            job
+        )
+        score_label, score = result_metric(sim, domain, evaluation_type=evaluation_type)
         row = {
             "simulation_id": sim.id,
             "task_id": sim.task_id,
@@ -456,11 +460,7 @@ def run_saved(results_path, config, only=None, dry_run=False):
             "persistent_tasks": (sim.info or {}).get("persistent_tasks"),
             "evidence": str(directory),
             "termination_reason": sim.termination_reason.value,
-            **(
-                {"are": are_value(sim)}
-                if domain == "gaia2"
-                else {"reward": sim.reward_info.reward if sim.reward_info else None}
-            ),
+            score_label.lower(): score,
         }
         selected = only if only is not None else config.measures
         if not directory.exists() and selected != ["state_interaction"]:
@@ -595,6 +595,11 @@ def read_saved_reports(results_path):
                 / "diagnostics"
                 / "latest.json"
             )
+            score_label, score = result_metric(
+                sim,
+                meta.info.environment_info.domain_name,
+                evaluation_type=meta.info.evaluation_type,
+            )
             row = {
                 "simulation_id": sim.id,
                 "task_id": sim.task_id,
@@ -605,11 +610,7 @@ def read_saved_reports(results_path):
                 "task_set_name": getattr(meta.info, "task_set_name", None),
                 "hidden_intent": (sim.info or {}).get("hidden_intent"),
                 "persistent_tasks": (sim.info or {}).get("persistent_tasks"),
-                **(
-                    {"are": are_value(sim)}
-                    if meta.info.environment_info.domain_name == "gaia2"
-                    else {"reward": sim.reward_info.reward if sim.reward_info else None}
-                ),
+                score_label.lower(): score,
                 "termination_reason": sim.termination_reason.value,
             }
             if latest.exists():
@@ -802,9 +803,10 @@ def summarize(rows):
             "feedback_score": average("conciseness", "trial", "feedback_score")
         },
     }
-    are_rows = [(task_key(row), row["are"]) for row in rows if "are" in row]
-    if are_rows:
-        metrics["outcome"] = {"are": task_mean(are_rows)}
+    for component in ("env_assertion", "are"):
+        scores = [(task_key(row), row[component]) for row in rows if component in row]
+        if scores:
+            metrics.setdefault("outcome", {})[component] = task_mean(scores)
     # Preserve applicability groups for execution totals. A total with different
     # effective weights must not silently acquire the same meaning.
     groups = {}

@@ -10,7 +10,7 @@
 
 | 来源／模块 | 当前实际指标 | 评价内容 |
 | --- | --- | --- |
-| 整题主指标 | `ARE` | 参考写操作与实际投递回复的逐轮判定，汇总字段为 `outcome.are` |
+| 整题主指标 | `ENV_ASSERTION` | 重放执行日志后，对照参考执行检查最终业务状态，汇总字段为 `outcome.env_assertion` |
 | `intent` | 批量 `macro_f1` | 用户需求与实际后台任务之间的准确性、完整性；precision、recall 留在明细 |
 | `execution` | `total` | 工具选择、参数、依赖顺序和执行效果的加权总分；四个分项留在明细，权重为 25/35/10/30 |
 | `voice` | `latency`、`responsiveness`、`interrupt`、`selectivity` | REAL-Bench Voice 风格的四个语音交互聚合维度 |
@@ -43,7 +43,7 @@
 
 | 家族 | 保留内容 | 当前计算口径 | 来源说明 |
 | --- | --- | --- | --- |
-| 任务结果 | ARE、avg_reward、pass^k | 单次记录 ARE 及逐轮判定。平均分先同题平均，再对题平均。pass^k = C(s,k)/C(n,k) | Meta Gaia2 verifier 及 REAL-Bench 适配 |
+| 任务结果 | ENV_ASSERTION、avg_reward、pass^k | 单次记录环境断言是否通过。平均分先同题平均，再对题平均。pass^k = C(s,k)/C(n,k) | Gaia2 参考执行与业务状态断言 |
 | 需求理解 | precision、recall、单次 f1、macro_f1 | P 为反向匹配比例，R 为正向匹配比例；F1=2PR/(P+R)；批量 P/R/F1 按题等权 | REAL-Bench 移植及本地适配 |
 | 执行质量 | tools、parameters、order、effects | 单次定义及 25/35/10/30 权重保持现状；批量分项按题等权；总分按相同适用范围分组 | REAL-Bench/ARE 相关实现及本地适配 |
 | 后台请求完成 | completion_score | 沿用原后台结果与回复的总判断；后台结果 passed、回复 passed/未评价及理由进入 evaluation_log，不单独作为性能分 | 本地扩展 |
@@ -131,7 +131,7 @@ Gaia2 整题评分使用执行日志与任务参考事件。历史结果保留�
 
 状态交互 v2 已接入同次诊断报告，需在 measures 中显式选择 `state_interaction`。语义解释使用该角色的模型配置；在线与离线 State 评分均不设裁判请求数量上限，保留实际请求计数，不消耗其他诊断的共享请求预算。发言有用性不再作为当前统一配置的评测项；历史 interaction 结果仍可读取。实现说明见 [状态交互实施记录](archive/state-interaction-implementation-plan.md)。
 
-可通过 `state_management: window_graph` 启用逐窗更新。预置图从本地读取，动态图由首个完整用户请求建立。每次更新提供当前图和窗口证据，同一窗口内重复的工具参数和结果正文用事件序号引用。模型返回变化的节点、证据序号和当前回复的 Grounding，代码将变化合并到当前图并沿用已有的依赖和完成证据校验。完整状态图保存在 `state_graph.json`，评分文件记录各窗口的状态变化。 [示例配置](../examples/state-window-graph.yaml)
+状态交互默认使用 `state_management: window_graph` 逐窗更新。预置图从本地读取，动态图由首个完整用户请求建立。每次更新提供当前图和窗口证据，同一窗口内重复的工具参数和结果正文用事件序号引用。模型返回变化的节点、证据序号和当前回复的 Grounding，代码将变化合并到当前图并沿用已有的依赖和完成证据校验。完整状态图保存在 `state_graph.json`，评分文件记录各窗口的状态变化。历史逐事件评分可显式选择 `state_management: event`。 [示例配置](../examples/state-window-graph.yaml)
 
 ```bash
 realbench metrics run data/results/<run> --config examples/state-window-graph.yaml --only state_interaction

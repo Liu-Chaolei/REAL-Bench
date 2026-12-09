@@ -245,11 +245,9 @@ def test_disabled_outcome_is_not_called(source, mode, monkeypatch):
     from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
 
     def forbidden(*args, **kwargs):
-        pytest.fail("ARE must be skipped for this variant")
+        pytest.fail("Environment replay must be skipped for this variant")
 
-    monkeypatch.setattr(
-        "realbench.domains.gaia2.are_scoring.calculate_are_reward", forbidden
-    )
+    monkeypatch.setattr("realbench.evaluator.evaluator.replay_environment", forbidden)
     task = apply_variant(source, authored(source))
     simulation = SimulationRun(
         id="s",

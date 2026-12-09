@@ -122,6 +122,8 @@ def runtime_digest() -> str:
             "data_model/dynamic_followup.py",
             "data_model/diagnostics.py",
             "diagnostics/collect.py",
+            "diagnostics/conciseness/fixed.py",
+            "diagnostics/state/fixed_graph.py",
             "agent/discrete_time_audio_native_agent.py",
             "voice/audio_native/audio_converter.py",
             "voice/audio_native/async_loop.py",

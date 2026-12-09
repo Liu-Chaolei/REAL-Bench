@@ -328,11 +328,10 @@ def test_interrupted_request_cannot_consume_stop_for_the_following_stage():
 
 
 @pytest.mark.parametrize("termination_reason", ["user_stop", "watchdog_stall"])
-def test_missing_last_request_is_logged_without_overriding_are_score(
+def test_missing_last_request_is_logged_without_overriding_env_score(
     monkeypatch, termination_reason
 ):
-    from realbench.data_model.simulation import RewardInfo, SimulationRun
-    from realbench.data_model.tasks import RewardType
+    from realbench.data_model.simulation import SimulationRun
     from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
 
     scene = spec()
@@ -343,14 +342,13 @@ def test_missing_last_request_is_logged_without_overriding_are_score(
     )
 
     monkeypatch.setattr(
-        "realbench.domains.gaia2.are_scoring.calculate_are_reward",
-        lambda *args, **kwargs: RewardInfo(
-            reward=1.0, reward_breakdown={RewardType.ARE: 1.0}
-        ),
+        "realbench.evaluator.evaluator.replay_environment", lambda *args, **kwargs: None
     )
     monkeypatch.setattr(
         "realbench.evaluator.evaluator.registry.get_env_constructor",
-        lambda domain: lambda **kwargs: SimpleNamespace(close=lambda: None),
+        lambda domain: lambda **kwargs: SimpleNamespace(
+            close=lambda: None, run_env_assertion=lambda *a, **kw: True, tools=None
+        ),
     )
     summary = ScenarioStages(scene).summary(termination_reason)
     result = SimulationRun(
@@ -360,6 +358,7 @@ def test_missing_last_request_is_logged_without_overriding_are_score(
         end_time="end",
         duration=1,
         termination_reason=termination_reason,
+        environment_trace=[],
         info={"scenario_series": summary},
     )
     reward = evaluate_simulation(
