@@ -1,0 +1,99 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0382_pqfuln99gfxe5mmrqg9yvkfp2miwrt9q",
+  "model": "deepseek-flash",
+  "input_sha256": "886ff52f38041cff992ba2044eb0fb646f17fd85a2ba8363ea46b95ec6f0ccfd",
+  "review_input_sha256": "55a0cef996d882c55c0825ca9677ecfd4f9336765e5b845a8b8049099947a398",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "d7adbeef55c4618444f220d154d5b6d979e99d9f41f7b4c6f9833d27fbaceb5e",
+  "reference_results_sha256": "ddc4919116fb91360b3cd4b063862bcb7af3f16250a68141cb2ce656a1a58c0e",
+  "sources": {
+    "stage1.existing_catalog.0": {
+      "stage": 1,
+      "text": "Linnegatan 18",
+      "original_source": "stage1.source_task"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Goteborg",
+      "original_source": "stage1.source_task"
+    },
+    "stage2.existing_catalog.2": {
+      "stage": 2,
+      "text": "Bachmann Trains Great Northern Gondola",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Linnegatan 18",
+          "kind": "place",
+          "source": "stage1.existing_catalog.0",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        },
+        {
+          "text": "Goteborg",
+          "kind": "place",
+          "source": "stage1.existing_catalog.1",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Linnegatan 18",
+        "Goteborg"
+      ],
+      "active_vocabulary": {
+        "Linnegatan 18": 50,
+        "Goteborg": 50
+      },
+      "vocabulary_sha256": "137074992ad249e18bd4ae11f7f37a28f1702234c479b15ebdde7ec6f5c04705"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Bachmann Trains Great Northern Gondola",
+          "kind": "product",
+          "source": "stage2.existing_catalog.2",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Bachmann Trains Great Northern Gondola"
+      ],
+      "active_vocabulary": {
+        "Linnegatan 18": 50,
+        "Goteborg": 50,
+        "Bachmann Trains Great Northern Gondola": 50
+      },
+      "vocabulary_sha256": "75436e65398800f3f3d294d3ad31a406988cc0318345f876cafdcea2d6bc22bf"
+    }
+  ],
+  "phrase_coverage_removed": [],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 3,
+  "extracted_at": "manual-v3-review",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "d7adbeef55c4618444f220d154d5b6d979e99d9f41f7b4c6f9833d27fbaceb5e",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": true
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0240_kz6i37hfujt1637fkq85ubtbn55x4inr__repetition_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "010dcdcbfe1a48ffd8245d7269b308d477d54a2b4fa72f264a4108cb08cc08fe",
+  "review_input_sha256": "6695984b3830195a7558e474d14fa74d024137590b92d5e7edca9d8d6e620c49",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "eed400c2d491afa9558353149866e1498fa6f199137c6d8c7630f0cf13439217",
+  "reference_results_sha256": "c54e3dcf24f1ed4b132f758322747eb0206ca7ec07c9a95321ac401f3fd103a0",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "Koenraad Vandenberghe",
+      "original_source": "stage2.reference_reply.OracleEvent-AGENT-517e9369-d200-4ced-8d04-9a80ced1f00f.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Koenraad Vandenberghe",
+          "kind": "person",
+          "source": "stage2.existing_catalog.0",
+          "reason": "完整人名，拼写较难，适合作为热词",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Koenraad Vandenberghe"
+      ],
+      "active_vocabulary": {
+        "Koenraad Vandenberghe": 50
+      },
+      "vocabulary_sha256": "a632d618447c4ffbf8970fb780bb127a1c55557df748498ee8e8d2393cbf8273"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:18:31.561075+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "25593fb49ba61ad84b64417bf77d9596e5d636096246bc90c5c9902e8b83de65",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

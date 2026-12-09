@@ -1,0 +1,66 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0397_yl63g0932dqlfxk8efknhhpa9mk1f4qf",
+  "model": "deepseek-flash",
+  "input_sha256": "d46d7949a43d27eaa517c66564365215e66bd772f246545a179eebd251b47e9f",
+  "review_input_sha256": "c8edaf9a0e91a31e08ce8a801d38a081c67a1fff88b218f456506f5bcf6cc3ae",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "0f85e196eaf1b1572deaee71e2e0dff304bc77a9900b9f727c625b1c404c807e",
+  "reference_results_sha256": "1b1a26bab37e5c4ac00a6c2ecd3704a9bc37678a31eff1166f8113b8bb7b2001",
+  "sources": {},
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Åsa",
+    "Home Office",
+    "Stockholm Office",
+    "Polish reply to Åsa"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:15:35.265514+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "c09bbecce5d08a194b660a3134c6964fe56b7d5370d5a3d4a59747cc08d04303",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

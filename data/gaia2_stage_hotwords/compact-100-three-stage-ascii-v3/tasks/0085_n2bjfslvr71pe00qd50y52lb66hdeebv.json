@@ -1,0 +1,106 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0085_n2bjfslvr71pe00qd50y52lb66hdeebv",
+  "model": "deepseek-flash",
+  "input_sha256": "17d1f7859e44791338670aec237e57953c3d005fc497007ad05e9e30d3fa893e",
+  "review_input_sha256": "23d5ee777156ffd0eacae1665bcd8314c3c2478758f0721913bed3aad67d0138",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "6294cb41e14bbb7615ba139011c1a3d72b2f3159728dd8a9c55b1b09eff81198",
+  "reference_results_sha256": "b08c07e6cd9d450a7e4f6f033dae42b72a3c6db9ace18632fed1587649b9079e",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Ake Jansson",
+      "original_source": "stage0.source_task"
+    },
+    "stage0.existing_catalog.1": {
+      "stage": 0,
+      "text": "Rohan Kumar",
+      "original_source": "stage0.tool_gt.OracleEvent-AGENT-361ef856-ad0e-48f3-a59c-2b45cda907ea.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Ake Jansson",
+          "kind": "person",
+          "source": "stage0.existing_catalog.0",
+          "reason": "瑞典人名，拼写较难，适合热词",
+          "weight": 50
+        },
+        {
+          "text": "Rohan Kumar",
+          "kind": "person",
+          "source": "stage0.existing_catalog.1",
+          "reason": "完整人名，保留",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Ake Jansson",
+        "Rohan Kumar"
+      ],
+      "active_vocabulary": {
+        "Ake Jansson": 50,
+        "Rohan Kumar": 50
+      },
+      "vocabulary_sha256": "89288f177eb42d5acbf28c4ec4694eb21a0648c4f3516a798a9dd2f4b8b687b6"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Ake Jansson": 50,
+        "Rohan Kumar": 50
+      },
+      "vocabulary_sha256": "89288f177eb42d5acbf28c4ec4694eb21a0648c4f3516a798a9dd2f4b8b687b6"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Ake Jansson": 50,
+        "Rohan Kumar": 50
+      },
+      "vocabulary_sha256": "89288f177eb42d5acbf28c4ec4694eb21a0648c4f3516a798a9dd2f4b8b687b6"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Delhi",
+    "Gurgaon",
+    "Worli",
+    "Mumbai",
+    "Whitefield",
+    "Bengaluru"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:02.516181+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "9e3f05bcf6469220210950f096da0ad72e7aa85344dd20ce480a25997dd7501a",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

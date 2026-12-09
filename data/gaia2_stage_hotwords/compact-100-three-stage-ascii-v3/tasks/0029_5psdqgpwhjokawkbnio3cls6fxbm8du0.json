@@ -1,0 +1,83 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0029_5psdqgpwhjokawkbnio3cls6fxbm8du0",
+  "model": "deepseek-flash",
+  "input_sha256": "cffec50b0071da5288b5f867a6274a7b2726e2604f561e00e82d6bee9ef98b0a",
+  "review_input_sha256": "28a2dd856f6e622654f97e416828b53e3b69250eb18e9ee06d453f0d799440ae",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "e25c0adfad9521559f110a98695afdc54db5a7893c6b11137da068253fc4cffc",
+  "reference_results_sha256": "948353d679cbb0a36455ce5001783922115371d697240ad8125b147b019bbdd0",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "Kolkata",
+      "original_source": "stage2.reference_reply.OracleEvent-AGENT-8874b8bc-129c-4203-8934-ee28f0a64e5c.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Kolkata",
+          "kind": "place",
+          "source": "stage2.existing_catalog.0",
+          "reason": "城市名，保留作为基础地名",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Kolkata"
+      ],
+      "active_vocabulary": {
+        "Kolkata": 50
+      },
+      "vocabulary_sha256": "9137242f9057d52405043da46cb100bf912a75db441924defbc1ed2c3b540cbf"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Park Street, Kolkata",
+    "Salt Lake City, Kolkata",
+    "Kolkata Railway Station"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:13:45.472129+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "31bf6fa298dcae7963fe68993b9ed75288303a65842c138165b6a7bbc0bef177",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

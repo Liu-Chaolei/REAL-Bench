@@ -1,0 +1,103 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0107_sj2livi5op281u82sill7zhbowlxm6p9",
+  "model": "deepseek-flash",
+  "input_sha256": "cde26f3279e8c519b74c48a9530c25312cfb7b6e63173b8d02b5caea585fb102",
+  "review_input_sha256": "5da5639041b88665c972dd8a5bb69a11083978cc78ae9114ce47da5f2afe3897",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "aa2775819539e302dd83e8416de141bdea10395d3107ed27dfec69b71404ca7f",
+  "reference_results_sha256": "b298f145c2b5e7c11051d259539c2bc2c249b78bb3874c18a3f234d463cf5541",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Chocolatiers",
+      "original_source": "stage0.source_task"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Dachshund-opoly",
+      "original_source": "stage1.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Chocolatiers",
+          "kind": "product",
+          "source": "stage0.existing_catalog.0",
+          "reason": "独特桌游名称，拼写较难",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Chocolatiers"
+      ],
+      "active_vocabulary": {
+        "Chocolatiers": 50
+      },
+      "vocabulary_sha256": "b5923a574a4862046d78d14e9a0ba31914cb3f4761a0cc7ccba598ffc6538295"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Dachshund-opoly",
+          "kind": "product",
+          "source": "stage1.existing_catalog.1",
+          "reason": "含连字符的独特桌游名称，ASR 易错",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Dachshund-opoly"
+      ],
+      "active_vocabulary": {
+        "Chocolatiers": 50,
+        "Dachshund-opoly": 50
+      },
+      "vocabulary_sha256": "098bff20ec141ebe3bb3de4962c11644e09cc25c2591ca35d3891e965818345e"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Chocolatiers": 50,
+        "Dachshund-opoly": 50
+      },
+      "vocabulary_sha256": "098bff20ec141ebe3bb3de4962c11644e09cc25c2591ca35d3891e965818345e"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Party Pictures Game",
+    "Basel"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:02.540282+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "9d09f589636580eb64771c6080bc09efab9e7dcfaa630699d4642ebe5b70f590",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

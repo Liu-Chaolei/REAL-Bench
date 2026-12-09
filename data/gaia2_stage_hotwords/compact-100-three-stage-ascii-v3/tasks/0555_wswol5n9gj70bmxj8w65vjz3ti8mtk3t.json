@@ -1,0 +1,116 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0555_wswol5n9gj70bmxj8w65vjz3ti8mtk3t",
+  "model": "deepseek-flash",
+  "input_sha256": "d466cb3dc597b44b05444d6cbb9dc6914eb06b8521e8603fd54d20087782a79c",
+  "review_input_sha256": "1486bc1b4c1eba5e1c4e536129ac78e7cb917a6c5280ae14efca9d256fa5ce62",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "cc4b2d5da9c079a37607ba4019d1099673858e74caa275194b8c190505b7a6d6",
+  "reference_results_sha256": "9e9d586da3d75c3da13db09dccb9d3249fb70265271f1fa78e9db775fed832f4",
+  "sources": {
+    "stage1.existing_catalog.0": {
+      "stage": 1,
+      "text": "Aurelien",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-98d7c9a4-ba91-4fc1-9ee2-79efcb9d4df6.arguments.content"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Kazimierz",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-1b276763-7d90-457c-a32b-9304798f3b42.arguments.content"
+    },
+    "stage2.existing_catalog.2": {
+      "stage": 2,
+      "text": "Avengers Mighty Bubble Ball",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Aurelien",
+          "kind": "person",
+          "source": "stage1.existing_catalog.0",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        },
+        {
+          "text": "Kazimierz",
+          "kind": "person",
+          "source": "stage1.existing_catalog.1",
+          "reason": "波兰语人名，拼写较难",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Aurelien",
+        "Kazimierz"
+      ],
+      "active_vocabulary": {
+        "Aurelien": 50,
+        "Kazimierz": 50
+      },
+      "vocabulary_sha256": "b35dad2cfb4bb276476709ef323667a5dc77c21c9f403625a16942dcf7e74263"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Avengers Mighty Bubble Ball",
+          "kind": "product",
+          "source": "stage2.existing_catalog.2",
+          "reason": "独特的多词产品名",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Avengers Mighty Bubble Ball"
+      ],
+      "active_vocabulary": {
+        "Aurelien": 50,
+        "Kazimierz": 50,
+        "Avengers Mighty Bubble Ball": 50
+      },
+      "vocabulary_sha256": "32cf995a14b3a94a3ef3fcf4fe55a108a801c75fce55b45b333acb66ac163b02"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Ursula",
+    "Sick Day Rescheduling",
+    "Basel"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:16:24.097443+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "e9d522e5fc14cf215ffb3ed694300f89c7103ad266a9e7ad7759844c59491b28",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

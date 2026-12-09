@@ -1,0 +1,87 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0514_u8wwuid7dd340fdbxqkha1x3fovnn0ee",
+  "model": "deepseek-flash",
+  "input_sha256": "935be72c9ca6b72a57e7a2327dd84877d9393c7a6f07f6c5dc7f974ab404812d",
+  "review_input_sha256": "90407102fab8d07c85d197cf32d9b530309a990d835075d99788be5ef3995e48",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "a180c1c2ffd005e3430adf489f6cab7a3f8fc3f06669e28aee2fccd5ed7e2bc5",
+  "reference_results_sha256": "5fc838d3628b1b186a131e4e7affe43d612d22f8eb1e903de171d76f0709c644",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "O'Connor",
+      "original_source": "stage0.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "O'Connor",
+          "kind": "person",
+          "source": "stage0.existing_catalog.0",
+          "reason": "爱尔兰姓氏，含撇号，发音困难",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "O'Connor"
+      ],
+      "active_vocabulary": {
+        "O'Connor": 50
+      },
+      "vocabulary_sha256": "b1244b90d7ceeee369bacb1b4d7f5144f6d1640906d58bca6951a655ecf99cbf"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "O'Connor": 50
+      },
+      "vocabulary_sha256": "b1244b90d7ceeee369bacb1b4d7f5144f6d1640906d58bca6951a655ecf99cbf"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "O'Connor": 50
+      },
+      "vocabulary_sha256": "b1244b90d7ceeee369bacb1b4d7f5144f6d1640906d58bca6951a655ecf99cbf"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Kremlin",
+    "Kremlin Views",
+    "Kremlin View Apartments"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:16:16.398943+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "df02e26a8363fe1ac54a39080b60a84dfac0c424a72987f522f2c8ef616aae50",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

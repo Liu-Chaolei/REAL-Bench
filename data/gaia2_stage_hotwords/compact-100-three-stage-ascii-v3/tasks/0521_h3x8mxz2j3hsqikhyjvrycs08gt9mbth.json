@@ -1,0 +1,119 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0521_h3x8mxz2j3hsqikhyjvrycs08gt9mbth",
+  "model": "deepseek-flash",
+  "input_sha256": "76e9e5534b1de33ae7bdb4ed48abe4fa83f7747994bb8a593ee0b0c526cd9e0b",
+  "review_input_sha256": "3bf9a19c757a8da69675ad142ec77d78ac32c8d1b0e889e05ddaf6af71f5b090",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "7a6c199d53b253acd1aa662da8d3760ee98eda6515a19747b4888ff2652dbc2a",
+  "reference_results_sha256": "de4f0fed0b3f8a7ad2fcb361707237817875cc30afdd49785f13ecd7bab234fc",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Kaiden Rylan",
+      "original_source": "stage0.source_task"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Kaitlyn McAllister",
+      "original_source": "stage1.source_task"
+    },
+    "stage2.existing_catalog.2": {
+      "stage": 2,
+      "text": "The Ruhr Board Games",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Kaiden Rylan",
+          "kind": "person",
+          "source": "stage0.existing_catalog.0",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Kaiden Rylan"
+      ],
+      "active_vocabulary": {
+        "Kaiden Rylan": 50
+      },
+      "vocabulary_sha256": "7a925ad5703c2e9b845d476df8a207c3254c75f6e28a62df3abfdcc88c1e6bbe"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Kaitlyn McAllister",
+          "kind": "person",
+          "source": "stage1.existing_catalog.1",
+          "reason": "完整人名，含独特拼写",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Kaitlyn McAllister"
+      ],
+      "active_vocabulary": {
+        "Kaiden Rylan": 50,
+        "Kaitlyn McAllister": 50
+      },
+      "vocabulary_sha256": "572263b37182b3e56591287b7d345728035f0a3212ef3600d2be5d49bc421de5"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "The Ruhr Board Games",
+          "kind": "organization",
+          "source": "stage2.existing_catalog.2",
+          "reason": "独特组织/产品名",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "The Ruhr Board Games"
+      ],
+      "active_vocabulary": {
+        "Kaiden Rylan": 50,
+        "Kaitlyn McAllister": 50,
+        "The Ruhr Board Games": 50
+      },
+      "vocabulary_sha256": "22e692077d6597a4ed9a2556cfff980d7163433c0c7353b30c2fda74ead585ef"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Kaitlyn",
+    "Kaidën"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:16:15.159646+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "2c7dbcd51182aa5405dff23e989c86a7160c61946a7b1ceb75ba1a078891b7ce",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

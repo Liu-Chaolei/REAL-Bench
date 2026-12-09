@@ -1,0 +1,95 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0663_c4rhds3gn4hecrdzan4k442j69gsgzsl",
+  "model": "deepseek-flash",
+  "input_sha256": "06b448e3756edb54c3caee0ac66a82b711bec9d8a19ff35297a9f28e5220f51e",
+  "review_input_sha256": "f69ebd5bf9ca70456965f07a2d7f859d8d9980e93efc3ee3cbc86d65354aada1",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "2baaaa1f7de0f929c90fcdbf361cd9b71c42a5133324133657a385d1544da01f",
+  "reference_results_sha256": "cbd9d25b6df10fae70c502e87ff2bfa88c98183511c789714c81b37b07aff206",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "Fatima Al-Khateeb",
+      "original_source": "stage2.source_task"
+    },
+    "stage2.existing_catalog.1": {
+      "stage": 2,
+      "text": "Eliska Novakova",
+      "original_source": "stage2.tool_gt.OracleEvent-AGENT-df87f0f6-6b47-4648-a83e-a2a232ed9d73.arguments.attendees[0]"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Fatima Al-Khateeb",
+          "kind": "person",
+          "source": "stage2.existing_catalog.0",
+          "reason": "结构复杂的外文完整人名，难以识别",
+          "weight": 50
+        },
+        {
+          "text": "Eliska Novakova",
+          "kind": "person",
+          "source": "stage2.existing_catalog.1",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Fatima Al-Khateeb",
+        "Eliska Novakova"
+      ],
+      "active_vocabulary": {
+        "Fatima Al-Khateeb": 50,
+        "Eliska Novakova": 50
+      },
+      "vocabulary_sha256": "2701343e672c404d5038cc8b1b1409ef1abadb0dccd8899a802d66e108b66c80"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Eliška"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:16:55.707344+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "c15b661dd4141f4a89f7854cace37b894b6654aaad5a6e28da2c53ba4af0fa9c",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

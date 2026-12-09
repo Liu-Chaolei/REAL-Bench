@@ -1,0 +1,63 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0324_saa8qnpcx8r5eq5x4izam1tzn4c8z89m",
+  "model": "deepseek-flash",
+  "input_sha256": "17780bea8eef472ee45f71c629c7805bc37d4318cd8b07b2bf98551c3c593415",
+  "review_input_sha256": "6a86db7018db5ace7116084703e7a024d7cdfbd5ecfbcfbcdb75898cc9023ddd",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "0552cfc123ac485c1b5f1c89ddc27321f5649b988d4857a4fed8a53c45722a73",
+  "reference_results_sha256": "fb0cb9f4eef35ec490543ea2c3260c5f3d9271987636fb824a771963a794467b",
+  "sources": {},
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Melbourne"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:15:08.517010+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "7ca98d2030f7bd60182c5623717685082d9fac4844f3f423b342b336d33f6dd1",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}
