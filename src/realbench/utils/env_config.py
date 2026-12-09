@@ -5,6 +5,7 @@ import re
 from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv.parser import parse_stream
 
@@ -36,7 +37,11 @@ def configured_arguments(prefix: str, historical_defaults=None) -> dict:
 
 
 def resolve_generation_arguments(
-    values: Mapping[str, str], prefix: str, inherited: dict | None = None
+    values: Mapping[str, str],
+    prefix: str,
+    inherited: dict | None = None,
+    *,
+    base_url: str | None = None,
 ) -> dict:
     """Resolve a role's generation parameters over its inherited defaults."""
     args = dict(inherited or {})
@@ -59,11 +64,22 @@ def resolve_generation_arguments(
         thinking = resolve_env_reference(values, key).lower()
         if thinking not in {"true", "false"}:
             raise ValueError(f"Invalid parameter {key}")
-        args["extra_body"] = {
-            **args.get("extra_body", {}),
-            "enable_thinking": thinking == "true",
-        }
-    if args.get("extra_body", {}).get("enable_thinking") is False:
+        base_url_key = prefix + "_BASE_URL"
+        if base_url is None and values.get(base_url_key):
+            base_url = resolve_env_reference(values, base_url_key)
+        enabled = thinking == "true"
+        extra_body = dict(args.get("extra_body", {}))
+        if urlsplit(base_url or "").hostname == "ark.cn-beijing.volces.com":
+            extra_body.pop("enable_thinking", None)
+            extra_body["thinking"] = {"type": "enabled" if enabled else "disabled"}
+        else:
+            extra_body.pop("thinking", None)
+            extra_body["enable_thinking"] = enabled
+        args["extra_body"] = extra_body
+    extra_body = args.get("extra_body", {})
+    if extra_body.get("enable_thinking") is False or extra_body.get("thinking") == {
+        "type": "disabled"
+    }:
         args.pop("reasoning_effort", None)
     return args
 

@@ -102,7 +102,7 @@ class VerboseAgent(HalfDuplexAgent[list]):
 # =============================================================================
 
 if __name__ == "__main__":
-    from realbench.metrics.outcome import are_value
+    from realbench.metrics.outcome import env_assertion_value
     from realbench.orchestrator.orchestrator import Orchestrator
     from realbench.runner import (
         build_environment,
@@ -162,7 +162,7 @@ if __name__ == "__main__":
     print("=" * 60)
     print("Results")
     print("=" * 60)
-    print(f"ARE: {are_value(result)}")
+    print(f"ENV_ASSERTION: {env_assertion_value(result)}")
     print(f"Total messages: {len(result.messages)}")
     print(f"Agent calls: {agent.call_count}")
 

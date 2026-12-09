@@ -1,0 +1,87 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0744_88w8pypjwqbovybfxdhqfqmsoyffor9l",
+  "model": "deepseek-flash",
+  "input_sha256": "f9bf052cd472f60eda84fa9521815b6faadad5352162091c620ec0baf0e9ec32",
+  "review_input_sha256": "0cda1f5cbff9e37797f0ae5510ca837eaba0943557f5255a6bb0b4dc5ff68188",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "f86076ce1910485800ebf1797906b59a60d467556b218942c0f925873e22da6a",
+  "reference_results_sha256": "17833fdc8a87ec6a52e409d0186535ee09f904980212e8eb374d2d89c6330047",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Marianske Square 98/1, 110 00 Josefov, Czechia",
+      "original_source": "stage0.tool_gt.OracleEvent-AGENT-e9ca07b8-608a-4dcd-8299-9e8b7b97ad1e.arguments.end_location"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Marianske Square 98/1, 110 00 Josefov, Czechia",
+          "kind": "place",
+          "source": "stage0.existing_catalog.0",
+          "reason": "Updated to the exact v3 address in the scripted reference action.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Marianske Square 98/1, 110 00 Josefov, Czechia"
+      ],
+      "active_vocabulary": {
+        "Marianske Square 98/1, 110 00 Josefov, Czechia": 50
+      },
+      "vocabulary_sha256": "ee56574c93694663d5988f0a8cfb3b920057b186a6cbd4bd2141a6e39f38b911"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Marianske Square 98/1, 110 00 Josefov, Czechia": 50
+      },
+      "vocabulary_sha256": "ee56574c93694663d5988f0a8cfb3b920057b186a6cbd4bd2141a6e39f38b911"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Marianske Square 98/1, 110 00 Josefov, Czechia": 50
+      },
+      "vocabulary_sha256": "ee56574c93694663d5988f0a8cfb3b920057b186a6cbd4bd2141a6e39f38b911"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Květa",
+    "The Origins of Totalitarianism",
+    "Book Club Room"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:17:13.941346+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "f60297fce6178446787812fdb75a2dbf0ed95115521cd4dbef2ac3136e6afa7c",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

@@ -1,9 +1,10 @@
 # Gaia2 Evaluation
 
-ARE is the primary Gaia2 metric. The pinned Meta Gaia2 verifier compares recorded
-writes and delivered replies with the task's reference events. The task passes
-when all scored turns pass. `realbench evaluate-trajs RESULTS --output-dir RESCORED`
-applies the same verifier to a saved execution journal.
+`ENV_ASSERTION` is the primary Gaia2 metric. REAL-Bench replays the execution
+journal and checks the final business state against the reference execution.
+The task passes when all applicable environment assertions pass. Use
+`realbench evaluate-trajs RESULTS --output-dir RESCORED` to score a saved
+execution journal with the same assertions.
 
 The active diagnostics are configured in `examples/real-metrics.unified.yaml`:
 

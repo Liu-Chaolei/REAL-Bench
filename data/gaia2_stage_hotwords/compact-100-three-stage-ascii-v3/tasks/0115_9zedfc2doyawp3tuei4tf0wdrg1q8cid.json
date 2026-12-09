@@ -1,0 +1,93 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0115_9zedfc2doyawp3tuei4tf0wdrg1q8cid",
+  "model": "deepseek-flash",
+  "input_sha256": "12e729a49e2fdb480c96891d741a9df268c1fc86bd3866f856cb84c9a1e83146",
+  "review_input_sha256": "16f163f43e3f979f1325c545165627fda426c1f5fc9f81e32fff4b85f92fa348",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "b1407ad34b096bd2969f104d2b649ab9de30e1811593c18033092ff37e7828dd",
+  "reference_results_sha256": "1b4c0f2d7ecb1c7f3d6bb84eccc25cff606489389d384d877fce689e4137e49b",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "3D Christmas Mini Tinsel Wreath with Bow",
+      "original_source": "stage2.source_task"
+    },
+    "stage2.existing_catalog.1": {
+      "stage": 2,
+      "text": "Barbie Mermaid",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "3D Christmas Mini Tinsel Wreath with Bow",
+          "kind": "product",
+          "source": "stage2.existing_catalog.0",
+          "reason": "完整且独特的产品名称",
+          "weight": 50
+        },
+        {
+          "text": "Barbie Mermaid",
+          "kind": "product",
+          "source": "stage2.existing_catalog.1",
+          "reason": "特定产品名称，含专有名词",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "3D Christmas Mini Tinsel Wreath with Bow",
+        "Barbie Mermaid"
+      ],
+      "active_vocabulary": {
+        "3D Christmas Mini Tinsel Wreath with Bow": 50,
+        "Barbie Mermaid": 50
+      },
+      "vocabulary_sha256": "3a7103a11e59c1313fc0c50fc875ec861c9cb0d326c26c79ecb5073ad6a03d33"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:03.382195+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "6243a2d711035959806f934b23c1ce05a2ac6cd5add287474914e9a53cd1c9d5",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

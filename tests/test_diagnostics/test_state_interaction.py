@@ -1169,7 +1169,11 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
         task,
         evidence(events),
         tmp_path / "evidence",
-        MetricsConfig(measures=["state_interaction", "voice"], max_requests=1),
+        MetricsConfig(
+            measures=["state_interaction", "voice"],
+            state_management="event",
+            max_requests=1,
+        ),
     )
     assert set(report["summary"]["measures"]) == {"state_interaction", "voice"}
     assert report["summary"]["requests_this_run"] == 2
@@ -1188,7 +1192,11 @@ def test_one_report_contains_state_and_other_measures_without_extra_run(
         task,
         evidence(events),
         tmp_path / "evidence",
-        MetricsConfig(measures=["state_interaction", "voice"], max_requests=1),
+        MetricsConfig(
+            measures=["state_interaction", "voice"],
+            state_management="event",
+            max_requests=1,
+        ),
     )
     assert len(inputs) == 2
 

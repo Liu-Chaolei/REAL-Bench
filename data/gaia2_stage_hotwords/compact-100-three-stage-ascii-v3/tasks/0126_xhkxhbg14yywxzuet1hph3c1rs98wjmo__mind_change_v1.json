@@ -1,0 +1,110 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0126_xhkxhbg14yywxzuet1hph3c1rs98wjmo__mind_change_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "3ce731575f196f89b8bc1a3ca16d946137ada1d3744db155d5e48b57d9da54e4",
+  "review_input_sha256": "d0fb9b99dde8b40f711800a3f162c08fb9dd444bbce4c8252eac95035436249f",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "365a10e9d3391a614300868c82eb58987898cd61bd4fedda859cb9bbe8cd2351",
+  "reference_results_sha256": "a9bd3dcdbea5ecdb666844faacbd2802f4fbbab09ff7310d8efe8a2a1f40322f",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Spalding Basketball Net",
+      "original_source": "stage0.source_task"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Zayed Al-Mansoori",
+      "original_source": "stage1.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Spalding Basketball Net",
+          "kind": "product",
+          "source": "stage0.existing_catalog.0",
+          "reason": "品牌加产品名的完整专有名称",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Spalding Basketball Net"
+      ],
+      "active_vocabulary": {
+        "Spalding Basketball Net": 50
+      },
+      "vocabulary_sha256": "2eb04499b015863041397543b4efdb8f112f2dbfa4ebb5e3b112727647fcf990"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Zayed Al-Mansoori",
+          "kind": "person",
+          "source": "stage1.existing_catalog.1",
+          "reason": "含连字符的完整阿拉伯人名，发音困难",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Zayed Al-Mansoori"
+      ],
+      "active_vocabulary": {
+        "Spalding Basketball Net": 50,
+        "Zayed Al-Mansoori": 50
+      },
+      "vocabulary_sha256": "8b0b50509d99403c3d4b87d10a72184f1150e8606602c1b42477436755f48b00"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Spalding Basketball Net": 50,
+        "Zayed Al-Mansoori": 50
+      },
+      "vocabulary_sha256": "8b0b50509d99403c3d4b87d10a72184f1150e8606602c1b42477436755f48b00"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Brussels International",
+    "Ghent Gem",
+    "Dubai",
+    "Ghent Waterfront",
+    "Ghent Student Apartments",
+    "Brussels Bright",
+    "Brussels Luxe Living",
+    "Brussels Green",
+    "Brussels Boutique"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:18:41.855355+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "2c9d0986134424da78d5e72833c5fa1a5f1b33a21635377a28dc45f50af36a35",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

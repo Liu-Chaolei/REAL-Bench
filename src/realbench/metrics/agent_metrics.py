@@ -102,6 +102,14 @@ class AgentMetrics(BaseModel):
             "critical_helped", 0
         ) + self.sims_by_max_user_severity.get("critical_hindered", 0)
 
+    @property
+    def score_label(self) -> str:
+        """Label the score using the run's saved evaluation mode."""
+        return {
+            "env": "ENV_ASSERTION pass rate",
+            "are": "ARE pass rate",
+        }.get(self.evaluation_type, "Average reward")
+
     def as_dict(self) -> dict:
         """Export capability values separately from run diagnostics."""
         log = self.model_dump(exclude={"avg_reward", "pass_hat_ks"})
@@ -113,9 +121,10 @@ class AgentMetrics(BaseModel):
             "correct_write_actions",
         ):
             log.pop(name, None)
+        component = {"env": "env_assertion", "are": "are"}.get(self.evaluation_type)
         return {
             "avg_reward": self.avg_reward,
-            **({"are": self.avg_reward} if self.evaluation_type == "are" else {}),
+            **({component: self.avg_reward} if component else {}),
             **{f"pass_hat_{k}": v for k, v in self.pass_hat_ks.items()},
             "evaluation_log": log,
         }
@@ -222,7 +231,7 @@ def compute_metrics(results: Results) -> AgentMetrics:
     - LLM judge review error stats
     """
     evaluation_type = results.info.evaluation_type
-    empty_score = None if evaluation_type == "are" else 0.0
+    empty_score = None if evaluation_type in {"are", "env"} else 0.0
     if not results.simulations:
         return AgentMetrics(
             avg_reward=empty_score,
@@ -249,7 +258,10 @@ def compute_metrics(results: Results) -> AgentMetrics:
         not in {TerminationReason.INFRASTRUCTURE_ERROR, TerminationReason.USER_ERROR}
         and sim.evaluation_status not in {"pending", "failed"}
         and sim.reward_info is not None
-        and (evaluation_type != "are" or trial_score(sim, evaluation_type) is not None)
+        and (
+            evaluation_type not in {"are", "env"}
+            or trial_score(sim, evaluation_type) is not None
+        )
     ]
 
     if not evaluated_sims:
@@ -529,7 +541,7 @@ def compute_metrics_from_path(path: str | Path) -> AgentMetrics:
     costs: list[float] = []
     evaluation_type = metadata.info.evaluation_type
     aggregate = AgentMetrics(
-        avg_reward=None if evaluation_type == "are" else 0.0,
+        avg_reward=None if evaluation_type in {"are", "env"} else 0.0,
         pass_hat_ks={},
         evaluation_type=evaluation_type,
     )
@@ -607,8 +619,7 @@ def compute_metrics_from_path(path: str | Path) -> AgentMetrics:
 
 
 def display_metrics(metrics: AgentMetrics) -> None:
-    label = "ARE pass rate" if metrics.evaluation_type == "are" else "Average reward"
-    print(f"🏆 {label}: {metrics.avg_reward}")
+    print(f"🏆 {metrics.score_label}: {metrics.avg_reward}")
     print("📈 Pass^k")
     for k, pass_hat_k in metrics.pass_hat_ks.items():
         print(f"  k={k}: {pass_hat_k}")

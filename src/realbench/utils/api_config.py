@@ -177,7 +177,16 @@ class ApiConfiguration:
             inherited = parent
         else:
             raise ValueError(f"Missing API connection for {role}")
-        args = resolve_generation_arguments(self.values, prefix[:-1], profile.args)
+        args = resolve_generation_arguments(
+            self.values, prefix[:-1], profile.args, base_url=profile.base_url
+        )
+        if (
+            profile.api == "chat"
+            and profile.litellm_model.removeprefix("openai/").lower().startswith("qwen")
+            and "reasoning_effort" in args
+        ):
+            # LiteLLM can drop this field for Qwen IDs on compatible endpoints.
+            args["allowed_openai_params"] = ["reasoning_effort"]
         request_policy = None
         if role == "USER":
             try:

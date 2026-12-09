@@ -1,6 +1,7 @@
 # Sequential state semantics: one cached model request per delivered utterance/action.
 # Select explicitly; auto_score=false collects evidence without model calls.
 measures: [state_interaction]
+state_management: event
 auto_score: true
 concurrency: 1
 max_requests: 96

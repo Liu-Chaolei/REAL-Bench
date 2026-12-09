@@ -116,7 +116,7 @@ class MetricsConfig(BaseModel):
     timeout_seconds: float = Field(default=DEFAULT_DIAGNOSTIC_TIMEOUT_SECONDS, gt=0)
     max_characters: int = Field(default=DEFAULT_DIAGNOSTIC_MAX_CHARACTERS, ge=1)
     state_sidecar: Literal["off", "online_full"] = "off"
-    state_management: Literal["event", "window_graph"] = "event"
+    state_management: Literal["event", "window_graph"] = "window_graph"
     state_sidecar_queue_size: int = Field(default=256, ge=1)
     state_sidecar_stability_seconds: float = Field(default=30.0, ge=0)
     model: ModelProfile = Field(default_factory=ModelProfile)

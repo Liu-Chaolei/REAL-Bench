@@ -1,0 +1,134 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0106_mipxayaatquvuvr2y5e0di3ns7h69dl1",
+  "model": "deepseek-flash",
+  "input_sha256": "05a3fc899c6f3bb32d15a4a73a7b5cdeea31bacb668bdf545f4930fe139153dd",
+  "review_input_sha256": "a6f8cb4c805b44b5f8c608626cd26c767748c33039db7846b52dcb645ea67178",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "46c09021086e0f51f8b65ee4f4140082d556de6959b717e629a59f2e97da8bd9",
+  "reference_results_sha256": "b9bb65d302a053b5aabbba423cb8067e47dceab140f83e800c931166180f4bc3",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "WWE Tug Toys",
+      "original_source": "stage0.source_task"
+    },
+    "stage0.existing_catalog.1": {
+      "stage": 0,
+      "text": "Tim Horton",
+      "original_source": "stage0.source_task"
+    },
+    "stage2.existing_catalog.2": {
+      "stage": 2,
+      "text": "Bristol Blissful",
+      "original_source": "stage2.source_task"
+    },
+    "stage2.existing_catalog.3": {
+      "stage": 2,
+      "text": "Liverpool Luxe",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "WWE Tug Toys",
+          "kind": "product",
+          "source": "stage0.existing_catalog.0",
+          "reason": "独特产品名称，保留",
+          "weight": 50
+        },
+        {
+          "text": "Tim Horton",
+          "kind": "person",
+          "source": "stage0.existing_catalog.1",
+          "reason": "完整专有名称，保留",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "WWE Tug Toys",
+        "Tim Horton"
+      ],
+      "active_vocabulary": {
+        "WWE Tug Toys": 50,
+        "Tim Horton": 50
+      },
+      "vocabulary_sha256": "c5cc00852eb69c7b44d9c8c1897d5d634ccfacb303574c010f498303d83d4e5b"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "WWE Tug Toys": 50,
+        "Tim Horton": 50
+      },
+      "vocabulary_sha256": "c5cc00852eb69c7b44d9c8c1897d5d634ccfacb303574c010f498303d83d4e5b"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Bristol Blissful",
+          "kind": "place",
+          "source": "stage2.existing_catalog.2",
+          "reason": "独特房产名称，保留",
+          "weight": 50
+        },
+        {
+          "text": "Liverpool Luxe",
+          "kind": "place",
+          "source": "stage2.existing_catalog.3",
+          "reason": "独特房产名称，保留",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Bristol Blissful",
+        "Liverpool Luxe"
+      ],
+      "active_vocabulary": {
+        "WWE Tug Toys": 50,
+        "Tim Horton": 50,
+        "Bristol Blissful": 50,
+        "Liverpool Luxe": 50
+      },
+      "vocabulary_sha256": "0390eb2609f8d14bda9504deab07135a3b6ef16a80c4927000a515955e0c450d"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Montreal",
+    "Liverpool",
+    "Bristol",
+    "Large Red Rubber"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:01.836204+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "3c62d4a78c8ad9278875af44bf1ce605f78ca456d101314c021315040842cb4c",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

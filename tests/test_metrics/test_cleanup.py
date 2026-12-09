@@ -4,7 +4,7 @@ import pytest
 
 from realbench.data_model.scenario import ScenarioSpec
 from realbench.data_model.semantic_communication import CommunicateScoring
-from realbench.data_model.simulation import RewardInfo, SimulationRun
+from realbench.data_model.simulation import SimulationRun
 from realbench.data_model.tasks import (
     EvaluationCriteria,
     RewardType,
@@ -17,8 +17,10 @@ from realbench.orchestrator.modes import CommunicationMode
 
 
 @pytest.mark.parametrize("mode", list(CommunicationMode))
-@pytest.mark.parametrize("selection", [EvaluationType.ALL, EvaluationType.ARE])
-def test_gaia2_scores_legacy_task_criteria_with_are(monkeypatch, mode, selection):
+@pytest.mark.parametrize("selection", [EvaluationType.ALL, EvaluationType.ENV])
+def test_gaia2_scores_environment_with_legacy_task_criteria(
+    monkeypatch, mode, selection
+):
     from types import SimpleNamespace
 
     import realbench.evaluator.evaluator as module
@@ -54,24 +56,23 @@ def test_gaia2_scores_legacy_task_criteria_with_are(monkeypatch, mode, selection
         termination_reason="user_stop",
         messages=[],
         ticks=[],
+        environment_trace=[],
     )
 
     calls = []
 
-    def are(simulation, task, environment, scoring, *, voice):
-        calls.append(voice)
-        return RewardInfo(
-            reward=1,
-            reward_basis=[RewardType.ARE],
-            reward_breakdown={RewardType.ARE: 1},
-        )
+    def run_env_assertion(assertion, *, raise_assertion_error):
+        assert not raise_assertion_error
+        calls.append(assertion)
+        return True
 
-    monkeypatch.setattr(
-        module.registry,
-        "get_env_constructor",
-        lambda _: lambda **kw: SimpleNamespace(close=lambda: None),
+    environment = SimpleNamespace(
+        close=lambda: None, run_env_assertion=run_env_assertion, tools=None
     )
-    monkeypatch.setattr("realbench.domains.gaia2.are_scoring.calculate_are_reward", are)
+    monkeypatch.setattr(
+        module.registry, "get_env_constructor", lambda _: lambda **kw: environment
+    )
+    monkeypatch.setattr(module, "replay_environment", lambda *args, **kwargs: None)
     result = evaluate_simulation(
         simulation,
         task,
@@ -82,18 +83,16 @@ def test_gaia2_scores_legacy_task_criteria_with_are(monkeypatch, mode, selection
         communicate_scoring=CommunicateScoring(),
     )
     assert result.reward == 1
-    retired = {
-        RewardType.ACTION,
-        RewardType.NL_ASSERTION,
-        RewardType.COMMUNICATE,
-        RewardType.ENV_ASSERTION,
-    }
-    assert not retired & set(result.reward_breakdown)
-    assert not retired & set(result.reward_basis)
+    assert result.reward_breakdown == {RewardType.ENV_ASSERTION: 1}
+    assert result.reward_basis == [RewardType.ENV_ASSERTION]
     assert result.communicate_checks is None
-    assert simulation.info["evaluation_log"]["effective_reward_basis"] == ["ARE"]
+    assert simulation.info["evaluation_log"]["effective_reward_basis"] == [
+        "ENV_ASSERTION"
+    ]
     assert task.model_dump() == original
-    assert calls == [mode == CommunicationMode.FULL_DUPLEX]
+    assert len(calls) == 1
+    assert calls[0].func_name == "assert_scenario_goal"
+    assert calls[0].arguments == {"source_id": "t"}
 
 
 def test_task_means_ignore_trial_count_and_keep_datasets_separate():

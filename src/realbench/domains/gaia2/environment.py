@@ -4,9 +4,15 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 
 from realbench.data_model.tasks import Task
+from realbench.domains.gaia2.compact_replies import (
+    COMPACT_REVISION,
+    check_replies,
+    load_reply_stages,
+)
 from realbench.domains.gaia2.utils import GAIA2_DATA_DIR, read_snapshot, resolve_assets
 from realbench.environment.environment import Environment
 from realbench.environment.scenario import ScenarioRuntime
@@ -37,6 +43,7 @@ class Gaia2Environment(Environment):
         semantic_scoring=None,
         stage_control=True,
         runtime_mode="online",
+        recorded_simulation=None,
     ):
         from realbench.persistent_tasks.availability import reject_retired_task
 
@@ -52,6 +59,13 @@ class Gaia2Environment(Environment):
         if runtime_mode not in {"online", "reference", "replay"}:
             raise ValueError("Unknown Gaia2 runtime mode")
         self.runtime_mode = runtime_mode
+        reply_stages = (
+            load_reply_stages(task, self.root, manifest)
+            if recorded_simulation is not None
+            and runtime_mode == "replay"
+            and manifest.get("revision") == COMPACT_REVISION
+            else ()
+        )
         self.stage_control = stage_control and not task.id.startswith("hidden_")
         managed = set()
         from realbench.domains.gaia2.interaction_variants import variant_for
@@ -72,6 +86,10 @@ class Gaia2Environment(Environment):
             clock=self.scenario_runtime,
         )
         tools.semantic_scoring = semantic_scoring
+        if reply_stages:
+            tools.reply_assertion = partial(
+                check_replies, recorded_simulation, reply_stages, semantic_scoring
+            )
         from realbench.domains.gaia2.tools import location_aliases, normalize_arguments
 
         aliases = location_aliases(tools.source_snapshot)
@@ -164,6 +182,7 @@ def get_environment(
     allow_stale_runtime=False,
     stage_control=True,
     runtime_mode="online",
+    recorded_simulation=None,
 ):
     """Construct one isolated environment through the normal domain registry.
 
@@ -182,6 +201,7 @@ def get_environment(
         semantic_scoring=semantic_scoring,
         stage_control=stage_control,
         runtime_mode=runtime_mode,
+        recorded_simulation=recorded_simulation,
     )
 
 

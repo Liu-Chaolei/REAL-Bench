@@ -493,7 +493,7 @@ def test_sidecar_scores_require_current_capture_and_projector_versions(
         Task(id="t", user_scenario=UserScenario(instructions="work")),
         DiagnosticEvidence(simulation_id="s", task_id="t", domain="mock"),
         tmp_path / "evidence",
-        MetricsConfig(measures=["state_interaction"]),
+        MetricsConfig(measures=["state_interaction"], state_management="event"),
     )["summary"]["measures"]["state_interaction"]
     assert report["marker"] == ("online" if reusable else "offline")
     assert bool(calls) is not reusable

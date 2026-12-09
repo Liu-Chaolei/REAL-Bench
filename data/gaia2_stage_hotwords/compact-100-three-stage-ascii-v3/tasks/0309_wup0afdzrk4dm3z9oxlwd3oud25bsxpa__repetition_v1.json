@@ -1,0 +1,155 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0309_wup0afdzrk4dm3z9oxlwd3oud25bsxpa__repetition_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "bd4204bba478d42e8c769ec34353d5e5db9d90595eaade98916addcee7418f7d",
+  "review_input_sha256": "56558470dd9c1a1334893b31f049dd4259a688a23dc267683442f767ff0e6ab3",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "b73b8c9a2b15e0057634f04109498c171800d0e915cd06f9132c6635caea84be",
+  "reference_results_sha256": "f1444deb8a664ca807cc38ee6f1fd710a7884eaf1d087001f7ed2802291e77dc",
+  "sources": {},
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": [
+        {
+          "text": "Al-Farsi",
+          "covered_by": "Jameela Al-Farsi"
+        },
+        {
+          "text": "Amal",
+          "covered_by": "Amal Al-Mansoori"
+        },
+        {
+          "text": "Astrid",
+          "covered_by": "Astrid Lindström"
+        },
+        {
+          "text": "Aurélie",
+          "covered_by": "Aurélie De Clercq"
+        },
+        {
+          "text": "Aurélien",
+          "covered_by": "Aurélien Van den Broeck"
+        },
+        {
+          "text": "Khalid",
+          "covered_by": "Khalid Al-Farsi"
+        },
+        {
+          "text": "Lindström",
+          "covered_by": "Astrid Lindström"
+        },
+        {
+          "text": "Lundqvist",
+          "covered_by": "Klas Lundqvist"
+        },
+        {
+          "text": "Nalinee",
+          "covered_by": "Nalinee Srisawat"
+        },
+        {
+          "text": "Nonglak",
+          "covered_by": "Nonglak Srisombat"
+        },
+        {
+          "text": "Rashid",
+          "covered_by": "Rashid Al-Mansoori"
+        },
+        {
+          "text": "Saskia",
+          "covered_by": "Saskia De Smet"
+        },
+        {
+          "text": "Somsak",
+          "covered_by": "Somsak Thongdee"
+        },
+        {
+          "text": "Srisawat",
+          "covered_by": "Nalinee Srisawat"
+        },
+        {
+          "text": "Srisombat",
+          "covered_by": "Nalinee Srisombat"
+        },
+        {
+          "text": "Suthisakul",
+          "covered_by": "Wanwisa Suthisakul"
+        },
+        {
+          "text": "Suthiwong",
+          "covered_by": "Nonglak Suthiwong"
+        },
+        {
+          "text": "Svensson",
+          "covered_by": "Kåre Svensson"
+        },
+        {
+          "text": "Vandenberghe",
+          "covered_by": "Karel Vandenberghe"
+        },
+        {
+          "text": "Wongwanich",
+          "covered_by": "Nalinee Wongwanich"
+        },
+        {
+          "text": "Åke",
+          "covered_by": "Åke Svensson"
+        },
+        {
+          "text": "Åsa",
+          "covered_by": "Åsa Lundqvist"
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Brussels",
+    "Rue des Champs 12, 1000 Brussels",
+    "Sint-Michielsstraat 23, 3000 Leuven",
+    "Antwerp"
+  ],
+  "binary_omissions": [],
+  "request_parts": 13,
+  "extracted_at": "2026-11-23T02:24:23.727167+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "c0e658545504913218732fc361dc359d2c83328a23b6f5543416b2d019637906",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

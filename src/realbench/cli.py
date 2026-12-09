@@ -57,9 +57,9 @@ def add_run_args(parser):
     add_benchmark_run_args(parser)
     parser.add_argument(
         "--evaluation-type",
-        choices=("are", "all"),
-        default="are",
-        help="Gaia2 whole-task scoring mode. The legacy all value also uses ARE.",
+        choices=("env", "all"),
+        default="env",
+        help="Gaia2 environment assertion scoring. The legacy all value is an alias.",
     )
     domains = get_options().domains
     parser.add_argument(
@@ -1067,8 +1067,8 @@ def main():
     )
     evaluate_parser.add_argument(
         "--evaluation-type",
-        choices=("are", "all"),
-        help="Gaia2 whole-task scoring mode. Saved runs are re-graded with ARE by default.",
+        choices=("env", "all"),
+        help="Gaia2 whole-task scoring mode. Saved runs are re-graded with environment assertions.",
     )
     evaluate_parser.add_argument(
         "--judge-from-user-llm",

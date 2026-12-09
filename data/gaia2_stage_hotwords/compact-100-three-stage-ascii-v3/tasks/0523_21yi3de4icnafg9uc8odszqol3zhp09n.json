@@ -1,0 +1,66 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0523_21yi3de4icnafg9uc8odszqol3zhp09n",
+  "model": "deepseek-flash",
+  "input_sha256": "7e01663ab494e9f3e8b8da7535497422f32824b16ebdd337930c12db4e913535",
+  "review_input_sha256": "790e0b03a77a8c44537d5791131c76deeb0c8bcc5a8567cb2dc9bbbc14005a99",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "f8cccb595f9f9485dcc61b87b4fd152aa2755fdc5e62e54bcd3839714b142cf6",
+  "reference_results_sha256": "e898e24283d7f8864f25f750c35c50b5ad3015653bc97d75fdd24142d7a5f89f",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "Astrid Nakamura",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Astrid Nakamura",
+          "kind": "person",
+          "source": "stage2.existing_catalog.0",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Astrid Nakamura"
+      ],
+      "active_vocabulary": {
+        "Astrid Nakamura": 50
+      },
+      "vocabulary_sha256": "7537d685e883b2d12a25c0dc94199cfba406850bc6aa7cbae0700b2b87d75567"
+    }
+  ],
+  "phrase_coverage_removed": [],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 3,
+  "extracted_at": "manual-v3-review",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "f8cccb595f9f9485dcc61b87b4fd152aa2755fdc5e62e54bcd3839714b142cf6",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": true
+  }
+}

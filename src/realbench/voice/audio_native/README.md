@@ -62,7 +62,14 @@ Set `OPENAI_LIVE_BASE_URL` to `https://api.openai.com` for public Live or
 `https://routify-pub-realtime.alibaba-inc.com/protocol/openai` for the Router.
 Use the corresponding gateway key in `OPENAI_LIVE_API_KEY`. The frontend model
 is sent in the session configuration. The Router also receives it in the
-handshake query. Use `--live-config` to override backend or voice settings. `gemini` is retired; saved results remain readable
+handshake query. Use `--live-config` to override backend or voice settings.
+
+For Compact three-stage v3, run from the repository root and pass
+`--played-audio-asr-config examples/played-audio-asr.compact-three-stage-v3.json`.
+This loads the reviewed vocabulary for each stage into playback ASR. The
+`env` scorer evaluates environment assertions and applicable reply requirements.
+
+`gemini` is retired; saved results remain readable
 through the compatibility readers, while new runs and resume are rejected.
 
 ## Adding a New Provider

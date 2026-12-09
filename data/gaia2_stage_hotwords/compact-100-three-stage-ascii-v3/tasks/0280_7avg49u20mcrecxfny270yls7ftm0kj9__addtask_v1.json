@@ -1,0 +1,79 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0280_7avg49u20mcrecxfny270yls7ftm0kj9__addtask_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "82193e1f8af2fa0318a93b9db883c4f7be5960cc794ab7ba3372810d3b3e3f5d",
+  "review_input_sha256": "64473fd86344e1dab2c2d13e8849e7485d428831ad57cdcbc16f22388c096d73",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "c163b98069cd5f93811e74ca4c897f30f9b34f730278a3c080bfc7392498d9d7",
+  "reference_results_sha256": "029b056e85edc322520a05fe2e005a618ca70039fd19db7e85570642a169ff27",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "City Lights Apartments",
+      "original_source": "stage2.reference_reply.OracleEvent-AGENT-f78c17aa-db10-4c97-a6b5-9961d32baf15.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "City Lights Apartments",
+          "kind": "place",
+          "source": "stage2.existing_catalog.0",
+          "reason": "具体公寓楼名称，作为专有名词保留",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "City Lights Apartments"
+      ],
+      "active_vocabulary": {
+        "City Lights Apartments": 50
+      },
+      "vocabulary_sha256": "2fa061c2e4e798651604d2340534e42620f1454aa55f4bedf2e7fd25454b80e5"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:55.419573+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "a47e7a776495bd7f5aaccafb1e7898eb76cfe5381018a7b2c2d3e31ffdb0c68a",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

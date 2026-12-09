@@ -969,7 +969,7 @@ class ConsoleDisplay:
 
         table = Table("Metric", "Value")
         table.add_row(
-            "ARE pass rate" if metrics.evaluation_type == "are" else "Average reward",
+            metrics.score_label,
             f"{metrics.avg_reward:.4f}" if metrics.avg_reward is not None else "N/A",
         )
         for k, value in sorted(metrics.pass_hat_ks.items()):

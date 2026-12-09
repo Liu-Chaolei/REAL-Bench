@@ -80,11 +80,20 @@ def test_simulator_errors_are_excluded_and_agent_failures_still_count(
     assert metrics.user_simulator_error_count == metrics.infra_error_count == 1
 
 
-def test_are_summary_reads_only_are_scores_in_both_result_formats(tmp_path):
+@pytest.mark.parametrize(
+    ("mode", "key", "component", "other"),
+    [
+        ("env", "env_assertion", RewardType.ENV_ASSERTION, RewardType.ARE),
+        ("are", "are", RewardType.ARE, RewardType.ENV_ASSERTION),
+    ],
+)
+def test_summary_reads_only_selected_score_in_both_result_formats(
+    tmp_path, mode, key, component, other
+):
     results = Results(
         info=Info(
             git_commit="fixture",
-            evaluation_type="are",
+            evaluation_type=mode,
             num_trials=1,
             max_steps=100,
             max_errors=10,
@@ -109,18 +118,14 @@ def test_are_summary_reads_only_are_scores_in_both_result_formats(tmp_path):
                 end_time="end",
                 duration=1,
                 termination_reason=TerminationReason.USER_STOP,
-                reward_info=RewardInfo(reward=1.0, reward_breakdown={component: score}),
+                reward_info=RewardInfo(reward=1.0, reward_breakdown={basis: score}),
             )
-            for i, (component, score) in enumerate(
-                [
-                    (RewardType.ARE, 1),
-                    (RewardType.ARE, 0),
-                    (RewardType.ENV_ASSERTION, 1),
-                ]
+            for i, (basis, score) in enumerate(
+                [(component, 1), (component, 0), (other, 1)]
             )
         ],
     )
     results.save(tmp_path, format="dir")
     for metrics in (compute_metrics(results), compute_metrics_from_path(tmp_path)):
-        assert metrics.as_dict()["are"] == metrics.pass_hat_ks[1] == 0.5
+        assert metrics.as_dict()[key] == metrics.pass_hat_ks[1] == 0.5
         assert metrics.total_simulations == metrics.total_tasks == 2

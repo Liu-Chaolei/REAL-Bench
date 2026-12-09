@@ -1,0 +1,79 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0265_kbq2p9ttzuhm6z1w49yghtuarhdeuzls",
+  "model": "deepseek-flash",
+  "input_sha256": "0bbdc6d74ae6dfa386771b64a81144d3482451f198ee211e5154aa7b8fe33c0f",
+  "review_input_sha256": "b10547ca67939c9e56fa1909f6331c9e050ba7bd70d79dab3be87e359cd18ba2",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "1e693afde87f0e6b626748493b6ea1b3a02d9cf4bf01264cbf8130b40e5be7e2",
+  "reference_results_sha256": "02c62b9abc5b9c6d717a5bf6a21b2555275e1b6462875f64065e4941dd94c358",
+  "sources": {
+    "stage2.existing_catalog.0": {
+      "stage": 2,
+      "text": "Alethea Fothergill",
+      "original_source": "stage2.reference_reply.OracleEvent-AGENT-522705f3-05a7-42ef-92d3-17a9ee78eb7c.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Alethea Fothergill",
+          "kind": "person",
+          "source": "stage2.existing_catalog.0",
+          "reason": "完整人名，拼写较难，符合保留条件",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Alethea Fothergill"
+      ],
+      "active_vocabulary": {
+        "Alethea Fothergill": 50
+      },
+      "vocabulary_sha256": "330ece639168195f0af1aea231a5abfe3f87332a0ee2ac99a49ae23e6c4eecc2"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:14:49.485762+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "5ce2a01710a0ab71632603a118b81d56219d55360756704960fab9caa20f77ae",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

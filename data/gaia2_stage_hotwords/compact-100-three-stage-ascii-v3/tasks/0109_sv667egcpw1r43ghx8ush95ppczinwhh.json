@@ -1,0 +1,113 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0109_sv667egcpw1r43ghx8ush95ppczinwhh",
+  "model": "deepseek-flash",
+  "input_sha256": "98ccb99643c725a63b6efc69898aa8b41c6d98f8101f7e170af9b7dfe40372d0",
+  "review_input_sha256": "21e2f5252d520cf7aee5612c552a81014c603963499e1247a647d0506c0aacae",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "4dccd801f8114922ffec5ae18f3ca7c735fd91d65bebbaf15c459a11f8727bec",
+  "reference_results_sha256": "b841f9d86f40052f2405a26c622f62f4d498ac3fd82f75704a6ef405424b3d4e",
+  "sources": {
+    "stage1.existing_catalog.0": {
+      "stage": 1,
+      "text": "Lund Living",
+      "original_source": "stage1.source_task"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Uppsala Urban",
+      "original_source": "stage1.source_task"
+    },
+    "stage2.existing_catalog.2": {
+      "stage": 2,
+      "text": "Rubie's Adult Star Wars Stormtrooper Glovelettes",
+      "original_source": "stage2.source_task"
+    },
+    "stage2.existing_catalog.3": {
+      "stage": 2,
+      "text": "Ake Svensson",
+      "original_source": "stage2.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Lund Living",
+          "kind": "product",
+          "source": "stage1.existing_catalog.0",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        },
+        {
+          "text": "Uppsala Urban",
+          "kind": "product",
+          "source": "stage1.existing_catalog.1",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Lund Living",
+        "Uppsala Urban"
+      ],
+      "active_vocabulary": {
+        "Lund Living": 50,
+        "Uppsala Urban": 50
+      },
+      "vocabulary_sha256": "75ab7a50f690488c0b95c77d0558b85e4f893f4ca249bee8a9e825476c97c2b3"
+    },
+    {
+      "stage": 2,
+      "extracted": [
+        {
+          "text": "Rubie's Adult Star Wars Stormtrooper Glovelettes",
+          "kind": "product",
+          "source": "stage2.existing_catalog.2",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        },
+        {
+          "text": "Ake Svensson",
+          "kind": "person",
+          "source": "stage2.existing_catalog.3",
+          "reason": "Reviewed distinctive name, place or product in the current v3 stage.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Rubie's Adult Star Wars Stormtrooper Glovelettes",
+        "Ake Svensson"
+      ],
+      "active_vocabulary": {
+        "Lund Living": 50,
+        "Uppsala Urban": 50,
+        "Rubie's Adult Star Wars Stormtrooper Glovelettes": 50,
+        "Ake Svensson": 50
+      },
+      "vocabulary_sha256": "a86082f248cc7f5bf30df9fc7051d0a7ca3c181e704986dbdc112843f2eb519a"
+    }
+  ],
+  "phrase_coverage_removed": [],
+  "source_label_repairs": [],
+  "old_terms_removed": [],
+  "binary_omissions": [],
+  "request_parts": 3,
+  "extracted_at": "manual-v3-review",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "4dccd801f8114922ffec5ae18f3ca7c735fd91d65bebbaf15c459a11f8727bec",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": true
+  }
+}

@@ -96,7 +96,7 @@ def test_saved_scenario_regrading_retains_task_and_journal(monkeypatch):
     seen = []
 
     def evaluate(**kwargs):
-        assert kwargs["evaluation_type"].value == "are"
+        assert kwargs["evaluation_type"].value == "env"
         assert kwargs["env_kwargs"]["task"] == task
         assert kwargs["env_kwargs"]["semantic_scoring"] == kwargs["communicate_scoring"]
         assert kwargs["simulation"].environment_trace == []
@@ -106,6 +106,6 @@ def test_saved_scenario_regrading_retains_task_and_journal(monkeypatch):
     monkeypatch.setattr(grading, "evaluate_simulation", evaluate)
     rescored = grading.compute_simulation_rewards(results)
     assert results.info.evaluation_type == "all"
-    assert rescored.info.evaluation_type == "are"
+    assert rescored.info.evaluation_type == "env"
     assert rescored.simulations[0].reward_info.reward == 1
     assert seen == [task.id]

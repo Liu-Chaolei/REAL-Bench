@@ -1,0 +1,147 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0480_b9fsaz0rklpo9lr2y23hxk6hdzwq85sx__cancel_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "9877bd68bd8025d67360c0aad728afc3d1f869dbd252b891d6e0aba095b15359",
+  "review_input_sha256": "4cf23ad7426bf6f04b217ddb22fe7a99aae3047ca1028fad0c0a19bdfa9291f6",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "8f87ecf07cc45959a1a79dba4080545b513fa66b1464ecceb15b0232d56f697f",
+  "reference_results_sha256": "510f03a25d2072760ddb467937c6a2c80beb0631b9c2ce173c2d6a27b7413521",
+  "sources": {
+    "stage0.existing_catalog.0": {
+      "stage": 0,
+      "text": "Narong Srisawat",
+      "original_source": "stage0.tool_gt.OracleEvent-AGENT-f902dd74-db34-4230-a25c-a7792d84ae59.arguments.attendees[0]"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Universitetsgata 13, 0164 Oslo",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-5fd08882-5487-4be6-83e1-39f597996880.arguments.content"
+    },
+    "stage1.existing_catalog.2": {
+      "stage": 1,
+      "text": "Scandinavian Cinema Meeting",
+      "original_source": "stage1.source_task"
+    },
+    "stage1.existing_catalog.3": {
+      "stage": 1,
+      "text": "Warunee Srisuk",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-5785d267-1fc1-4d5a-a7ee-a916c72eca80.arguments.attendees[0]"
+    },
+    "stage1.existing_catalog.4": {
+      "stage": 1,
+      "text": "Ase Kjellstad",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-5fd08882-5487-4be6-83e1-39f597996880.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [
+        {
+          "text": "Narong Srisawat",
+          "kind": "person",
+          "source": "stage0.existing_catalog.0",
+          "reason": "完整人名，含不常见拼写，适合作为热词",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Narong Srisawat"
+      ],
+      "active_vocabulary": {
+        "Narong Srisawat": 50
+      },
+      "vocabulary_sha256": "ecf41ee73ea0e85d3268381300775bd5555b1a5e54e1ab3b1394ad60aed9a201"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Universitetsgata 13, 0164 Oslo",
+          "kind": "place",
+          "source": "stage1.existing_catalog.1",
+          "reason": "含挪威语街道名的完整地址，拼写较难",
+          "weight": 50
+        },
+        {
+          "text": "Scandinavian Cinema Meeting",
+          "kind": "organization",
+          "source": "stage1.existing_catalog.2",
+          "reason": "特定会议名称，含专有名词组合",
+          "weight": 50
+        },
+        {
+          "text": "Warunee Srisuk",
+          "kind": "person",
+          "source": "stage1.existing_catalog.3",
+          "reason": "完整人名，拼写较难，适合作为热词",
+          "weight": 50
+        },
+        {
+          "text": "Ase Kjellstad",
+          "kind": "person",
+          "source": "stage1.existing_catalog.4",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Universitetsgata 13, 0164 Oslo",
+        "Scandinavian Cinema Meeting",
+        "Warunee Srisuk",
+        "Ase Kjellstad"
+      ],
+      "active_vocabulary": {
+        "Narong Srisawat": 50,
+        "Universitetsgata 13, 0164 Oslo": 50,
+        "Scandinavian Cinema Meeting": 50,
+        "Warunee Srisuk": 50,
+        "Ase Kjellstad": 50
+      },
+      "vocabulary_sha256": "c4a33d03a86f14ae37c07e2b849467a4f672a80533b17e2302591484a586042d"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Narong Srisawat": 50,
+        "Universitetsgata 13, 0164 Oslo": 50,
+        "Scandinavian Cinema Meeting": 50,
+        "Warunee Srisuk": 50,
+        "Ase Kjellstad": 50
+      },
+      "vocabulary_sha256": "c4a33d03a86f14ae37c07e2b849467a4f672a80533b17e2302591484a586042d"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Film Distributor's Office"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:16:05.038626+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "d6c9aea45d42324c22207bd3f13473431a3c09eb6defcf92f22a70abb4e8ba5f",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

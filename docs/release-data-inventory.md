@@ -21,6 +21,7 @@
 
 - **场景源数据，约 229 MiB。** 保留 `integrations/saasr/scenes/compact/` 的场景索引、manifest、YAML、对话 JSON、VCTK 和 SAASR 音色参考、DEMAND 噪声及署名文件。当前场景索引只覆盖 Compact 100 题。发布前确认两份 SAASR 参考录音的再分发权限。 [场景安装说明](../integrations/saasr/README.md) · [素材来源与许可](../integrations/saasr/scenes/compact/THIRD_PARTY_NOTICES.md)
 - **固定阶段热词，约 9 MiB。** 发布 `data/gaia2_stage_hotwords/v2/` 的 manifest 和 1,000 个源词表，与 `examples/played-audio-asr.stage-hotwords.json` 配套。评测端按任务加载词表。使用 `gaia2_stage_gt` 的实验需要它，词表包含源任务和参考动作衍生的词语。 [词表加载器](../src/realbench/user/stage_asr_hotwords.py)
+- **Compact 三阶段 ASCII v3 热词表，约 0.3 MiB。** 为 `compact-100-three-stage-ascii-v3` 单独绑定 100 个档案，见 [词表 manifest](../data/gaia2_stage_hotwords/compact-100-three-stage-ascii-v3/manifest.json) 和[专用配置](../examples/played-audio-asr.compact-three-stage-v3.json)。该配置显式开启阶段热词，不改变全局默认开关。
 - **多说话人预渲染，约 2.05 GiB。** 从 `data/saasr/prepared/gaia2/` 选 Compact 100 题带背景对话的版本。每题只带 `scene.json`、`background.npy`、`active.npy`、`noise.npy` 和内容哈希。部署在不同目录时，先通过导入步骤按本机路径重新登记缓存。评测配置使用 `main_speaker_only` 为 `false`。 [运行时读取逻辑](../src/realbench/voice/saasr.py) · [场景和缓存身份](../src/realbench/data_model/saasr.py) · [缓存查找](../src/realbench/voice/saasr_prepared.py)
 - **现场生成的部分。** 主说话人的回复仍由运行环境生成。单说话人场景可用同一份场景源数据和固定配置在评测端准备。Qwen3-TTS 权重从上游获取，Qwen Agent 镜像、桥接代码和语音前端的模型依赖随运行指南固定版本。 [SAASR 环境](../integrations/saasr/README.md) · [Qwen 集成](../integrations/qwen_audio_agent/README.md) · [语音前端资产下载](../integrations/qwen_audio_agent/speech/prepare_assets.py)
 

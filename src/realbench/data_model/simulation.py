@@ -102,7 +102,7 @@ class BaseRunConfig(RunSettings):
             ActiveMetricsConfig.model_validate(self.active_metrics)
         return self
 
-    evaluation_type: Literal["all", "are"] = "are"
+    evaluation_type: Literal["all", "env"] = "env"
 
     language: str = Field(
         default=DEFAULT_LANGUAGE,
@@ -1141,6 +1141,7 @@ class TerminationReason(str, Enum):
     CONTEXT_WINDOW_EXCEEDED = "context_window_exceeded"
     UNEXPECTED_ERROR = "unexpected_error"
     WATCHDOG_STALL = "watchdog_stall"
+    CALL_DISCONNECTED = "call_disconnected"
 
 
 class SimulationRun(BaseModel):

@@ -1,0 +1,85 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0747_k2dnfncw3pcijujp55b4a7hf53exilpa",
+  "model": "deepseek-flash",
+  "input_sha256": "98dccf99533a2a307498d09a54da38539684fb2264b858bccc66e1b5a1cc9f9f",
+  "review_input_sha256": "33c4e888e5594fdace50614fe16cb723c432ecda82e7e6bc7f1fed2005880c05",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "d503fef84c131e003bc0c932894e95a0fa4336230bcac4dc2062892ddb6c8e6b",
+  "reference_results_sha256": "4d71be3d110ca08736c73a2cf6cfb102dbcf278601c6c835a477437622e04a53",
+  "sources": {
+    "stage1.existing_catalog.0": {
+      "stage": 1,
+      "text": "Xochitl Hernandez-Gomez",
+      "original_source": "stage1.source_task"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Xochitl Hernandez-Gomez",
+          "kind": "person",
+          "source": "stage1.existing_catalog.0",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Xochitl Hernandez-Gomez"
+      ],
+      "active_vocabulary": {
+        "Xochitl Hernandez-Gomez": 50
+      },
+      "vocabulary_sha256": "d767a014265afe034af9f699804fe623d734cfb97cb6ef71e25eb04cdc6d7f80"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Xochitl Hernandez-Gomez": 50
+      },
+      "vocabulary_sha256": "d767a014265afe034af9f699804fe623d734cfb97cb6ef71e25eb04cdc6d7f80"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Happy Gilmore",
+    "Funko Pop",
+    "Xóchitl"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:17:14.105409+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "d60dc31ee6eb0b80dc586b6d1eb6965463cc57a1faca0a10551a6efce9c105a2",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

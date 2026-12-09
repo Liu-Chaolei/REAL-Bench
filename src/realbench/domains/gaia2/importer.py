@@ -23,6 +23,7 @@ from realbench.domains.gaia2.manifest import (
     Gaia2Preset,
     refresh_manifest,
 )
+from realbench.domains.gaia2.scoring import scenario_goal_assertion
 from realbench.domains.gaia2.utils import GAIA2_DATA_DIR, GAIA2_VERSION, canonical_json
 
 CATEGORIES = ("search", "execution", "ambiguity", "adaptability", "time")
@@ -186,7 +187,8 @@ def convert_record(record: dict, category: str, snapshot: str) -> Task:
                 "Check the caller's explicit timing, conditional, prohibition, clarification, budget, ordering, explicit label and selection requirements against the actual conversation and execution evidence. In particular, do not credit an early completion claim, a missed explicit deadline, or a prohibited notification. For cabs, judge explicit fare or delay constraints against actual returned offers and bookings; extra quote reads alone are not a failure. Do not impose an unstated deadline or require the reference number of tool calls. Requirements that are absent are satisfied. Original request: "
                 + request
             ],
-            reward_basis=[RewardType.ARE],
+            env_assertions=[scenario_goal_assertion(spec.source_id)],
+            reward_basis=[RewardType.ENV_ASSERTION],
         ),
     )
 

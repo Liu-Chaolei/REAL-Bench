@@ -1,0 +1,100 @@
+{
+  "version": "gaia2-stage-hotwords-v2",
+  "task_id": "0445_zkqhde1d8h1yzjyvdbggtduz7shrghmt__addtask_v1",
+  "model": "deepseek-flash",
+  "input_sha256": "990ca5e6346f28ca30981e0cc7a2c881b330ded1939a704260df85ad8af55f77",
+  "review_input_sha256": "9cbe969e995d82aabeeb53b4f394502a3fa78fd3eafa09751d1fe795fc6d8b8b",
+  "prompt_sha256": "fe54f234b46460c3510be4d183cea3f1191e17a68749311c474c591d4ecf0802",
+  "weight": 50,
+  "baseline_profile_sha256": "6ab5f3a92cdd697656478e17d77a71524ece9aa5f5b843edcdfa21e86925d9b3",
+  "reference_results_sha256": "eac807df094f163c616caf7c7792b2ee45497f59cea7db650ac72d81cc624769",
+  "sources": {
+    "stage1.existing_catalog.0": {
+      "stage": 1,
+      "text": "Ursula Wiederkehr",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-9319b616-4b74-4f20-8198-ef250c7a57a1.arguments.content"
+    },
+    "stage1.existing_catalog.1": {
+      "stage": 1,
+      "text": "Aurelien",
+      "original_source": "stage1.tool_gt.OracleEvent-AGENT-059efeff-47a4-413b-be1f-2a9e76323178.arguments.content"
+    }
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {},
+      "vocabulary_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "stage": 1,
+      "extracted": [
+        {
+          "text": "Ursula Wiederkehr",
+          "kind": "person",
+          "source": "stage1.existing_catalog.0",
+          "reason": "完整人名，含独特姓氏，适合作为热词",
+          "weight": 50
+        },
+        {
+          "text": "Aurelien",
+          "kind": "person",
+          "source": "stage1.existing_catalog.1",
+          "reason": "Updated to the v3 ASCII spelling present in current stage text.",
+          "weight": 50
+        }
+      ],
+      "new_terms": [
+        "Ursula Wiederkehr",
+        "Aurelien"
+      ],
+      "active_vocabulary": {
+        "Ursula Wiederkehr": 50,
+        "Aurelien": 50
+      },
+      "vocabulary_sha256": "c638323dda5a5b24d052e4c893c0d539aaf89b366c2d4b4dcd34f970e1449b06"
+    },
+    {
+      "stage": 2,
+      "extracted": [],
+      "new_terms": [],
+      "active_vocabulary": {
+        "Ursula Wiederkehr": 50,
+        "Aurelien": 50
+      },
+      "vocabulary_sha256": "c638323dda5a5b24d052e4c893c0d539aaf89b366c2d4b4dcd34f970e1449b06"
+    }
+  ],
+  "phrase_coverage_removed": [
+    {
+      "stage": 0,
+      "terms": []
+    },
+    {
+      "stage": 1,
+      "terms": []
+    },
+    {
+      "stage": 2,
+      "terms": []
+    }
+  ],
+  "source_label_repairs": [],
+  "old_terms_removed": [
+    "Akira",
+    "100 Dollar Bill Tin Money Bank",
+    "100 Dollar Bill Tin Money Banks"
+  ],
+  "binary_omissions": [],
+  "request_parts": 1,
+  "extracted_at": "2026-11-23T02:15:53.900895+00:00",
+  "overflow_weight": 5,
+  "weight_policy": "first-50-cumulative-v1",
+  "v3_review": {
+    "parent_profile_sha256": "5c6df70b40f953c2a76236b9553458ca91e3c13b2352ca3cc0aa8c2ba935b008",
+    "source_binding": "literal current v3 stage text",
+    "manual_replacement_profile": false
+  }
+}

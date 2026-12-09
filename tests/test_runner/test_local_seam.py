@@ -86,7 +86,7 @@ def test_all_task_trials_execute_and_checkpoint(tmp_path, monkeypatch):
     assert len(results.simulations) == 4
     with open(save_path) as f:
         saved = json.load(f)
-    assert saved["info"]["evaluation_type"] == "are"
+    assert saved["info"]["evaluation_type"] == "env"
     assert len(saved["simulations"]) == 4
     pairs = {(s["task_id"], s["trial"]) for s in saved["simulations"]}
     assert len(pairs) == 4

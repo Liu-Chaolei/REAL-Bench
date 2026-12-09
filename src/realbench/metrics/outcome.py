@@ -36,12 +36,12 @@ def _component_value(simulation, component: RewardType):
 
 
 def are_value(simulation):
-    """Read the ARE component of a scored trial."""
+    """Read the ARE component of a historical trial."""
     return _component_value(simulation, RewardType.ARE)
 
 
 def env_assertion_value(simulation):
-    """Read a saved environment assertion component for historical display."""
+    """Read the environment assertion component of a scored trial."""
     return _component_value(simulation, RewardType.ENV_ASSERTION)
 
 
@@ -49,23 +49,25 @@ def trial_score(simulation, evaluation_type: str):
     """Select the primary score recorded under the run's scoring mode."""
     if evaluation_type == "are":
         return are_value(simulation)
+    if evaluation_type == "env":
+        return env_assertion_value(simulation)
     return simulation.reward_info.reward if simulation.reward_info else None
 
 
-def result_metric(simulation, domain=None):
+def result_metric(simulation, domain=None, *, evaluation_type=None):
     """Return the one single-trial performance value appropriate to this domain."""
     reward = simulation.reward_info
-    evaluation_type = (
+    recorded_type = (
         (simulation.info or {}).get("evaluation_log", {}).get("evaluation_type")
     )
-    if evaluation_type == "are" or (
-        reward and RewardType.ARE in (reward.reward_breakdown or {})
-    ):
+    if evaluation_type not in {"are", "env"}:
+        evaluation_type = recorded_type
+    if evaluation_type == "are":
+        return "ARE", are_value(simulation)
+    if evaluation_type == "env":
+        return "ENV_ASSERTION", env_assertion_value(simulation)
+    if reward and RewardType.ARE in (reward.reward_breakdown or {}):
         return "ARE", are_value(simulation)
     if is_gaia2_result(simulation, domain):
-        if evaluation_type in {"all", "env"} or (
-            reward and RewardType.ENV_ASSERTION in (reward.reward_breakdown or {})
-        ):
-            return "ENV_ASSERTION", env_assertion_value(simulation)
-        return "ARE", None
+        return "ENV_ASSERTION", env_assertion_value(simulation)
     return "Reward", simulation.reward_info.reward if simulation.reward_info else None

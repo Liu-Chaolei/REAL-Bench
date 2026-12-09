@@ -117,6 +117,93 @@ def test_files_are_authoritative_and_snapshot_is_stable(api_dir, monkeypatch):
     )
 
 
+def test_disabling_thinking_uses_provider_specific_arguments(api_dir):
+    connections = Path(api_dir) / "config.env"
+    connections.write_text(
+        connections.read_text().replace(
+            "https://alpha.invalid/v1", "https://ark.cn-beijing.volces.com/api/plan/v3"
+        )
+    )
+    roles = Path(api_dir) / "realbench.env"
+    roles.write_text(
+        roles.read_text()
+        + "REALBENCH_USER_ENABLE_THINKING=false\n"
+        + "REALBENCH_USER_DECISION_REASONING_EFFORT=high\n"
+        + "REALBENCH_JUDGE_ENABLE_THINKING=false\n"
+    )
+    api = ApiConfiguration(api_dir)
+
+    assert api.text("USER").args == {"extra_body": {"thinking": {"type": "disabled"}}}
+    assert api.text("USER_DECISION").args == {
+        "extra_body": {"thinking": {"type": "disabled"}},
+        "temperature": 0.2,
+    }
+    assert api.text("JUDGE").args == {"extra_body": {"enable_thinking": False}}
+
+
+def test_qwen_reply_judge_sends_low_reasoning_without_changing_other_judges(api_dir):
+    import httpx
+    from openai import OpenAI
+
+    from realbench.data_model.message import UserMessage
+    from realbench.data_model.semantic_communication import SemanticCommunicateSettings
+    from realbench.utils.llm_utils import generate
+
+    connections = Path(api_dir) / "config.env"
+    connections.write_text(
+        connections.read_text().replace("B_MODEL=beta", "B_MODEL=qwen3.8-flash")
+    )
+    roles = Path(api_dir) / "realbench.env"
+    roles.write_text(
+        roles.read_text().replace(
+            "REALBENCH_JUDGE_API=responses", "REALBENCH_JUDGE_API=chat"
+        )
+        + "REALBENCH_JUDGE_ENABLE_THINKING=false\n"
+        + "REALBENCH_REPLY_JUDGE_ENABLE_THINKING=true\n"
+        + "REALBENCH_REPLY_JUDGE_REASONING_EFFORT=low\n"
+    )
+    judge = SemanticCommunicateSettings(api_role="REPLY_JUDGE", api_config_dir=api_dir)
+    assert get_api_configuration(api_dir).text("REVIEW").args == {
+        "extra_body": {"enable_thinking": False}
+    }
+
+    def handle(request):
+        body = json.loads(request.content)
+        assert body["model"] == "qwen3.8-flash"
+        assert body["reasoning_effort"] == "low"
+        assert body["enable_thinking"] is True
+        return httpx.Response(
+            200,
+            json={
+                "id": "reply",
+                "object": "chat.completion",
+                "model": body["model"],
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "ok"},
+                        "finish_reason": "stop",
+                    }
+                ],
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as transport:
+        with OpenAI(
+            api_key="secret-beta",
+            base_url="https://beta.invalid/v1",
+            http_client=transport,
+            max_retries=0,
+        ) as client:
+            reply = generate(
+                judge.model,
+                [UserMessage.text("Reply OK.")],
+                client=client,
+                **judge.arguments(),
+            )
+    assert reply.content == "ok"
+
+
 def test_user_network_budget_does_not_follow_role_connection_inheritance(api_dir):
     path = Path(api_dir) / "realbench.env"
     path.write_text(

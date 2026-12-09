@@ -428,7 +428,7 @@ DEFAULT_BENCHMARK_USER_ARGS = configured_arguments(
     "REALBENCH_USER", {"reasoning_effort": "low"}
 )
 DEFAULT_VOICE_BENCHMARK_MAX_STEPS_SECONDS = 2400
-DEFAULT_VOICE_BENCHMARK_OPENAI_VOICE = "marin"
+DEFAULT_VOICE_BENCHMARK_OPENAI_VOICE = DEFAULT_OPENAI_VOICE
 
 # Language factory authoring. These settings do not launch benchmark calls;
 # every authoring request still pins its own model and reasoning effort.

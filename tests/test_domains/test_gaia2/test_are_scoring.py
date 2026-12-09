@@ -1,10 +1,13 @@
-"""Regression checks for the optional upstream judge at the scoring entry point."""
+"""Regression checks for the legacy upstream judge adapter."""
 
 import json
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+
+pytest.importorskip("gaia2_core")
 
 from realbench.data_model.message import AssistantMessage
 from realbench.data_model.scenario import ScenarioAction, ScenarioStage
@@ -15,7 +18,6 @@ from realbench.domains.gaia2 import are_scoring
 from realbench.domains.gaia2.environment import get_environment, get_tasks
 from realbench.domains.gaia2.utils import GAIA2_DATA_DIR
 from realbench.domains.gaia2.verify import _check_reference
-from realbench.evaluator.evaluator import EvaluationType, evaluate_simulation
 
 
 @pytest.mark.parametrize(
@@ -74,21 +76,169 @@ def test_are_scores_delivered_answer_and_ignores_reads(
         messages=[],
         environment_trace=trace,
     )
-    reward = evaluate_simulation(
-        sim,
-        task,
-        EvaluationType.ALL,
-        solo_mode=False,
-        domain="gaia2",
-        communicate_scoring=CommunicateScoring.model_validate(
-            {"judge": {"model": "test-judge"}}
-        ),
-    )
+    with closing(get_environment(task=task, runtime_mode="replay")) as environment:
+        reward = are_scoring.calculate_are_reward(
+            sim,
+            task,
+            environment,
+            CommunicateScoring.model_validate({"judge": {"model": "test-judge"}}),
+            voice=False,
+        )
     assert reward.reward == expected
     assert reward.reward_breakdown == {RewardType.ARE: expected}
-    assert sim.info["evaluation_log"]["evaluation_type"] == "are"
     assert json.dumps(sim.environment_trace) == json.dumps(trace)
     assert len(calls) == int(not answer_matches)
+
+
+@pytest.mark.parametrize(
+    ("initially_saved", "action", "expected"),
+    [
+        (True, "omit", 1),
+        (True, "save", 1),
+        (True, "save_other", 0),
+        (True, "remove", 0),
+        (True, "omit_with_deadline", 0),
+        (False, "omit", 0),
+        (False, "save", 1),
+    ],
+)
+def test_are_accepts_an_already_saved_apartment(initially_saved, action, expected):
+    task = next(
+        task
+        for task in get_tasks(include_interaction_variants=False)
+        if task.id == "0258_k5409dngqbsyias34uraja7xb7gayttj"
+    )
+    spec = task.scenario
+    save = next(e for e in spec.events if e.tool == "RentAFlat__save_apartment")
+    apartment_id = save.arguments["apartment_id"]
+    if action == "omit_with_deadline":
+        save.completion_deadline = datetime.fromtimestamp(spec.start_time + 120, UTC)
+
+    environment = get_environment(task=task, runtime_mode="replay")
+    try:
+        state = next(
+            app["app_state"]
+            for app in environment.tools.source_snapshot
+            if app["name"] == "RentAFlat"
+        )
+        assert apartment_id in state["saved_apartments"]
+        if not initially_saved:
+            environment.tools.execute(
+                "RentAFlat__remove_saved_apartment", save.arguments
+            )
+            state["saved_apartments"].remove(apartment_id)
+        trace = []
+        for stage in spec.stages:
+            events = [e for e in spec.events if e.id in stage.event_ids]
+            request = next(e for e in events if e.kind == "user")
+            reply = next(e for e in events if e.tool == are_scoring.ANSWER)
+            when = spec.start_time + stage.stage * 15
+            trace.append(dict(time=when, kind="user", event_id=request.id))
+            if save in events and action in {"save", "save_other", "remove"}:
+                tool = save.tool
+                arguments = save.arguments
+                if action == "remove":
+                    tool = "RentAFlat__remove_saved_apartment"
+                elif action == "save_other":
+                    arguments = {
+                        "apartment_id": next(
+                            key
+                            for key in state["apartments"]
+                            if key not in state["saved_apartments"]
+                        )
+                    }
+                trace.append(
+                    dict(
+                        time=when + 2,
+                        kind="tool",
+                        name=tool,
+                        arguments=arguments,
+                        result=environment.tools.execute(tool, arguments),
+                    )
+                )
+            trace.append(
+                dict(time=when + 3, kind="agent", result=reply.arguments["content"])
+            )
+        trace = [dict(sequence=index, **row) for index, row in enumerate(trace)]
+        reward = are_scoring.calculate_are_reward(
+            SimpleNamespace(environment_trace=trace),
+            task,
+            environment,
+            CommunicateScoring.model_validate({"judge": {"model": "test-judge"}}),
+            voice=False,
+        )
+    finally:
+        environment.close()
+
+    assert reward.reward == expected, reward.info
+    if action == "save_other":
+        assert "eq_checker:apartment_id" in reward.info["are_turns"][-1]["reason"]
+    elif not expected:
+        assert "Tool count mismatch" in reward.info["are_turns"][-1]["reason"]
+
+
+@pytest.mark.parametrize("missing_ride", [False, True])
+def test_are_scores_delivered_voice_answer_across_pauses_and_backchannels(
+    monkeypatch, missing_ride
+):
+    task = next(
+        task
+        for task in get_tasks(include_interaction_variants=False)
+        if task.id == "0029_5psdqgpwhjokawkbnio3cls6fxbm8du0"
+    )
+    spec = task.scenario
+    trace = []
+    answers = []
+    for index, stage in enumerate(spec.stages):
+        events = [e for e in spec.events if e.id in stage.event_ids]
+        request = next(e for e in events if e.kind == "user")
+        answer = next(e for e in events if e.tool == are_scoring.ANSWER)
+        answer_text = answer.arguments["content"]
+        answers.append(answer_text)
+        when = spec.start_time + index * 60
+        trace.append(dict(time=when, kind="user", event_id=request.id))
+        if index != 1:
+            trace.append(dict(time=when + 1, kind="agent", result=answer_text))
+            continue
+        intro, rides, closing = answer_text.split("\n\n")
+        if missing_ride:
+            rides = rides.rsplit("\n", 1)[0]
+        trace.extend(
+            [
+                dict(time=when + 8, kind="agent", result=intro),
+                dict(time=when + 10, kind="user", result="Uh-huh."),
+                dict(time=when + 17, kind="agent", result=rides),
+                dict(time=when + 29, kind="agent", result=closing),
+            ]
+        )
+    trace = [dict(sequence=i, **row) for i, row in enumerate(trace)]
+    calls = []
+
+    def generate(**kwargs):
+        prompt = kwargs["messages"][-1].content
+        assert answers[1] in prompt
+        assert f"{intro} {rides} {closing}" in prompt
+        assert answers[2] not in prompt
+        assert "Uh-huh." not in prompt
+        calls.append(prompt)
+        return AssistantMessage(
+            role="assistant", content="[[Failure]]" if missing_ride else "[[Success]]"
+        )
+
+    monkeypatch.setattr(are_scoring, "generate", generate)
+    environment = get_environment(task=task, runtime_mode="replay")
+    try:
+        reward = are_scoring.calculate_are_reward(
+            SimpleNamespace(environment_trace=trace),
+            task,
+            environment,
+            CommunicateScoring.model_validate({"judge": {"model": "test-judge"}}),
+            voice=True,
+        )
+    finally:
+        environment.close()
+    assert reward.reward == int(not missing_ride), reward.info
+    assert len(calls) == 1
 
 
 @pytest.mark.parametrize("write_stage", [None, 0, 1])
@@ -178,16 +328,14 @@ def test_are_rejects_successful_writes_in_read_only_stages(monkeypatch, write_st
             "scenario_series": {"version": "gaia2-series-runtime-v1", "stages": stages}
         },
     )
-    reward = evaluate_simulation(
-        simulation,
-        task,
-        EvaluationType.ALL,
-        solo_mode=False,
-        domain="gaia2",
-        communicate_scoring=CommunicateScoring.model_validate(
-            {"judge": {"model": "test-judge"}}
-        ),
-    )
+    with closing(get_environment(task=task, runtime_mode="replay")) as environment:
+        reward = are_scoring.calculate_are_reward(
+            simulation,
+            task,
+            environment,
+            CommunicateScoring.model_validate({"judge": {"model": "test-judge"}}),
+            voice=False,
+        )
     assert reward.reward_breakdown == {RewardType.ARE: float(write_stage is None)}
     verdict = reward.info["are_turns"][-1]
     if write_stage is not None:

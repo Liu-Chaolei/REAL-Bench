@@ -1,6 +1,6 @@
 # Gaia2 tasks in REAL-Bench
 
-> Gaia2 整题评分使用 ARE。必要信息覆盖由 conciseness 的 `required_coverage` 评价，后台回复随后台任务评分记录。当前指标见 [metrics-inventory.md](metrics-inventory.md)。
+> Gaia2 整题评分使用 `ENV_ASSERTION`。必要信息覆盖由 conciseness 的 `required_coverage` 评价，后台回复随后台任务评分记录。当前指标见 [metrics-inventory.md](metrics-inventory.md)。
 
 The `gaia2` domain runs 800 core Gaia2 scenarios and 200 request variants through
 the ordinary REAL-Bench task loader, environment, user simulator, audio adapter,
@@ -53,8 +53,8 @@ the signal on the final stage ends the call. One Qwen session, application state
 and scene clock persist across the three requests. Agent STOP and infrastructure
 failures retain their terminal handling.
 
-ARE scores the whole conversation after it ends. Results include the turn
-verdicts and stage delivery log. The conciseness diagnostic checks required
+The environment assertion grades the final business state after the call ends.
+Results include the assertion verdict and stage delivery log. The conciseness diagnostic checks required
 feedback coverage. See the [current metrics inventory](metrics-inventory.md).
 
 Use `realbench gaia2 verify --reference --workers 16 --seal` for explicit release
@@ -196,20 +196,19 @@ calling a model again.
 Replay restores notification arrivals and reproduces exactly the batch consumed
 by each wait, preserving updates that arrived after that wait returned.
 
-## ARE scoring
+## Environment assertion scoring
 
-The pinned Meta Gaia2 verifier is a standard dependency. `realbench run` uses
-ARE for Gaia2 text and voice. Re-grade a saved run with
-`realbench evaluate-trajs RESULTS --output-dir RESCORED` using its saved task
-and execution journal.
-Successful writes and delivered responses enter the judge. Reads can follow
-any path. The voice adapter merges nearby speech fragments and allows the
-extra utterances typical of a live conversation. The task result and turn
-verdicts are saved under `reward_info.reward_breakdown.ARE` and
-`reward_info.info.are_turns`. `avg_reward` and `pass^k` use the ARE scores in
-ARE runs. Historical results retain their original scores when opened for viewing.
+`realbench run` uses `ENV_ASSERTION` for Gaia2 text and voice. It replays the
+execution journal and evaluates the final business state. For a read-only task,
+this checks that the business state matches the reference outcome. The
+conciseness diagnostic measures required information in the reply.
 
-Semantic comparisons use the configured reply judge. Use
+The result is saved under `reward_info.reward_breakdown.ENV_ASSERTION` with
+details in `reward_info.env_assertions`. Both `avg_reward` and `pass^k` use the
+assertion score. Open saved results to view their recorded scores, or run
+`realbench evaluate-trajs RESULTS --output-dir RESCORED` to re-grade them.
+
+Semantic comparisons of persisted text use the configured reply judge. Use
 `--judge-from-user-llm` to select the configured user model connection for
 judging. Provider failures are recorded as scoring errors.
 

@@ -203,10 +203,7 @@ def try_resume(
         )
     if previous_info.domain_tools_version != current_info.domain_tools_version:
         raise ValueError("Domain tools revision changed; use a new output path")
-    if previous_info.evaluation_type != current_info.evaluation_type and "are" in {
-        previous_info.evaluation_type,
-        current_info.evaluation_type,
-    }:
+    if previous_info.evaluation_type != current_info.evaluation_type:
         raise ValueError(
             "The checkpoint uses a different whole-task scoring mode. Re-grade it "
             "with evaluate-trajs or start a run with a new output path."
