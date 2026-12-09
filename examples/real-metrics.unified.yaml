@@ -11,6 +11,16 @@ state_sidecar: online_full
 concurrency: 2
 max_requests: 96
 timeout_seconds: 300
+# Optional evidence-based review of ambiguous execution correspondences.
+# Uses the execution judge profile; failure keeps the original program matching.
+execution_correspondence:
+  enabled: false
+  timeout_seconds: 120
+  total_timeout_seconds: 245
+  max_retries: 1
+  retry_delay_seconds: 1
+  max_characters: 200000
+  max_output_tokens: 24000
 max_characters: 200000
 conciseness:
   calibration: calibration/concise-feedback.en-v1.json

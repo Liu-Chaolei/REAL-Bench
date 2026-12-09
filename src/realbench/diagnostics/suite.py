@@ -24,6 +24,8 @@ def implementation_digest():
             root.parent / "metrics/voice_interaction.py",
             root.parent / "voice/audio_activity.py",
             root.parent / "config.py",
+            root.parent / "domains/gaia2/calendar_attendees.py",
+            root.parent / "domains/gaia2/calendar_attendee_rules.json",
         ]
         + list((root.parent / "metrics/active").rglob("*.py"))
         + list(
@@ -481,6 +483,11 @@ def run_saved(results_path, config, only=None, dry_run=False):
                 from realbench.diagnostics.execution.order import with_journal_order
 
                 evidence = with_journal_order(evidence, sim)
+                from realbench.diagnostics.execution.provenance import (
+                    with_execution_provenance,
+                )
+
+                evidence = with_execution_provenance(evidence, sim)
             if dry_run:
                 planned = row | {"status": "planned", "measures": selected}
                 if "conciseness" in selected:
