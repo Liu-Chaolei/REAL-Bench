@@ -39,6 +39,7 @@ from realbench.config import (
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
 )
 from realbench.data_model.cascaded import CascadedConfig, CascadedConfigRequest
+from realbench.data_model.live_config import LiveConfig
 from realbench.data_model.played_audio_asr import PlaybackASRConfig
 from realbench.data_model.saasr import SaasrConfig
 from realbench.data_model.semantic_communication import CommunicateScoring
@@ -63,6 +64,7 @@ class AudioNativeConfig(BaseModel):
     # Provider selection
     provider: Literal[
         "openai",
+        "openai_live",
         "xai",
         "nova",
         "qwen",
@@ -73,7 +75,7 @@ class AudioNativeConfig(BaseModel):
         "launa",
     ] = Field(
         default=DEFAULT_AUDIO_NATIVE_PROVIDER,
-        description="Audio native API provider: 'openai' (OpenAI Realtime), 'xai' (xAI Grok Voice Agent), 'nova' (Amazon Nova Sonic), 'qwen' (Alibaba Qwen Omni), 'avartha_pipecat' (hosted Avartha agent over Pipecat SmallWebRTC), 'phonic' (Phonic 1), 'launa' (Salesforce Launa), or 'livekit' (LiveKit cascaded STT→LLM→TTS)",
+        description="Audio native API provider: 'openai' (OpenAI Realtime), 'openai_live' (OpenAI Live), 'xai' (xAI Grok Voice Agent), 'nova' (Amazon Nova Sonic), 'qwen' (Alibaba Qwen Omni), 'avartha_pipecat' (hosted Avartha agent over Pipecat SmallWebRTC), 'phonic' (Phonic 1), 'launa' (Salesforce Launa), or 'livekit' (LiveKit cascaded STT→LLM→TTS)",
     )
 
     transcription_language: Optional[str] = Field(
@@ -88,7 +90,7 @@ class AudioNativeConfig(BaseModel):
 
     voice: Optional[str] = Field(
         default=None,
-        description="Explicit OpenAI Realtime voice.",
+        description="Explicit OpenAI Realtime voice; Live uses live_config.voice.",
     )
 
     # Cascaded config (for livekit provider)
@@ -127,6 +129,10 @@ class AudioNativeConfig(BaseModel):
         default=None,
         description="Reasoning effort for thinking models: 'minimal', 'low', 'medium', 'high'. If None, not sent.",
     )
+    live_config: Optional[LiveConfig] = Field(
+        default=None,
+        description="Frontend and delegated backend settings for the openai_live provider.",
+    )
     realtime_generation: Optional[bool] = Field(
         default=None,
         description="Whether user LLM and TTS generation run without blocking audio ticks. "
@@ -139,6 +145,13 @@ class AudioNativeConfig(BaseModel):
         if self.realtime_generation is not None:
             return self.realtime_generation
         return True
+
+    @model_validator(mode="after")
+    def resolve_provider_model(self):
+        """Resolve the model for the selected provider when none was supplied."""
+        if self.model == DEFAULT_AUDIO_NATIVE_MODELS[DEFAULT_AUDIO_NATIVE_PROVIDER]:
+            self.model = DEFAULT_AUDIO_NATIVE_MODELS[self.provider]
+        return self
 
     @model_validator(mode="after")
     def validate_qwen_agent_config(self):
@@ -158,6 +171,15 @@ class AudioNativeConfig(BaseModel):
                 self.model = DEFAULT_AUDIO_NATIVE_MODELS["qwen_agent"]
         elif self.qwen_agent_config is not None:
             raise ValueError("qwen_agent_config requires provider='qwen_agent'")
+        return self
+
+    @model_validator(mode="after")
+    def validate_live_config(self):
+        """Apply the default Live backend and reject it for other providers."""
+        if self.provider == "openai_live" and self.live_config is None:
+            self.live_config = LiveConfig()
+        if self.provider != "openai_live" and self.live_config is not None:
+            raise ValueError("live_config is only valid for provider='openai_live'")
         return self
 
     @model_validator(mode="after")
@@ -189,6 +211,8 @@ class AudioNativeConfig(BaseModel):
             value.pop("avartha_config", None)
         if self.qwen_agent_config is None:
             value.pop("qwen_agent_config", None)
+        if self.live_config is None:
+            value.pop("live_config", None)
         if self.saasr_identity is None:
             value.pop("saasr_identity", None)
         return value

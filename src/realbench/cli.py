@@ -22,6 +22,7 @@ from realbench.config import (
     DEFAULT_MAX_STEPS,
     DEFAULT_MAX_STEPS_SECONDS,
     DEFAULT_NUM_TRIALS,
+    DEFAULT_OPENAI_LIVE_BACKEND_MODEL,
     DEFAULT_PCM_SAMPLE_RATE,
     DEFAULT_RETRY_ATTEMPTS,
     DEFAULT_RETRY_MIN_WAIT,
@@ -303,6 +304,7 @@ def add_run_args(parser):
         type=str,
         choices=[
             "openai",
+            "openai_live",
             "xai",
             "nova",
             "qwen",
@@ -336,6 +338,15 @@ def add_run_args(parser):
         type=Path,
         default=None,
         help="JSON caller, dynamic followup and watchdog configuration, independent of the tested Agent",
+    )
+    parser.add_argument(
+        "--live-config",
+        type=json.loads,
+        default=None,
+        help=(
+            f"JSON config for openai_live: backend_model (default {DEFAULT_OPENAI_LIVE_BACKEND_MODEL}), "
+            "voice, and optional frontend_prompt/backend_prompt overrides."
+        ),
     )
     parser.add_argument(
         "--qwen-agent-config",
@@ -661,6 +672,7 @@ def main():
         if not args.audio_native and args.saasr_config:
             run_parser.error("SAASR rendering requires --audio-native")
         if args.audio_native:
+            from realbench.data_model.live_config import LiveConfig
             from realbench.data_model.played_audio_asr import PlaybackASRConfig
             from realbench.data_model.saasr import SaasrConfig
 
@@ -670,8 +682,8 @@ def main():
                     saasr_config = SaasrConfig.from_file(args.saasr_config)
                 except (OSError, ValueError) as error:
                     run_parser.error(f"Invalid SAASR configuration: {error}")
-            if saasr_config is None and not args.dry_run:
-                run_parser.error("Voice evaluation requires --saasr-config")
+            if saasr_config is None and benchmark_mode and not args.dry_run:
+                run_parser.error("Benchmark voice evaluation requires --saasr-config")
             # Resolve model based on provider if not specified
             audio_native_model = args.audio_native_model
             if audio_native_model is None:
@@ -681,6 +693,14 @@ def main():
 
             avartha_config = None
             qwen_agent_config = None
+            live_config = None
+            if args.audio_native_provider == "openai_live":
+                try:
+                    live_config = LiveConfig.model_validate(args.live_config or {})
+                except ValueError as exc:
+                    run_parser.error(f"invalid Live configuration: {exc}")
+            elif args.live_config is not None:
+                run_parser.error("--live-config requires provider openai_live")
             if args.audio_native_provider == "qwen_agent":
                 if not args.qwen_agent_config:
                     run_parser.error("qwen_agent requires --qwen-agent-config")
@@ -749,6 +769,7 @@ def main():
                 model=audio_native_model,
                 avartha_config=avartha_config,
                 qwen_agent_config=qwen_agent_config,
+                live_config=live_config,
                 user_simulation=user_simulation,
                 cascaded_request=(
                     CascadedConfigRequest(preset=args.cascaded_config)

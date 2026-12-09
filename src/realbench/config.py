@@ -209,7 +209,7 @@ DEFAULT_SPEECH_EFFECTS_MODE = "regular"
 DEFAULT_AUDIO_NATIVE_AGENT_IMPLEMENTATION = "discrete_time_audio_native_agent"
 DEFAULT_AUDIO_NATIVE_USER_IMPLEMENTATION = "voice_streaming_user_simulator"
 DEFAULT_AUDIO_NATIVE_PROVIDER = (
-    "openai"  # overridable: openai, xai, nova, qwen,
+    "openai_live"  # overridable: openai_live, openai, xai, nova, qwen,
     # avartha_pipecat, livekit
 )
 DEFAULT_TICK_DURATION_SECONDS = 0.20  # overridable
@@ -218,7 +218,7 @@ DEFAULT_SCENARIO_DRAIN_SECONDS = 10.0
 DEFAULT_SCENARIO_NOTIFICATION_WAIT_SECONDS = 60
 DEFAULT_SCENARIO_EVIDENCE_CHARS = 6000
 DEFAULT_SCENARIO_STATE_MATCH_LIMIT = 50000
-DEFAULT_MAX_STEPS_SECONDS = 1200  # overridable
+DEFAULT_MAX_STEPS_SECONDS = 2400  # overridable
 DEFAULT_SEND_AUDIO_INSTANT = False  # overridable
 
 # Turn-taking thresholds (overridable, in seconds, converted to ticks at runtime)
@@ -252,6 +252,15 @@ DEFAULT_AUDIO_NATIVE_MAX_INACTIVE_SECONDS = 40.0  # fixed, stall detection
 DEFAULT_OPENAI_REALTIME_MODEL = configured_default(
     "OPENAI_REALTIME_MODEL", "gpt-realtime-1.5"
 )  # overridable
+DEFAULT_OPENAI_LIVE_MODEL = configured_default("OPENAI_LIVE_MODEL", "gpt-live-1")
+DEFAULT_OPENAI_LIVE_BACKEND_MODEL = configured_default(
+    "OPENAI_LIVE_BACKEND_MODEL", "gpt-6-terra"
+)
+DEFAULT_OPENAI_LIVE_BASE_URL = configured_default(
+    "OPENAI_LIVE_BASE_URL",
+    "https://routify-pub-realtime.alibaba-inc.com/protocol/openai",
+)
+DEFAULT_OPENAI_LIVE_TRANSPORT = configured_default("OPENAI_LIVE_TRANSPORT", "ws")
 _LEGACY_OPENAI_REALTIME_MODEL = "gpt-realtime-2025-08-28"
 DEFAULT_OPENAI_REALTIME_BASE_URL = "wss://api.openai.com/v1/realtime"  # fixed
 DEFAULT_OPENAI_VOICE = "alloy"  # overridable
@@ -362,6 +371,7 @@ LAUNA_SAMPLE_RATE = 24000  # fixed, both directions of the Launa voice API
 DEFAULT_AUDIO_NATIVE_MODELS = {
     "launa": DEFAULT_LAUNA_MODEL,
     "openai": DEFAULT_OPENAI_REALTIME_MODEL,
+    "openai_live": DEFAULT_OPENAI_LIVE_MODEL,
     "xai": DEFAULT_XAI_MODEL,
     "nova": DEFAULT_NOVA_MODEL,
     "qwen": DEFAULT_QWEN_MODEL,
@@ -374,6 +384,7 @@ DEFAULT_AUDIO_NATIVE_MODELS = {
 DEFAULT_AUDIO_NATIVE_REASONING_EFFORT: dict[str, str | None] = {
     "launa": None,
     "openai": None,
+    "openai_live": None,
     "xai": "high",
     "nova": None,
     "qwen": None,
@@ -386,6 +397,7 @@ DEFAULT_AUDIO_NATIVE_REASONING_EFFORT: dict[str, str | None] = {
 AUDIO_NATIVE_PROVIDER_TYPES = {
     "launa": "audio_native",
     "openai": "audio_native",
+    "openai_live": "audio_native",
     "xai": "audio_native",
     "nova": "audio_native",
     "qwen": "audio_native",

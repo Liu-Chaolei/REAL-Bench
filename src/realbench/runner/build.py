@@ -18,6 +18,7 @@ from loguru import logger
 
 from realbench.agent.base_agent import FullDuplexAgent, HalfDuplexAgent
 from realbench.backchannel import BackchannelSettings, default_backchannel_settings
+from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
 from realbench.data_model.dynamic_followup import DynamicFollowupConfig
 from realbench.data_model.language import CallContext, LanguageTaskInfo
 from realbench.data_model.persona import PersonaConfig
@@ -246,11 +247,11 @@ def build_voice_user(
     seed: int = 42,
     domain: Optional[str] = None,
     audio_taps_dir: Optional[Path] = None,
-    saasr_session: SaasrSession,
+    saasr_session: SaasrSession | None,
     dynamic_followup_config: DynamicFollowupConfig | None = None,
     hidden_intent_graph=None,
 ) -> FullDuplexUser:
-    """Build a language-bound caller and attach its SAASR scene."""
+    """Build a language-bound caller with SAASR or configured TTS rendering."""
     if domain is None:
         domain = environment.get_domain_name()
 
@@ -311,41 +312,61 @@ def build_voice_user(
     synthesis.speech_effects_config = speech_effects
     interaction_insert_config = deepcopy(synthesis)
 
-    if interaction_insert_config.provider in {"qwen", "mimo"}:
-        from realbench.voice.synthesis.synthesize import synthesize_voice
+    if saasr_session is not None:
+        if interaction_insert_config.provider in {"qwen", "mimo"}:
+            from realbench.voice.synthesis.synthesize import synthesize_voice
 
-        def foreground_synthesizer(text):
-            audio = synthesize_voice(
-                text,
-                interaction_insert_config.provider,
-                interaction_insert_config.provider_config,
-            )
-            return audio.data, {
-                "provider": interaction_insert_config.provider,
-                "model": interaction_insert_config.provider_config.model_id,
-                "sample_rate": audio.format.sample_rate,
-            }
+            def foreground_synthesizer(text):
+                audio = synthesize_voice(
+                    text,
+                    interaction_insert_config.provider,
+                    interaction_insert_config.provider_config,
+                )
+                return audio.data, {
+                    "provider": interaction_insert_config.provider,
+                    "model": interaction_insert_config.provider_config.model_id,
+                    "sample_rate": audio.format.sample_rate,
+                }
 
-        saasr_session.foreground_synthesizer = foreground_synthesizer
+            saasr_session.foreground_synthesizer = foreground_synthesizer
 
-    reference = saasr_session.scene["speaker_refs"][0]
-    speech_environment = SpeechEnvironment(
-        voice_seed=task_seed,
-        voice_id=f"saasr:reference:{reference}",
-        environment="saasr-continuous-v2",
-        backchannel_min_threshold=audio_native_config.backchannel_min_threshold_ticks,
-        use_llm_backchannel=audio_native_config.use_llm_backchannel,
-        enable_interruptions=(
-            persona_config is not None
-            and persona_config.interrupt_tendency == InterruptTendency.INTERRUPTS
-        ),
-        speech_effects_config=speech_effects,
-    )
-    if persona is not None:
-        speech_environment.persona_name = persona.persona_id
+        reference = saasr_session.scene["speaker_refs"][0]
+        speech_environment = SpeechEnvironment(
+            voice_seed=task_seed,
+            voice_id=f"saasr:reference:{reference}",
+            environment="saasr-continuous-v2",
+            backchannel_min_threshold=audio_native_config.backchannel_min_threshold_ticks,
+            use_llm_backchannel=audio_native_config.use_llm_backchannel,
+            enable_interruptions=(
+                persona_config is not None
+                and persona_config.interrupt_tendency == InterruptTendency.INTERRUPTS
+            ),
+            speech_effects_config=speech_effects,
+        )
+        if persona is not None:
+            speech_environment.persona_name = persona.persona_id
+        synthesis.provider = "saasr"
+        synthesis.provider_config = None
+    else:
+        provider_config = synthesis.provider_config
+        if provider_config is None:
+            raise ValueError("Custom voice runs require a caller TTS provider")
+        speech_environment = SpeechEnvironment(
+            voice_seed=task_seed,
+            voice_id=provider_config.voice_id,
+            backchannel_min_threshold=audio_native_config.backchannel_min_threshold_ticks,
+            use_llm_backchannel=audio_native_config.use_llm_backchannel,
+            enable_interruptions=(
+                persona_config is not None
+                and persona_config.interrupt_tendency == InterruptTendency.INTERRUPTS
+            ),
+            channel_effects_config=synthesis.channel_effects_config,
+            source_effects_config=synthesis.source_effects_config,
+            speech_effects_config=speech_effects,
+        )
+        if persona is not None:
+            speech_environment.persona_name = persona.persona_id
     task_voice_settings.speech_environment = speech_environment
-    synthesis.provider = "saasr"
-    synthesis.provider_config = None
 
     user_instructions = str(task.user_scenario)
 
@@ -375,6 +396,14 @@ def build_voice_user(
             decision_model_args=decision.arguments(),
         )
 
+    chunk_size = (
+        audio_native_config.user_chunk_size
+        if saasr_session is not None
+        else round(
+            TELEPHONY_AUDIO_FORMAT.sample_rate
+            * audio_native_config.tick_duration_seconds
+        )
+    )
     user = VoiceStreamingUserSimulator(
         tools=user_tools,
         instructions=user_instructions,
@@ -382,7 +411,7 @@ def build_voice_user(
         llm_args=llm_args,
         voice_settings=task_voice_settings,
         **domain_kwargs,
-        chunk_size=audio_native_config.user_chunk_size,
+        chunk_size=chunk_size,
         wait_to_respond_threshold_other=audio_native_config.wait_to_respond_threshold_other_ticks,
         wait_to_respond_threshold_self=audio_native_config.wait_to_respond_threshold_self_ticks,
         backchannel_min_threshold=speech_environment.backchannel_min_threshold,
@@ -700,54 +729,59 @@ def _build_voice_orchestrator(
 
     settings = config.audio_native_config.saasr_config
     if settings is None:
-        raise ValueError("Voice evaluation requires a SAASR configuration")
-    source_id = language_context.canonical_task_id
-    identity = settings.preflight(domain, [source_id])
-    recorded = config.audio_native_config.saasr_identity
-    if recorded is not None and (
-        recorded["scenes"].get(source_id) != identity["scenes"][source_id]
-        or recorded["model_sha256"] != identity["model_sha256"]
-        or recorded.get("renderer_sources") != identity.get("renderer_sources")
-    ):
-        raise ValueError("SAASR resources changed after batch preflight")
-    scene = settings.scene_for(domain, source_id)
-    from realbench.voice.saasr_prepared import load_prepared_scene_path
-    from realbench.voice.saasr_worker import get_pool
+        if config.benchmark is not None:
+            raise ValueError(
+                "Benchmark voice evaluation requires a SAASR configuration"
+            )
+        saasr_session = None
+    else:
+        source_id = language_context.canonical_task_id
+        identity = settings.preflight(domain, [source_id])
+        recorded = config.audio_native_config.saasr_identity
+        if recorded is not None and (
+            recorded["scenes"].get(source_id) != identity["scenes"][source_id]
+            or recorded["model_sha256"] != identity["model_sha256"]
+            or recorded.get("renderer_sources") != identity.get("renderer_sources")
+        ):
+            raise ValueError("SAASR resources changed after batch preflight")
+        scene = settings.scene_for(domain, source_id)
+        from realbench.voice.saasr_prepared import load_prepared_scene_path
+        from realbench.voice.saasr_worker import get_pool
 
-    prepared_scene = load_prepared_scene_path(
-        settings, domain, source_id, identity, get_pool(settings).identities[0]
-    )
-    directory = (
-        audio_taps_dir.parent / "saasr"
-        if audio_taps_dir is not None
-        else Path("data/results/saasr-artifacts") / simulation_id
-    )
-    saasr_session = SaasrSession(
-        settings,
-        scene,
-        directory,
-        seed=turn_seed(seed, f"{domain}/{source_id}"),
-        language={
-            "en": "English",
-            "zh": "Chinese",
-            "ja": "Japanese",
-            "ko": "Korean",
-            "fr": "French",
-            "de": "German",
-            "es": "Spanish",
-            "pt": "Portuguese",
-            "it": "Italian",
-            "ru": "Russian",
-        }.get(language_context.language.split("-")[0], "Auto"),
-        identity=identity,
-        prepared_scene=prepared_scene,
-    )
-    register_cleanup(resources, "saasr_setup", saasr_session.close)
-    if (
-        recorded is not None
-        and recorded.get("workers") != saasr_session.pool.identities
-    ):
-        raise ValueError("SAASR worker software changed after batch preflight")
+        prepared_scene = load_prepared_scene_path(
+            settings, domain, source_id, identity, get_pool(settings).identities[0]
+        )
+        directory = (
+            audio_taps_dir.parent / "saasr"
+            if audio_taps_dir is not None
+            else Path("data/results/saasr-artifacts") / simulation_id
+        )
+        saasr_session = SaasrSession(
+            settings,
+            scene,
+            directory,
+            seed=turn_seed(seed, f"{domain}/{source_id}"),
+            language={
+                "en": "English",
+                "zh": "Chinese",
+                "ja": "Japanese",
+                "ko": "Korean",
+                "fr": "French",
+                "de": "German",
+                "es": "Spanish",
+                "pt": "Portuguese",
+                "it": "Italian",
+                "ru": "Russian",
+            }.get(language_context.language.split("-")[0], "Auto"),
+            identity=identity,
+            prepared_scene=prepared_scene,
+        )
+        register_cleanup(resources, "saasr_setup", saasr_session.close)
+        if (
+            recorded is not None
+            and recorded.get("workers") != saasr_session.pool.identities
+        ):
+            raise ValueError("SAASR worker software changed after batch preflight")
 
     agent = build_agent(
         config.effective_agent,

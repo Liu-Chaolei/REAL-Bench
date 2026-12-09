@@ -4,11 +4,13 @@ import argparse
 
 import pytest
 
-from realbench.adapters.registry import create_adapter
+from realbench.adapters.registry import create_adapter, get_adapter_class
 from realbench.agent.discrete_time_audio_native_agent import (
     DiscreteTimeAudioNativeAgent,
 )
 from realbench.cli import add_run_args
+from realbench.config import DEFAULT_OPENAI_LIVE_BACKEND_MODEL
+from realbench.data_model.live_config import LiveConfig
 from realbench.data_model.run_config import AudioNativeConfig
 from realbench.data_model.simulation import Info, Results, TextRunConfig, VoiceRunConfig
 
@@ -34,8 +36,8 @@ def saved_results(provider):
     }
 
 
-@pytest.mark.parametrize("provider", ["openai_live", "gemini"])
-def test_retired_provider_cannot_load_or_start(provider):
+def test_retired_provider_cannot_load_or_start():
+    provider = "gemini"
     with pytest.raises(ValueError, match="provider"):
         Results.model_validate(saved_results(provider))
     with pytest.raises(ValueError, match="provider"):
@@ -81,15 +83,42 @@ def test_saved_voice_trajectory_can_read_retired_yield_thresholds():
         AudioNativeConfig.model_validate(audio)
 
 
-def test_cli_exposes_current_providers_and_no_live_config():
+def test_openai_live_config_round_trips_and_resolves_adapter():
+    config = AudioNativeConfig(
+        provider="openai_live",
+        model="gpt-live-1",
+        live_config=LiveConfig(
+            backend_model="gpt-5.6-terra",
+            backend_reasoning_effort="low",
+        ),
+    )
+    assert config.model_dump()["live_config"]["backend_model"] == "gpt-5.6-terra"
+    assert get_adapter_class("openai_live").__name__ == "DiscreteTimeOpenAILiveAdapter"
+    default = AudioNativeConfig(provider="openai_live")
+    assert default.live_config.backend_model == DEFAULT_OPENAI_LIVE_BACKEND_MODEL
+    with pytest.raises(ValueError, match="live_config"):
+        create_adapter(
+            "openai_live",
+            tick_duration_ms=200,
+            model="gpt-live-1",
+        )
+
+
+def test_saved_live_trajectory_remains_readable():
+    saved = saved_results("openai_live")
+    results = Results.model_validate(saved)
+    assert results.info.audio_native_config.live_config.backend_model == (
+        "historical-backend"
+    )
+
+
+def test_cli_exposes_current_providers_and_live_config():
     parser = argparse.ArgumentParser()
     add_run_args(parser)
     actions = {action.dest: action for action in parser._actions}
     providers = actions["audio_native_provider"].choices
-    assert {"openai", "qwen_agent"} <= set(providers)
-    assert not {"gemini", "openai_live"} & set(providers)
-    assert (
-        not {"live_config", "retrieval_config", "retrieval_config_kwargs"}
-        & actions.keys()
-    )
+    assert {"openai", "openai_live", "qwen_agent"} <= set(providers)
+    assert "gemini" not in providers
+    assert "live_config" in actions
+    assert not {"retrieval_config", "retrieval_config_kwargs"} & actions.keys()
     assert VoiceRunConfig(audio_native_config=AudioNativeConfig(provider="openai"))

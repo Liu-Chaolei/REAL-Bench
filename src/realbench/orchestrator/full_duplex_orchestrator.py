@@ -48,6 +48,7 @@ from realbench.voice.utils.transcript_utils import compute_proportional_user_tra
 # Type variables for generic full-duplex orchestrator
 StreamingAgentT = TypeVar("StreamingAgentT", bound=FullDuplexAgent)
 StreamingUserT = TypeVar("StreamingUserT", bound=FullDuplexUser)
+USER_TURN_END_QUIET_TICKS = 3
 
 
 def _merge_final_live_transcript(ticks, final_live_transcript, final_media=None):
@@ -180,6 +181,10 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
             else None
         )
         self._watchdog_stall_requested = False
+        self._caller_speech_active = False
+        self._caller_quiet_ticks = 0
+        self._last_agent_activity_step = 0
+        self._nudges_sent = 0
 
         # Pending tool results: executed this tick, delivered to participant next tick.
         # This decouples tool execution from the audio/tick loop so that:
@@ -497,6 +502,37 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
 
         return " | ".join(parts)
 
+    USER_TURN_END_QUIET_TICKS = 3
+    AGENT_SILENCE_NUDGE_TICKS = 300
+    AGENT_SILENCE_NUDGE_LIMIT = 3
+    AGENT_SILENCE_NUDGE_TEXT = (
+        "Sorry, I didn't catch anything. Any update on my request?"
+    )
+
+    def _sync_caller_speech_signal(self) -> None:
+        signal = getattr(self.agent, "signal_caller_speech", None)
+        if signal is None:
+            return
+        talking = is_speaking(self.current_user_chunk)
+        if talking:
+            self._caller_quiet_ticks = 0
+            if not self._caller_speech_active:
+                self._caller_speech_active = True
+                signal(True)
+                if is_speaking(self.current_agent_chunk) or getattr(
+                    self.agent, "has_pending_output", False
+                ):
+                    cancel = getattr(self.agent, "cancel_in_progress_response", None)
+                    if cancel is not None:
+                        cancel()
+            return
+        if not self._caller_speech_active:
+            return
+        self._caller_quiet_ticks += 1
+        if self._caller_quiet_ticks >= USER_TURN_END_QUIET_TICKS:
+            self._caller_speech_active = False
+            signal(False)
+
     def step(self):
         """
         Perform one tick of full-duplex streaming communication.
@@ -511,6 +547,8 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
 
         if self.watchdog is not None and self.watchdog.config.enabled:
             self.watchdog.heartbeat(self.step_count, "tick")
+
+        self._sync_caller_speech_signal()
 
         runtime = getattr(self.environment, "scenario_runtime", None)
         communication_busy = bool(
@@ -534,6 +572,21 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                         else True
                     ),
                 )
+        if (
+            self.scenario_stages is not None
+            and not communication_busy
+            and self._nudges_sent < self.AGENT_SILENCE_NUDGE_LIMIT
+            and self.step_count - self._last_agent_activity_step
+            >= self.AGENT_SILENCE_NUDGE_TICKS
+        ):
+            nudge = getattr(self.user, "queue_scenario_input", None)
+            if nudge is not None:
+                nudge(
+                    f"silence_nudge_{self._nudges_sent}",
+                    self.AGENT_SILENCE_NUDGE_TEXT,
+                )
+                self._nudges_sent += 1
+                self._last_agent_activity_step = self.step_count
         if self.scenario_stages is not None and self.scenario_stages.transition_pending:
             busy = bool(self._tool_executor.pending) if self._tool_executor else False
             busy = busy or bool(
@@ -675,6 +728,8 @@ class FullDuplexOrchestrator(BaseOrchestrator[StreamingAgentT, StreamingUserT, T
                 self.tick_duration_seconds,
             )
         tick.agent_chunk = deepcopy(agent_chunk)
+        if agent_chunk is not None and (agent_chunk.content or agent_tool_calls):
+            self._last_agent_activity_step = self.step_count
         scene_audio = getattr(self.user, "saasr_session", None)
         if scene_audio is not None:
             scene_audio.record_sent(incoming_for_agent)

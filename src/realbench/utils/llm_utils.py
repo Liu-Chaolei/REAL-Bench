@@ -661,8 +661,21 @@ def _generate_once(
         "tools": tools_schema,
         "tool_choice": tool_choice,
         "kwargs": {
-            k: str(v) if not isinstance(v, (str, int, float, bool, type(None))) else v
-            for k, v in kwargs.items()
+            # Only record generation controls. Provider-specific kwargs can contain
+            # credentials in headers, nested bodies, URLs or client objects.
+            k: kwargs[k]
+            for k in (
+                "temperature",
+                "top_p",
+                "max_tokens",
+                "max_completion_tokens",
+                "reasoning_effort",
+                "seed",
+                "timeout",
+                "num_retries",
+            )
+            if k in kwargs
+            and isinstance(kwargs[k], (str, int, float, bool, type(None)))
         },
     }
     request_timestamp = datetime.now().isoformat()

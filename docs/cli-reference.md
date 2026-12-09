@@ -421,7 +421,7 @@ options:
                         0.2.
   --max-steps-seconds MAX_STEPS_SECONDS
                         Maximum conversation duration in seconds; 0 disables the
-                        limit. Default is 1200.
+                        limit. Default is 2400.
   --pcm-sample-rate PCM_SAMPLE_RATE
                         User simulator PCM synthesis sample rate. Default is 16000.
   --wait-to-respond-other WAIT_TO_RESPOND_OTHER

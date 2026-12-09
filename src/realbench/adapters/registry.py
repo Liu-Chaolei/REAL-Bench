@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from realbench.adapters.avartha_pipecat.config import AvarthaPipecatConfig
     from realbench.adapters.base import DiscreteTimeAdapter
     from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+    from realbench.data_model.live_config import LiveConfig
 
 
 class AdapterBehavior(BaseModel):
@@ -37,6 +38,7 @@ _ADAPTER_CLASSES = {
     "livekit": ("livekit.discrete_time_adapter", "LiveKitCascadedAdapter"),
     "nova": ("nova.discrete_time_adapter", "DiscreteTimeNovaAdapter"),
     "openai": ("openai.discrete_time_adapter", "DiscreteTimeOpenAIAdapter"),
+    "openai_live": ("openai.live_adapter", "DiscreteTimeOpenAILiveAdapter"),
     "phonic": ("phonic.discrete_time_adapter", "DiscreteTimePhonicAdapter"),
     "qwen": ("qwen.discrete_time_adapter", "DiscreteTimeQwenAdapter"),
     "qwen_agent": ("qwen_audio_agent.adapter", "DiscreteTimeQwenAgentAdapter"),
@@ -104,6 +106,7 @@ def create_adapter(
     language: Optional[str] = None,
     avartha_config: Optional["AvarthaPipecatConfig"] = None,
     qwen_agent_config: Optional["QwenAgentConfig"] = None,
+    live_config: Optional["LiveConfig"] = None,
 ) -> tuple["DiscreteTimeAdapter", str]:
     """Create a discrete-time adapter for the given provider.
 
@@ -124,6 +127,7 @@ def create_adapter(
         language: Resolved run language for supported provider hints. OpenAI
             input transcription retains its explicit transcription_language setting.
         avartha_config: Connection settings for a hosted Avartha agent.
+        live_config: Frontend and delegated backend settings for openai_live.
 
     Returns:
         Tuple of (adapter, resolved_model).
@@ -153,6 +157,21 @@ def create_adapter(
         )
 
     model = DEFAULT_AUDIO_NATIVE_MODELS[provider] if model is None else model
+    if provider == "openai_live":
+        if live_config is None:
+            raise ValueError("openai_live requires live_config")
+        return (
+            adapter_class(
+                tick_duration_ms=tick_duration_ms,
+                send_audio_instant=send_audio_instant,
+                model=model,
+                reasoning_effort=reasoning_effort,
+                config=live_config,
+                audio_format=audio_format,
+                trace_path=trace_path,
+            ),
+            model,
+        )
     if provider == "qwen_agent":
         return (
             create_registered_adapter(

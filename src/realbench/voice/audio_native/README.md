@@ -56,8 +56,14 @@ domain tools, and records the call's session ID on each simulation. See the
 [Avartha provider guide](../../adapters/avartha_pipecat/README.md) for the protocol,
 options, and live test setup.
 
-`openai_live` and `gemini` are retired. Saved results remain readable through
-the compatibility readers, while new runs and resume are rejected.
+`openai_live` uses the delegated GPT-Live-1 frontend/backend protocol.
+Install the `live` extra and select it with `--audio-native-provider openai_live`.
+Set `OPENAI_LIVE_BASE_URL` to `https://api.openai.com` for public Live or
+`https://routify-pub-realtime.alibaba-inc.com/protocol/openai` for the Router.
+Use the corresponding gateway key in `OPENAI_LIVE_API_KEY`. The frontend model
+is sent in the session configuration. The Router also receives it in the
+handshake query. Use `--live-config` to override backend or voice settings. `gemini` is retired; saved results remain readable
+through the compatibility readers, while new runs and resume are rejected.
 
 ## Adding a New Provider
 

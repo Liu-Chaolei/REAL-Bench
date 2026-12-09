@@ -214,7 +214,9 @@ class BaseRunConfig(RunSettings):
         if audio.transcription_language is not None and audio.provider != "openai":
             raise ValueError("transcription_language applies only to OpenAI Realtime")
         if audio.voice is not None and audio.provider != "openai":
-            raise ValueError("voice override is supported for openai")
+            raise ValueError(
+                "voice override is supported for openai; Live uses live_config.voice"
+            )
         if audio.provider == "livekit":
             from realbench.data_model.cascaded import CascadedConfigRequest
 
