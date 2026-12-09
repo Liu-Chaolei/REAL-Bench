@@ -1,4 +1,4 @@
-"""OpenAI Live V3 over WebRTC, with server-owned Responses delegation."""
+"""OpenAI Live V3 over WebSocket or WebRTC with configurable delegation."""
 
 import asyncio
 import audioop
@@ -37,6 +37,7 @@ from realbench.adapters.openai.events import (
     TimeoutEvent,
     parse_realtime_event,
 )
+from realbench.adapters.openai.live_client import LiveClientDelegation
 from realbench.adapters.openai.provider import (
     OpenAIRealtimeProvider,
     OpenAIVADConfig,
@@ -251,6 +252,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
         )
         base = (live_base_url or "https://api.openai.com").rstrip("/")
         api_root = base if base.endswith("/v1") else f"{base}/v1"
+        self._responses_url = f"{api_root}/responses"
+        self._client: LiveClientDelegation | None = None
         self._sessions_url = f"{api_root}/live/sessions"
         # Public Live selects the model in session.start. Routers also need
         # the query parameter to route the initial handshake.
@@ -394,6 +397,15 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             raise ConnectionError("Live data channel is not open")
         self._channel.send(json.dumps(event))
         self._record("sent", event)
+
+    async def _send_client_update(self, event: dict) -> None:
+        if self._ws_transport:
+            self._last_sent_event = event["type"]
+            self._last_sent_at = time.time()
+            await self._ws.send(json.dumps(event))
+            self._record("sent", event)
+        else:
+            self._send_event(event)
 
     def signal_caller_speech(self, active: bool) -> None:
         """Declare caller turn boundaries via the input-audio mute/unmute signals."""
@@ -607,7 +619,7 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             for tool in super()._format_tools_for_api(tools)
         ]
 
-    def _build_session(self, system_prompt: str, tools: list[Tool]) -> dict:
+    def _backend_settings(self, system_prompt: str, tools: list[Tool]) -> dict:
         responses = {
             "model": self.config.backend_model,
             "instructions": self.config.render_backend_prompt(system_prompt),
@@ -626,6 +638,12 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             responses["max_output_tokens"] = self.config.backend_max_output_tokens
         if self.config.backend_verbosity is not None:
             responses["text"] = {"verbosity": self.config.backend_verbosity}
+        return responses
+
+    def _build_session(self, system_prompt: str, tools: list[Tool]) -> dict:
+        delegation = {"type": self.config.delegation_mode}
+        if self.config.delegation_mode == "responses":
+            delegation["responses"] = self._backend_settings(system_prompt, tools)
         voice = (
             {"id": self.config.voice}
             if self.config.voice.startswith("voice_")
@@ -641,7 +659,7 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                 },
                 "output": {"voice": voice},
             },
-            "delegation": {"type": "responses", "responses": responses},
+            "delegation": delegation,
         }
 
     async def _create_offer(self) -> RTCSessionDescription:
@@ -677,6 +695,17 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             self._trace = self.trace_path.open("a", encoding="utf-8", buffering=1)
         try:
             session = self._build_session(system_prompt, tools)
+            if self.config.delegation_mode == "client":
+                settings = self._backend_settings(system_prompt, tools)
+                self._client = LiveClientDelegation(
+                    self._responses_url,
+                    self.api_key,
+                    settings,
+                    self._events,
+                    self._send_client_update,
+                    self._record,
+                )
+                self._record("client_backend_configuration", settings)
             self._record("configuration", session)
             if self._ws_transport:
                 start = {
@@ -766,7 +795,13 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             self._frame_clamped_outputs += 1
 
     def backend_history_summary(self) -> dict:
-        """Report tool-output volume against the backend's server-side caps."""
+        """Report tool-output volume for the selected delegation mode."""
+        if self._client is not None:
+            return {
+                "delegation_mode": "client",
+                "tool_output_items": self._client.tool_output_items,
+                "tool_output_bytes": self._client.tool_output_bytes,
+            }
         return {
             "tool_output_items": self._backend_output_items,
             "tool_output_bytes": self._backend_output_bytes,
@@ -829,6 +864,9 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
     async def send_tool_result(
         self, call_id: str, result: str, request_response: bool = True
     ) -> None:
+        if self._client is not None:
+            self._client.tool_result(call_id, _compact_tool_output(result))
+            return
         if call_id in self._aborted_tool_calls:
             logger.warning("Ignoring tool result for aborted call {}", call_id)
             return
@@ -905,6 +943,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                 )
             ]
         if event_type == "session.output_transcript.delta":
+            if self._client is not None:
+                self._client.transcript_delta("assistant", data)
             return [
                 LiveTranscriptDelta(
                     type="response.output_audio_transcript.delta",
@@ -915,6 +955,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                 )
             ]
         if event_type == "session.input_transcript.delta":
+            if self._client is not None:
+                self._client.transcript_delta("user", data)
             return [
                 LiveInputTranscriptDelta(
                     type=event_type,
@@ -925,6 +967,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                 )
             ]
         if event_type == "session.delegation.created":
+            if self._client is not None:
+                self._client.delegate(data)
             self.delegation_count += 1
         elif event_type == "session.closed" and not self._closing:
             self._log_transport_evidence(
@@ -1145,6 +1189,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             queued_events=self._events.qsize(),
         )
         try:
+            if self._client is not None:
+                await self._client.close()
             if self._started.is_set() and not self._closed.is_set():
                 try:
                     self._send_event({"type": "session.close"})

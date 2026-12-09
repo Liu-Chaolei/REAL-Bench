@@ -345,7 +345,7 @@ def add_run_args(parser):
         default=None,
         help=(
             f"JSON config for openai_live: backend_model (default {DEFAULT_OPENAI_LIVE_BACKEND_MODEL}), "
-            "voice, and optional frontend_prompt/backend_prompt overrides."
+            "delegation_mode (responses or client), voice, and optional frontend_prompt/backend_prompt overrides."
         ),
     )
     parser.add_argument(

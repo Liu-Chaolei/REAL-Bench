@@ -44,6 +44,7 @@ class LiveConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    delegation_mode: Literal["responses", "client"] = "responses"
     backend_model: str = DEFAULT_OPENAI_LIVE_BACKEND_MODEL
     backend_reasoning_effort: (
         Literal["none", "low", "medium", "high", "xhigh", "max"] | None

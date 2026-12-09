@@ -748,3 +748,181 @@ def test_live_trace_redacts_credentials_without_mutating_session():
     }
     assert trace["event"]["detail"] == "echo [REDACTED]"
     assert session["client_secret"]["value"] == "example-ephemeral"
+
+
+def test_client_delegation_tool_roundtrip_and_next_turn(monkeypatch):
+    import httpx
+
+    async def run():
+        settings = LiveConfig(delegation_mode="client", backend_model="gpt-5.6-terra")
+        provider = _provider(settings, reasoning_effort="medium")
+        provider._ws_transport = True
+        provider._ws = _FakeWS()
+        provider._loop = asyncio.get_running_loop()
+        provider._started.set()
+        tools = [Tool(lookup_contact)]
+        prompt = "SYSTEM POLICY"
+        reference = _provider(
+            settings.model_copy(update={"delegation_mode": "responses"}), "medium"
+        )
+        expected = reference._build_session(prompt, tools)
+        await provider.configure_session(prompt, tools, None)
+        session = provider._ws.sent[0]["session"]
+        assert session == {**expected, "delegation": {"type": "client"}}
+        requests = []
+        updates = asyncio.Queue()
+        original_send = provider._client.send
+
+        async def send(event):
+            await original_send(event)
+            updates.put_nowait(event)
+
+        provider._client.send = send
+        giant = "a" * 80000
+
+        async def post(url, *, json):
+            import copy
+
+            assert url == provider._responses_url
+            assert {
+                k: json[k] for k in expected["delegation"]["responses"]
+            } == expected["delegation"]["responses"]
+            requests.append(copy.deepcopy(json["input"]))
+            if len(requests) == 1:
+                output = [
+                    {"type": "reasoning", "encrypted_content": "opaque", "summary": []}
+                ] + [
+                    {
+                        "type": "function_call",
+                        "call_id": key,
+                        "name": "lookup_contact",
+                        "arguments": "{}",
+                    }
+                    for key in ["one", "two"]
+                ]
+            else:
+                output = [
+                    {
+                        "type": "message",
+                        "role": "assistant",
+                        "content": [{"type": "output_text", "text": "Done."}],
+                    }
+                ]
+            return httpx.Response(
+                200, json={"id": "resp", "status": "completed", "output": output}
+            )
+
+        monkeypatch.setattr(provider._client.http, "post", post)
+
+        def transcript(speaker, delta, start):
+            provider._normalize_event(
+                {
+                    "type": f"session.{speaker}_transcript.delta",
+                    "delta": delta,
+                    "start_ms": start,
+                    "end_ms": start + 10,
+                    "audio_position_bytes": 0,
+                }
+            )
+
+        def delegate(identifier, time):
+            provider._normalize_event(
+                {
+                    "type": "session.delegation.created",
+                    "delegation": {"id": identifier, "target": "client"},
+                    "offset_ms": time,
+                }
+            )
+
+        try:
+            transcript("output", "Hello.", 0)
+            delegate("d1", 40)
+            await asyncio.sleep(0)
+            transcript("input", "Look", 20)
+            transcript("input", " up.", 40)
+            transcript("input", "Second request.", 120)
+            delegate("d1", 40)
+            delegate("d2", 140)
+            async with asyncio.timeout(3):
+                for key in ["one", "two"]:
+                    (event,) = provider._normalize_event(await provider._events.get())
+                    assert event.call_id == key
+                await provider.send_tool_result("two", "second")
+                await provider.send_tool_result("two", "duplicate")
+                assert len(requests) == 1
+                await provider.send_tool_result("one", giant)
+                for key in ["d1", "d2"]:
+                    event = await updates.get()
+                    assert (
+                        event["type"],
+                        event["delegation_id"],
+                        event["content"],
+                    ) == ("session.commentary.append", key, "Done.")
+            assert len(requests) == 3
+            assert requests[0] == [
+                {"role": "assistant", "content": "Hello."},
+                {"role": "user", "content": "Look up."},
+            ]
+            assert requests[1][-2:] == [
+                {"type": "function_call_output", "call_id": "one", "output": giant},
+                {"type": "function_call_output", "call_id": "two", "output": "second"},
+            ]
+            assert requests[1][2]["encrypted_content"] == "opaque"
+            assert requests[2][-1] == {"role": "user", "content": "Second request."}
+            assert provider.backend_history_summary()["tool_output_items"] == 2
+            await _flush_ws_sends()
+            assert [event["type"] for event in provider._ws.sent] == [
+                "session.start",
+                "session.commentary.append",
+                "session.commentary.append",
+            ]
+        finally:
+            await provider._client.close()
+        assert provider._client.worker.done()
+
+    asyncio.run(run())
+
+
+def test_client_commentary_preserves_long_unicode_reply():
+    from realbench.adapters.openai.live_client import _commentary_parts
+
+    reply = "这是测试🌿" * 120 + " followed by English." * 100
+    parts = list(_commentary_parts(reply))
+    assert "".join(parts) == reply
+    assert all(0 < len(part.encode()) <= 500 for part in parts)
+
+
+def test_client_surfaces_backend_failure_without_speaking_or_executing(monkeypatch):
+    import httpx
+
+    from realbench.adapters.openai.live_client import LiveClientDelegation
+
+    async def run():
+        events = asyncio.Queue()
+        client = LiveClientDelegation(
+            "https://router.invalid/v1/responses",
+            "fake-private-key",
+            {},
+            events,
+            None,
+            lambda *_: None,
+        )
+
+        async def failed_post(*args, **kwargs):
+            return httpx.Response(429, text="rate limit fake-private-key")
+
+        monkeypatch.setattr(client.http, "post", failed_post)
+        try:
+            client.transcript_delta("user", {"start_ms": 0, "delta": "lookup"})
+            client.delegate(
+                {"offset_ms": 10, "delegation": {"id": "d", "target": "client"}}
+            )
+            event = await asyncio.wait_for(events.get(), timeout=1)
+            assert event["error"]["code"] == "live_client_backend_failed"
+            assert "429" in event["error"]["message"]
+            assert client.key not in event["error"]["message"]
+            assert client.pending == {}
+        finally:
+            await client.close()
+
+    asyncio.run(run())

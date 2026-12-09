@@ -64,6 +64,18 @@ Use the corresponding gateway key in `OPENAI_LIVE_API_KEY`. The frontend model
 is sent in the session configuration. The Router also receives it in the
 handshake query. Use `--live-config` to override backend or voice settings.
 
+The default `delegation_mode` is `responses`. To run the client-managed
+comparison, add `--live-config '{"delegation_mode":"client"}'` to the same
+command and choose a fresh `--save-to` directory. The client calls
+`/v1/responses` on the Live gateway with its existing key. Both modes share
+the frontend and backend prompts, tool schemas, model and reasoning settings.
+In client mode, REAL-Bench builds the backend context from Live's input and
+output transcript deltas, executes calls through the Gaia2 runner, and keeps
+full tool results in the backend history. Live receives the backend's final
+answer tagged with the delegation ID. Audio taps record the transcript used
+for each request and its associated response and tool call IDs.
+See the [OpenAI client delegation guide](https://developers.openai.com/api/docs/guides/live-delegation?delegation-mode=client).
+
 For Compact three-stage v3, run from the repository root and pass
 `--played-audio-asr-config examples/played-audio-asr.compact-three-stage-v3.json`.
 This loads the reviewed vocabulary for each stage into playback ASR. The
