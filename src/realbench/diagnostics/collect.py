@@ -179,8 +179,15 @@ class EvidenceRecorder:
                 ["backend"],
                 event_id="request:" + message.id,
             )
+        from realbench.diagnostics.execution.provenance import stage_at_time
+
+        started = self.now()
+        stage, _ = stage_at_time(
+            getattr(getattr(self, "stage_tracker", None), "rows", []), started
+        )
         return {
-            "started": self.now(),
+            "started": started,
+            "stage": stage,
             "kind": kind,
             "app": app,
             "before": before,
@@ -209,6 +216,7 @@ class EvidenceRecorder:
                 result=content,
                 error=result.error,
                 started=token["started"],
+                stage=token.get("stage"),
                 ended=self.now(),
                 before_frame=token["before"],
                 after_frame=after,
@@ -670,6 +678,9 @@ def finalize_evidence(orchestrator, simulation, recorder, directory):
     from realbench.diagnostics.execution.order import with_journal_order
 
     evidence = with_journal_order(evidence, simulation)
+    from realbench.diagnostics.execution.provenance import with_execution_provenance
+
+    evidence = with_execution_provenance(evidence, simulation)
     try:
         evidence.audio = collect_audio(media_simulation, directory, orchestrator)
     except Exception as exc:

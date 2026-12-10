@@ -164,14 +164,19 @@ def test_save_failure_never_starts_a_grader(monkeypatch):
 
 @pytest.mark.parametrize("concurrency", [1, 3])
 @pytest.mark.parametrize("state_status", [None, "complete", "partial"])
+@pytest.mark.parametrize("mode", ["event", "window_graph"])
 def test_state_drain_overlaps_outcomes_and_independent_metrics(
-    monkeypatch, tmp_path, concurrency, state_status
+    monkeypatch, tmp_path, concurrency, state_status, mode
 ):
     """Final evidence is fixed; only state waits, and persistent is graded once."""
     from realbench.diagnostics.intent.io import write_json
     from realbench.diagnostics.state.capture import CAPTURE_VERSION
     from realbench.diagnostics.state.projector import PROJECTOR_VERSION
     from realbench.diagnostics.state.semantic import INTERPRETATION_PROTOCOL_VERSION
+    from realbench.diagnostics.state.window_graph import (
+        GRAPH_METRIC_VERSION,
+        GRAPH_VERSION,
+    )
 
     sealed, release, independent, outcomes = (Event() for _ in range(4))
     context = ContextVar("test_grading_context")
@@ -182,7 +187,7 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
             pass
 
     class Worker:
-        def __init__(self, task, recorder, config, directory, **kwargs):
+        def __init__(self, task, recorder, config, directory, *args, **kwargs):
             self.directory = directory
 
         def start(self):
@@ -201,8 +206,14 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
                     self.directory / "state_interaction.json",
                     {
                         "status": state_status,
-                        "projector_version": PROJECTOR_VERSION,
-                        "interpretation_protocol_version": INTERPRETATION_PROTOCOL_VERSION,
+                        "projector_version": GRAPH_VERSION
+                        if mode == "window_graph"
+                        else PROJECTOR_VERSION,
+                        "interpretation_protocol_version": GRAPH_VERSION
+                        if mode == "window_graph"
+                        else INTERPRETATION_PROTOCOL_VERSION,
+                        "version": GRAPH_METRIC_VERSION,
+                        "initial_graph_key": None,
                     },
                 )
 
@@ -235,6 +246,12 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     monkeypatch.setattr("realbench.diagnostics.collect.EvidenceRecorder", Recorder)
     monkeypatch.setattr("realbench.diagnostics.collect.finalize_evidence", collect)
     monkeypatch.setattr("realbench.diagnostics.state.sidecar.StateShadowWorker", Worker)
+    monkeypatch.setattr(
+        "realbench.diagnostics.state.window_worker.WindowGraphWorker", Worker
+    )
+    monkeypatch.setattr(
+        "realbench.diagnostics.state.window_graph.tool_definitions", lambda _: {}
+    )
     monkeypatch.setattr("realbench.runner.simulation.evaluate_simulation", formal)
     monkeypatch.setattr(
         "realbench.metrics.active.persistent_task.evaluator.score_persistent_task",
@@ -255,6 +272,7 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
             diagnostics_dir=tmp_path / "diagnostics",
             metrics_config={
                 "measures": ["state_interaction", "persistent_task", "voice"],
+                "state_management": mode,
                 "state_sidecar": "online_full",
                 "metric_concurrency": concurrency,
             },
@@ -343,6 +361,7 @@ def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
         diagnostics_dir=tmp_path / "diagnostics",
         metrics_config={
             "measures": ["state_interaction", "intent", "conciseness"],
+            "state_management": "event",
             "state_sidecar": "online_full",
             "state_sidecar_stability_seconds": 0,
             "max_requests": 2,

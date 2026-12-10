@@ -165,6 +165,7 @@ def run_simulation(
         recorder = EvidenceRecorder(
             orchestrator.environment, orchestrator.task, diagnostics_dir / "evidence"
         )
+        recorder.stage_tracker = getattr(orchestrator, "scenario_stages", None)
         recorder.metrics_config = metrics_config.model_dump(mode="json")
         recorder.communicate_scoring = communicate_scoring.model_dump(mode="json")
         if recorder.communicate_scoring.get("judge"):

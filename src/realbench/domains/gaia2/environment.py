@@ -90,6 +90,7 @@ class Gaia2Environment(Environment):
             tools.reply_assertion = partial(
                 check_replies, recorded_simulation, reply_stages, semantic_scoring
             )
+        tools.calendar_attendee_task = task
         from realbench.domains.gaia2.tools import location_aliases, normalize_arguments
 
         aliases = location_aliases(tools.source_snapshot)

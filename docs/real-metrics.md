@@ -187,6 +187,25 @@ their existing timeline-based membership.
 Execution evaluates business WRITE attempts. Tool choice is one-to-one F1;
 parameters use all reference checker units; order uses projected dependency edges
 and actual call-start times; effects use executing app states after each operation.
+WRITE attempts are matched across the complete trial. The stage active at call
+start is descriptive context, not a restriction on which requirement the call can
+satisfy. Later corrections can match earlier requirements; missing or conflicting
+stage labels do not invalidate otherwise usable execution evidence. Results record
+execution stages separately from matched requirement stages.
+Explicit object-ID references can narrow tied optimal assignments when one endpoint
+is uniquely matched and its actual recorded receipt identifies the other. This
+retains the original maximum-cardinality/parameter-match objective and one-to-one
+assignment; it never chooses based on desirable order, effect scores, stage proximity
+or a new judge. Conflicting hints retain the baseline candidates and are reported.
+Without sufficient object evidence, ambiguous matches remain ambiguous. Calendar
+preservation checks use uniquely matched actual source calls even if completed late;
+the source request's stage does not constrain the old call's execution stage.
+Reference arguments may also bind to actual environment-event receipts sealed from
+the same trial journal. Event ID, tool name, success and earlier execution must be
+verified; duplicate or absent evidence remains uncertain. A complete observed journal
+without the prerequisite means it was not performed. Oracle replay results never
+substitute for actual receipts. Saved rescoring can enrich old evidence from its
+original matching trajectory without rewriting its manifest.
 Parameter comparison applies a tool-specific equivalence allowlist from
 `execution/realbench_extensions.json`: omitted/null email attachments mean an empty
 list, known mail-folder names are case-insensitive, contact creation defaults
@@ -195,6 +214,16 @@ file modes. Nullable recipient/CC/attendee collections use their documented
 empty-list defaults. A missing reference field still stays unspecified; this
 does not equate null and empty values across arbitrary tools. Raw values remain
 in checks, with `tool_argument_equivalence` and normalized comparison fields.
+Calendar attendee membership uses the shared, reviewed per-event catalog
+`domains/gaia2/calendar_attendee_rules.json` for empty/null/omitted oracle lists:
+unspecified membership is unconstrained, explicitly empty lists remain empty,
+solo/exclusion constraints retain their respective scope, and existing events
+preserve the actual identified prior list. Initial restoration uses reviewed
+snapshot membership. These checks apply to parameters, stored effects and ENV
+goals. Missing prior-event evidence is unavailable. Task request and argument
+hashes prevent silent reuse after source edits. Other lists retain complete
+unordered membership comparison. Native null/omission still means `[]`; this
+technical default by itself does not imply a task requirement.
 For Messages/Chats group creation, member comparison also ignores the exact
 `current_user_id` recorded in that call's own app before-frame. It preserves
 the tool's minimum input length, retains every other member and records the

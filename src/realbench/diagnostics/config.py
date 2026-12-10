@@ -88,6 +88,19 @@ class ModelProfile(BaseModel):
         return self
 
 
+class ExecutionCorrespondenceConfig(BaseModel):
+    """Optional evidence-based disambiguation; failures retain program matching."""
+
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    timeout_seconds: float = Field(default=120.0, gt=0)
+    total_timeout_seconds: float = Field(default=245.0, gt=0)
+    max_retries: int = Field(default=1, ge=0, le=3)
+    retry_delay_seconds: float = Field(default=1.0, ge=0)
+    max_characters: int = Field(default=200000, ge=1)
+    max_output_tokens: int = Field(default=24000, ge=256)
+
+
 class MetricsConfig(BaseModel):
     """One frozen diagnostic profile, separate from the evaluated model."""
 
@@ -133,6 +146,9 @@ class MetricsConfig(BaseModel):
         ModelProfile,
     ] = Field(default_factory=dict)
     conciseness: FeedbackConfig = Field(default_factory=FeedbackConfig)
+    execution_correspondence: ExecutionCorrespondenceConfig = Field(
+        default_factory=ExecutionCorrespondenceConfig
+    )
 
     api_config_dir: str | None = None
     api_judge_role: Literal["JUDGE", "USER"] = "JUDGE"

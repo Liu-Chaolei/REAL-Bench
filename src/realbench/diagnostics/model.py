@@ -80,6 +80,12 @@ class _RequestGuard:
                         "Could not save expired diagnostic attempt: %s", path.name
                     )
 
+    def discard(self):
+        """Fence a completed failed request without relabeling its audit record."""
+        with self.lock:
+            self.expired = True
+            self.pending.clear()
+
 
 def _is_timeout_error(error: BaseException) -> bool:
     """Recognize timeout wrappers without retrying unrelated provider errors."""
@@ -218,7 +224,7 @@ class DiagnosticJsonModel:
         """Whether a valid cached response file exists for one request."""
         return self.cache_path(prompt, schema).is_file()
 
-    def _complete_once(self, prompt, schema, *, validate=None):
+    def _complete_once(self, prompt, schema, *, validate=None, bounded_options=None):
         from realbench.data_model.message import UserMessage
         from realbench.utils.llm_utils import extract_json_from_llm_response, generate
 
@@ -226,6 +232,10 @@ class DiagnosticJsonModel:
             raise ValueError("diagnostic_input_too_long")
         profile = self.config.profile(self.role)
         response_format = self._response_format(schema, profile)
+        if bounded_options is not None:
+            # One transport request per caller-owned attempt. Local validation
+            # remains authoritative even without provider JSON Schema support.
+            response_format = {"type": "json_object"}
         path = self.cache_path(prompt, schema)
         identity = path.stem
         if path.exists():
@@ -238,6 +248,8 @@ class DiagnosticJsonModel:
                 return row["output"]
         args = profile.arguments()
         args.setdefault("timeout", self.config.timeout_seconds)
+        if bounded_options is not None:
+            args.update(bounded_options, num_retries=0, response_validation_retries=0)
         # The diagnostic transport chooses this value centrally. A provider
         # profile must not accidentally pass a second response_format argument.
         args.pop("response_format", None)
@@ -390,6 +402,60 @@ class DiagnosticJsonModel:
                     attempt + 1,
                     self.TIMEOUT_RETRIES,
                 )
+
+    def complete_bounded_sync(
+        self, prompt, schema, *, timeout_seconds, max_output_tokens, validate=None
+    ):
+        """One bounded attempt, with no nested retries or late cache publication.
+
+        A provider that ignores its deadline cannot block scoring or process
+        exit. Its daemon worker is fenced from publishing a late result. Retry
+        policy belongs to the caller; an expired attempt is never retried while
+        its transport may still be running.
+        """
+        from queue import Empty, Queue
+
+        guard = _RequestGuard(deferred=True)
+        outcome = Queue(maxsize=1)
+
+        def run():
+            token = _request_guard.set(guard)
+            try:
+                result = self._complete_once(
+                    prompt,
+                    schema,
+                    validate=validate,
+                    bounded_options={
+                        # Leave transport teardown time before the outer
+                        # deadline so a finished timeout can safely retry.
+                        "timeout": max(
+                            0.001, timeout_seconds - min(5.0, timeout_seconds * 0.05)
+                        ),
+                        "max_tokens": max_output_tokens,
+                    },
+                )
+                outcome.put((result, None))
+            except BaseException as exc:
+                outcome.put((None, exc))
+            finally:
+                _request_guard.reset(token)
+
+        threading.Thread(target=run, daemon=True, name="diagnostic-bounded").start()
+        try:
+            result, error = outcome.get(timeout=timeout_seconds)
+        except Empty:
+            guard.expire()
+            error = TimeoutError("Diagnostic outer deadline; late result discarded")
+            error.transport_still_running = True
+            raise error from None
+        if error is not None:
+            # The worker completed with this error. Preserve its provider_error
+            # or invalid_response attempt record; expire() is only for a request
+            # that outlived the caller's deadline.
+            guard.discard()
+            raise error
+        guard.commit()
+        return result
 
     async def complete(self, prompt, schema):
         """Run with an outer deadline and retry one provider timeout."""
