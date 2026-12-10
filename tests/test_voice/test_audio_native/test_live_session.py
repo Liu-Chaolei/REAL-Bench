@@ -143,13 +143,15 @@ def test_disabled_turn_signaling_sends_nothing() -> None:
     assert provider._ws.sent == []
 
 
-def test_barge_cancel_sends_response_cancel_and_tolerates_rejection() -> None:
+def test_barge_advises_frontend_and_tolerates_legacy_cancel_rejection() -> None:
     async def run() -> None:
         provider = _ws_provider(0.3)
         provider._loop = asyncio.get_running_loop()
         provider.cancel_in_progress_response()
         await _flush_ws_sends()
-        assert [event["type"] for event in provider._ws.sent] == ["response.cancel"]
+        assert [event["type"] for event in provider._ws.sent] == [
+            "session.instructions.append"
+        ]
         assert (
             provider._normalize_event(
                 {
@@ -754,7 +756,11 @@ def test_client_delegation_tool_roundtrip_and_next_turn(monkeypatch):
     import httpx
 
     async def run():
-        settings = LiveConfig(delegation_mode="client", backend_model="gpt-5.6-terra")
+        settings = LiveConfig(
+            delegation_mode="client",
+            caller_boundary_mode="signalled",
+            backend_model="gpt-5.6-terra",
+        )
         provider = _provider(settings, reasoning_effort="medium")
         provider._ws_transport = True
         provider._ws = _FakeWS()
@@ -792,9 +798,15 @@ def test_client_delegation_tool_roundtrip_and_next_turn(monkeypatch):
             import copy
 
             assert url == provider._responses_url
-            assert {
-                k: json[k] for k in expected["delegation"]["responses"]
-            } == expected["delegation"]["responses"]
+            reference_settings = expected["delegation"]["responses"]
+            for key, value in reference_settings.items():
+                if key == "instructions":
+                    assert json[key].startswith(value)
+                elif key == "tools":
+                    assert json[key][:-1] == value
+                    assert json[key][-1]["name"] == "deliver_partial_result"
+                else:
+                    assert json[key] == value
             requests.append(copy.deepcopy(json["input"]))
             if len(requests) == 1:
                 output = [
@@ -953,7 +965,7 @@ def test_client_collects_one_complete_caller_turn(monkeypatch):
 
         async def reply(identifier):
             requests.append([dict(msg) for msg in client.history])
-            return identifier
+            return identifier, identifier
 
         monkeypatch.setattr(client, "_reply", reply)
 
@@ -992,6 +1004,164 @@ def test_client_collects_one_complete_caller_turn(monkeypatch):
                 }
             ]
             assert requests[1][-1]["content"] == "Move the photos."
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("delayed", [False, True])
+@pytest.mark.parametrize("audio_only", [True, False])
+def test_client_includes_completed_correction_with_tool_output(delayed, audio_only):
+    import httpx
+
+    from realbench.adapters.openai.live_client import LiveClientDelegation
+
+    async def run():
+        events, replies = asyncio.Queue(), asyncio.Queue()
+        requests = []
+
+        async def post(url, *, json):
+            requests.append(list(json["input"]))
+            if len(requests) == 1:
+                output = [
+                    {
+                        "type": "function_call",
+                        "name": "lookup",
+                        "call_id": "t",
+                        "arguments": "{}",
+                    }
+                ]
+            else:
+                output = [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": "Rail subtotal."}],
+                    }
+                ]
+            return httpx.Response(200, json={"status": "completed", "output": output})
+
+        client = LiveClientDelegation(
+            "https://router.invalid",
+            "test",
+            {},
+            events,
+            replies.put,
+            lambda *_: None,
+            audio_only=audio_only,
+        )
+
+        def turn(id, t, text):
+            if not audio_only:
+                client.caller_speech(True)
+            client.transcript_delta("user", {"start_ms": t, "delta": text})
+            client.delegate(
+                {"offset_ms": t, "delegation": {"id": id, "target": "client"}}
+            )
+            client._finish_caller_turn()
+
+        try:
+            client.http.post = post
+            turn("total", 1, "All expenses")
+            assert (await asyncio.wait_for(events.get(), 1))["call_id"] == "t"
+            if delayed:
+                if not audio_only:
+                    client.caller_speech(True)
+                client.transcript_delta(
+                    "user", {"start_ms": 5, "delta": "Only rail expenses"}
+                )
+
+                def delayed_delegation():
+                    client.delegate(
+                        {
+                            "offset_ms": 5,
+                            "delegation": {"id": "rail", "target": "client"},
+                        }
+                    )
+                    client._finish_caller_turn()
+
+                asyncio.get_running_loop().call_later(0.02, delayed_delegation)
+            else:
+                turn("rail", 5, "Only rail expenses")
+            client.tool_result("t", "ledger")
+            assert (await asyncio.wait_for(replies.get(), 1))["delegation_id"] == "rail"
+            assert len(requests) == 2
+            assert requests[-1][-2:] == [
+                {"type": "function_call_output", "call_id": "t", "output": "ledger"},
+                {"role": "user", "content": "Only rail expenses"},
+            ]
+            assert replies.empty() and client.tool_output_items == 1
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "final, expected",
+    [("第二项结果", ["第一项结果", "第二项结果"]), ("###DELIVERED###", ["第一项结果"])],
+)
+def test_backend_decides_delivery_count(final, expected):
+    import httpx
+
+    from realbench.adapters.openai.live_client import LiveClientDelegation
+
+    async def run():
+        events, updates = asyncio.Queue(), asyncio.Queue()
+        client = LiveClientDelegation(
+            "url", "key", {}, events, updates.put, lambda *_: None, audio_only=True
+        )
+        inputs = []
+
+        async def post(url, *, json):
+            inputs.append(list(json["input"]))
+            output = (
+                [
+                    {
+                        "type": "function_call",
+                        "call_id": "b",
+                        "name": "lookup",
+                        "arguments": "{}",
+                    },
+                    {
+                        "type": "function_call",
+                        "call_id": "p",
+                        "name": "deliver_partial_result",
+                        "arguments": '{"text": "第一项结果"}',
+                    },
+                ]
+                if len(inputs) == 1
+                else [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": final}],
+                    }
+                ]
+            )
+            return httpx.Response(200, json={"status": "completed", "output": output})
+
+        client.http.post = post
+        try:
+            client.transcript_delta("user", {"start_ms": 5, "delta": "请分项报结果"})
+            client.delegate(
+                {"offset_ms": 10, "delegation": {"id": "d", "target": "client"}}
+            )
+            first = await asyncio.wait_for(updates.get(), 1)
+            assert first["content"] == expected[0]
+            assert len(inputs) == 1 and (await events.get())["name"] == "lookup"
+            client.tool_result("b", "done")
+            async with asyncio.timeout(1):
+                while client.busy:
+                    await asyncio.sleep(0)
+            rest = [updates.get_nowait()] if not updates.empty() else []
+            assert [first["content"], *(e["content"] for e in rest)] == expected
+            assert len({e["event_id"] for e in [first, *rest]}) == len(expected)
+            assert updates.empty() and events.empty() and client.tool_output_items == 1
+            assert [
+                m["call_id"]
+                for m in inputs[1]
+                if m.get("type") == "function_call_output"
+            ] == ["b", "p"]
         finally:
             await client.close()
 

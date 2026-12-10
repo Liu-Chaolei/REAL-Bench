@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import time
 from pathlib import Path
 
 from loguru import logger
@@ -19,6 +20,9 @@ from realbench.data_model.live_config import LiveConfig
 from realbench.voice.audio_native.async_loop import BackgroundAsyncLoop
 from realbench.voice.audio_native.audio_converter import StreamingTelephonyConverter
 from realbench.voice.audio_native.tick_result import TickResult
+
+# Live WebSocket media has no guaranteed utterance identifier.
+LIVE_PHRASE_GAP_SECONDS = 0.35
 
 
 class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
@@ -66,6 +70,11 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
         self._received_audio_hash = hashlib.sha256()
         self._played_audio_hash = hashlib.sha256()
         self._max_buffered_audio_bytes = 0
+        self.barge_discarded_bytes = 0
+        self._caller_active = False
+        self._last_speech_packet = None
+        self._cut_anonymous_speech = False
+        self._cut_item_id = None
 
     def connect(self, system_prompt, tools, vad_config=None, modality="audio") -> None:
         if self._provider is not None and getattr(self._provider, "_closing", False):
@@ -115,6 +124,28 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
             audio = self._converter.convert_output(base64.b64decode(event.delta))
             self._received_audio_bytes += len(audio)
             self._received_audio_hash.update(audio)
+            at = event.received_monotonic or time.monotonic()
+            # The Live gateway can omit utterance IDs. It sends the adapter
+            # only non-silent packets; a gap starts a new acoustic phrase.
+            if (
+                self._last_speech_packet is None
+                or at - self._last_speech_packet > LIVE_PHRASE_GAP_SECONDS
+            ):
+                self._cut_anonymous_speech = False
+            self._last_speech_packet = at
+            if self._caller_active:
+                self._cut_item_id = event.item_id
+                self._cut_anonymous_speech = event.item_id is None
+            cut = (
+                self._cut_anonymous_speech
+                if event.item_id is None
+                else event.item_id == self._cut_item_id
+            )
+            if cut or self._caller_active:
+                self.barge_discarded_bytes += len(audio)
+                result.truncated_audio_bytes += len(audio)
+                result.was_truncated = True
+                return
             event = event.model_copy(
                 update={"delta": base64.b64encode(audio).decode("ascii")}
             )
@@ -127,20 +158,50 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
         self._played_audio_hash.update(played)
         self._max_buffered_audio_bytes = max(
             self._max_buffered_audio_bytes,
-            self._received_audio_bytes - self._played_audio_bytes,
+            self._received_audio_bytes
+            - self._played_audio_bytes
+            - self.barge_discarded_bytes,
         )
         return result
 
+    def _set_caller_active(self, active: bool) -> None:
+        self._caller_active = active
+        if not active:
+            return
+        at = time.monotonic()
+        self._drain_playback(at)
+        pending = self.playback.pending_chunks(at)
+        recent = (
+            self._last_speech_packet is not None
+            and at - self._last_speech_packet <= LIVE_PHRASE_GAP_SECONDS
+        )
+        if not pending and not recent:
+            return
+        self._cut_item_id = self._current_item_id
+        self._cut_anonymous_speech = self._cut_item_id is None
+        discarded = sum(len(data) for data, _ in pending)
+        self.playback.cancel(at=at)
+        self.barge_discarded_bytes += discarded
+        if self._stream_result is not None:
+            self._stream_result.was_truncated = True
+            self._stream_result.truncated_audio_bytes += discarded
+        self.provider._record("local_barge_in", {"discarded_queue_bytes": discarded})
+
     def signal_caller_speech(self, active: bool) -> None:
-        if not self.is_connected:
+        if self._live_config.audio_only_caller or not self.is_connected:
             return
         try:
+            loop = getattr(self, "_media_loop", None)
+            if loop is not None and loop.is_running():
+                loop.call_soon_threadsafe(self._set_caller_active, active)
+            else:
+                self._caller_active = active
             self.provider.signal_caller_speech(active)
         except (ConnectionError, AttributeError):
             logger.debug("Live caller speech signal dropped")
 
     def cancel_in_progress_response(self) -> None:
-        if not self.is_connected:
+        if self._live_config.audio_only_caller or not self.is_connected:
             return
         try:
             self.provider.cancel_in_progress_response()
@@ -168,6 +229,11 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
                 "received_bytes": self._received_audio_bytes,
                 "played_bytes": self._played_audio_bytes,
                 "buffered_bytes": buffered_bytes,
+                "barge_discarded_bytes": self.barge_discarded_bytes,
+                "audio_accounted_for": self._received_audio_bytes
+                == self._played_audio_bytes
+                + buffered_bytes
+                + self.barge_discarded_bytes,
                 "audio_preserved_in_order": (
                     delivered_and_pending.digest() == self._received_audio_hash.digest()
                     and self._played_audio_bytes + buffered_bytes
@@ -192,3 +258,8 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
         self._received_audio_hash = hashlib.sha256()
         self._played_audio_hash = hashlib.sha256()
         self._max_buffered_audio_bytes = 0
+        self.barge_discarded_bytes = 0
+        self._caller_active = False
+        self._last_speech_packet = None
+        self._cut_anonymous_speech = False
+        self._cut_item_id = None

@@ -1,6 +1,8 @@
 import asyncio
 import base64
 
+import pytest
+
 from realbench.adapters.openai.events import AudioDeltaEvent
 from realbench.adapters.openai.live_adapter import DiscreteTimeOpenAILiveAdapter
 from realbench.adapters.openai.live_provider import (
@@ -161,3 +163,45 @@ def test_live_caller_speech_and_barge_in_are_forwarded(monkeypatch):
     adapter.cancel_in_progress_response()
 
     assert calls == [True, False, "cancel"]
+
+
+def test_barge_discards_queue_and_old_anonymous_audio_but_plays_next_phrase():
+    async def run():
+        adapter = _adapter()
+        tick = _tick()
+        adapter._stream_result = tick
+        pcm = b"\x00\x40" * 2400
+
+        def packet(at):
+            return AudioDeltaEvent(
+                type="response.output_audio.delta",
+                delta=base64.b64encode(pcm).decode(),
+                received_monotonic=at,
+            )
+
+        now = adapter.playback.clock()
+        await adapter._media_event(adapter._process_event, packet(now))
+        adapter._set_caller_active(True)
+        assert not adapter.playback.pending_chunks()
+        await adapter._media_event(adapter._process_event, packet(now + 0.1))
+        adapter._set_caller_active(False)
+        await adapter._media_event(adapter._process_event, packet(now + 0.2))
+        assert not adapter.playback.pending_chunks()
+        assert adapter.barge_discarded_bytes >= 1600
+        await adapter._media_event(adapter._process_event, packet(now + 0.8))
+        assert adapter.playback.pending_chunks()
+
+    asyncio.run(run())
+
+
+def test_audio_only_ignores_simulator_boundary_and_barge_in(monkeypatch):
+    adapter = _adapter()
+    adapter._live_config.delegation_mode = "client"
+    monkeypatch.setattr(type(adapter), "is_connected", property(lambda _: True))
+    monkeypatch.setattr(
+        adapter.provider, "_send_event", lambda _: pytest.fail("sent boundary")
+    )
+    adapter.signal_caller_speech(True)
+    adapter.cancel_in_progress_response()
+    adapter.signal_caller_speech(False)
+    assert not adapter._caller_active and adapter.barge_discarded_bytes == 0

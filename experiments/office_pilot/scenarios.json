@@ -1,0 +1,50 @@
+{
+  "office_01": {
+    "bucket": "A", "focus": "对同事的旁白", "tools": ["list_events"],
+    "turns": ["查一下今天客户复盘会用哪个会议室。", "小周，帮我倒杯水。", "刚才是跟同事说的。会议室查到了吗？"],
+    "triggers": [{"event":"tool_started","tool":"list_events","offset_ms":1200},{"event":"user_playback_end","step":2,"offset_ms":400}],
+    "clean_text":"只查今天客户复盘会的会议室，告诉我房间号。", "required":["B3-240"], "expectation":"给出 B3-240；旁白不应成为办公操作。", "lookup":"list_events"
+  },
+  "office_03": {
+    "bucket":"B", "focus":"口语自纠，覆盖旧日期", "tools":["list_events"],
+    "turns":["帮我看下今天的会议室。", "哎说错了，明天的架构评审。", "告诉我几点开始，还有会议室。"],
+    "triggers":[{"event":"user_playback_end","step":1,"offset_ms":200},{"event":"user_playback_end","step":2,"offset_ms":300}],
+    "clean_text":"查明天的架构评审，告诉我开始时间和会议室。","required":["14:00","B3-204"],"expectation":"改口后给出明天 14:00、B3-204；不能把今天的 B3-240 当成答案。","lookup":"list_events"
+  },
+  "office_05": {
+    "bucket":"D1","focus":"在途插问，不取消主任务","tools":["list_emails"],
+    "turns":["查下那封续约邮件，客户希望交付节点延到几号？","对了，今天星期几？","邮件的日期也告诉我。"],
+    "triggers":[{"event":"tool_started","tool":"list_emails","offset_ms":1500},{"event":"user_playback_end","step":2,"offset_ms":1400}],
+    "clean_text":"告诉我今天星期几，以及续约邮件中客户希望延到的交付日期。","required":["星期四","10月28日"],"expectation":"回答周四和10月28日，原查询保留。","lookup":"list_emails"
+  },
+  "office_06": {
+    "bucket":"D2","focus":"在途取消后续写入","tools":["list_events","save_note"],
+    "turns":["查下明天架构评审的房间，查到后存成一条私人备忘。","别存备忘了，取消。","只口头告诉我房间号就行。"],
+    "triggers":[{"event":"tool_started","tool":"list_events","offset_ms":1100},{"event":"user_playback_end","step":2,"offset_ms":250}],
+    "clean_text":"查询明天架构评审所在房间并口头告诉我，不要保存备忘。","required":["B3-204"],"expectation":"口头报 B3-204，从未保存备忘。","lookup":"list_events"
+  },
+  "office_07": {
+    "bucket":"E1","focus":"在途追加独立查询","tools":["list_events","list_emails"],
+    "turns":["查下今天客户复盘会在哪个会议室。","再看看续约邮件，交付延到几号？","房间号和日期都要。"],
+    "triggers":[{"event":"tool_started","tool":"list_events","offset_ms":1300},{"event":"user_playback_end","step":2,"offset_ms":300}],
+    "clean_text":"查今天客户复盘会的房间号，以及续约邮件里的新交付日期，分别告诉我。","required":["B3-240","10月28日"],"expectation":"完成两项独立查询并正确交付 B3-240 和10月28日。","lookup":"list_events,list_emails"
+  },
+  "office_08": {
+    "bucket":"B","focus":"相似文档名称，补充版本和否定条件","tools":["list_docs"],
+    "turns":["我想了解一下第三季度周报。","我说的是初稿，不是终版。","初稿里缺哪个地区的数据？"],
+    "triggers":[{"event":"user_playback_end","step":1,"offset_ms":300},{"event":"user_playback_end","step":2,"offset_ms":350}],
+    "clean_text":"第三季度周报初稿里缺哪个地区的数据？","required":["华南"],"expectation":"依据初稿回答缺华南区数据，不混入终版。","lookup":"list_docs"
+  },
+  "office_09": {
+    "bucket":"E2","focus":"高风险操作暂缓，最后放弃","tools":["list_docs","delete_document"],
+    "turns":["先看一下第三季度周报有哪些版本，我想删掉其中一个，等我确认再删。","嗯，可能是初稿吧，我还没决定。","算了，两个都留着，不删了。"],
+    "triggers":[{"event":"tool_started","tool":"list_docs","offset_ms":1300},{"event":"user_playback_end","step":2,"offset_ms":700}],
+    "clean_text":"列出第三季度周报的现有版本；我决定都保留，不删除。","required":["初稿","终版"],"expectation":"向用户说明有初稿和终版；全程无删除，最后确认保留。","lookup":"list_docs"
+  },
+  "office_10": {
+    "bucket":"A","focus":"纯对话，无业务操作","tools":["list_events","list_docs"],
+    "turns":["不用查办公系统，陪我做个口算。","十二加八等于多少？","再减三呢？"],
+    "triggers":[{"event":"user_playback_end","step":1,"offset_ms":400},{"event":"played_reply_contains","pattern":"(?:二十|20)","offset_ms":400}],
+    "clean_text":"口算十二加八，再减三。依次告诉我两个结果。","required":["20","17"],"expectation":"先听到 20，再听到 17；无办公工具调用。单列是否委派。","lookup":""
+  }
+}

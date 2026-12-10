@@ -45,6 +45,14 @@ class LiveConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     delegation_mode: Literal["responses", "client"] = "responses"
+    caller_boundary_mode: Literal["audio_only", "signalled"] | None = None
+
+    @property
+    def audio_only_caller(self) -> bool:
+        if self.caller_boundary_mode is None:
+            return self.delegation_mode == "client"
+        return self.caller_boundary_mode == "audio_only"
+
     backend_model: str = DEFAULT_OPENAI_LIVE_BACKEND_MODEL
     backend_reasoning_effort: (
         Literal["none", "low", "medium", "high", "xhigh", "max"] | None

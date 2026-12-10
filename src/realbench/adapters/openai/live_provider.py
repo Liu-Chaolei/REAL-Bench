@@ -409,6 +409,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
 
     def signal_caller_speech(self, active: bool) -> None:
         """Declare caller turn boundaries via the input-audio mute/unmute signals."""
+        if self.config.audio_only_caller:
+            return
         if self._client is not None and self._loop is not None:
             self._loop.call_soon_threadsafe(self._client.caller_speech, active)
         delay = self.config.turn_end_unmute_delay_seconds
@@ -436,19 +438,16 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
             self._loop.call_later(delay, self._resume_input_after_blip)
 
     def cancel_in_progress_response(self) -> None:
-        """Ask the frontend to stop its in-flight turn (caller barge-in).
-
-        Some gateways reject ``response.cancel`` as an unknown event; the
-        rejection is advisory and is swallowed in ``_normalize_event``.
-        """
-        if not self._ws_transport or self._ws is None or self._ws_closed:
+        """Notify Live of a caller interruption without cancelling backend work."""
+        if self.config.audio_only_caller or not self.is_connected:
             return
-        try:
-            self._send_event(
-                {"type": "response.cancel", "event_id": "event_cancel_barge"}
-            )
-        except ConnectionError:
-            pass
+        self._send_event(
+            {
+                "type": "session.instructions.append",
+                "delegation_id": None,
+                "content": "The caller just interrupted the spoken reply. Stop that utterance now, listen to the caller, and respond to their new turn before continuing any unfinished report.",
+            }
+        )
 
     def _resume_input_after_blip(self) -> None:
         if self._input_muted is not True or self._ws is None or self._ws_closed:
@@ -706,8 +705,9 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                     self._events,
                     self._send_client_update,
                     self._record,
+                    audio_only=self.config.audio_only_caller,
                 )
-                self._record("client_backend_configuration", settings)
+                self._record("client_backend_configuration", self._client.settings)
             self._record("configuration", session)
             if self._ws_transport:
                 start = {
@@ -795,6 +795,11 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
         self._backend_output_items += 1
         if clamped:
             self._frame_clamped_outputs += 1
+
+    @property
+    def client_backend_busy(self) -> bool:
+        """Whether a client delegation is queued or awaiting its backend."""
+        return self._client is not None and self._client.busy
 
     def backend_history_summary(self) -> dict:
         """Report tool-output volume for the selected delegation mode."""
@@ -941,6 +946,10 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                     {
                         "type": "response.output_audio.delta",
                         "delta": data["audio"],
+                        "item_id": data.get("item_id") or data.get("response_id"),
+                        "received_monotonic": data.get(
+                            "received_monotonic", time.monotonic()
+                        ),
                     }
                 )
             ]
@@ -1135,7 +1144,13 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                         {"type": "session.output_audio.delta", "audio_bytes": len(pcm)},
                     )
                     self._events.put_nowait(
-                        {"type": "live.media.audio", "audio": data["delta"]}
+                        {
+                            "type": "live.media.audio",
+                            "audio": data["delta"],
+                            "item_id": data.get("item_id"),
+                            "response_id": data.get("response_id"),
+                            "received_monotonic": time.monotonic(),
+                        }
                     )
                 else:
                     self._accept_event(data)
