@@ -768,7 +768,15 @@ def test_client_delegation_tool_roundtrip_and_next_turn(monkeypatch):
         expected = reference._build_session(prompt, tools)
         await provider.configure_session(prompt, tools, None)
         session = provider._ws.sent[0]["session"]
-        assert session == {**expected, "delegation": {"type": "client"}}
+        assert "say every candidate's distinguishing name" in session["instructions"]
+        assert (
+            "say every candidate's distinguishing name" not in expected["instructions"]
+        )
+        assert session == {
+            **expected,
+            "instructions": settings.render_frontend_prompt(prompt),
+            "delegation": {"type": "client"},
+        }
         requests = []
         updates = asyncio.Queue()
         original_send = provider._client.send
@@ -922,6 +930,68 @@ def test_client_surfaces_backend_failure_without_speaking_or_executing(monkeypat
             assert "429" in event["error"]["message"]
             assert client.key not in event["error"]["message"]
             assert client.pending == {}
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+
+
+def test_client_collects_one_complete_caller_turn(monkeypatch):
+    from realbench.adapters.openai import live_client
+
+    async def run():
+        monkeypatch.setattr(live_client, "TRANSCRIPT_TAIL_SECONDS", 0.01)
+        requests = []
+        replies = asyncio.Queue()
+
+        async def send(event):
+            await replies.put(event)
+
+        client = live_client.LiveClientDelegation(
+            "https://router.invalid", "test", {}, asyncio.Queue(), send, lambda *_: None
+        )
+
+        async def reply(identifier):
+            requests.append([dict(msg) for msg in client.history])
+            return identifier
+
+        monkeypatch.setattr(client, "_reply", reply)
+
+        def delegate(identifier, cutoff):
+            client.delegate(
+                {
+                    "delegation": {"target": "client", "id": identifier},
+                    "offset_ms": cutoff,
+                }
+            )
+
+        def say(t, text):
+            client.transcript_delta("user", {"start_ms": t, "delta": text})
+
+        try:
+            client.caller_speech(True)
+            say(100, "Identify the countries")
+            delegate("first", 200)
+            await asyncio.sleep(0)
+            assert not requests
+            client.caller_speech(False)
+            say(260, " and each country's youngest contact.")
+            delegate("same-turn", 260)
+            client.caller_speech(True)
+            say(400, "Move the photos.")
+            delegate("second", 450)
+            client.caller_speech(False)
+            async with asyncio.timeout(1):
+                assert (await replies.get())["content"] == "first"
+                assert (await replies.get())["content"] == "second"
+            assert len(requests) == 2
+            assert requests[0] == [
+                {
+                    "role": "user",
+                    "content": "Identify the countries and each country's youngest contact.",
+                }
+            ]
+            assert requests[1][-1]["content"] == "Move the photos."
         finally:
             await client.close()
 

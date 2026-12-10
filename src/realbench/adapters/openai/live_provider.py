@@ -409,6 +409,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
 
     def signal_caller_speech(self, active: bool) -> None:
         """Declare caller turn boundaries via the input-audio mute/unmute signals."""
+        if self._client is not None and self._loop is not None:
+            self._loop.call_soon_threadsafe(self._client.caller_speech, active)
         delay = self.config.turn_end_unmute_delay_seconds
         if delay < 0 or not self._ws_transport:
             return
@@ -502,10 +504,10 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
         }
 
     async def connect(self) -> None:
+        self._loop = asyncio.get_running_loop()
         if self._ws_transport:
             if self._ws is not None or self._closing:
                 raise RuntimeError("Create a new Live provider for each session")
-            self._loop = asyncio.get_running_loop()
             self._ws = await websockets.connect(
                 self._sessions_url.replace("https://", "wss://", 1),
                 additional_headers={"Authorization": f"Bearer {self.api_key}"},

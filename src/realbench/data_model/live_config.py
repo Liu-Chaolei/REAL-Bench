@@ -71,6 +71,12 @@ class LiveConfig(BaseModel):
             if self.frontend_prompt is None
             else self.frontend_prompt
         )
+        if self.delegation_mode == "client":
+            base += (
+                "\n\nWhen the backend asks the caller to choose among named alternatives, "
+                "say every candidate's distinguishing name or label aloud before asking "
+                "which one they mean. Keep the names even when shortening the reply."
+            )
         if not self.append_system_prompt or not system_prompt:
             return base
         return "\n\n".join(

@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -18,6 +19,19 @@ def _commentary_parts(text: str) -> Iterator[str]:
         text = text[cut:]
     if text:
         yield text
+
+
+# Allow the last input-transcript deltas to arrive after caller playback ends.
+TRANSCRIPT_TAIL_SECONDS = 0.6
+
+
+@dataclass
+class _CallerTurn:
+    end: asyncio.Future[int] = field(
+        default_factory=lambda: asyncio.get_running_loop().create_future()
+    )
+    first_user_ms: int | None = None
+    last_user_ms: int = -1
 
 
 class LiveClientDelegation:
@@ -46,15 +60,42 @@ class LiveClientDelegation:
         self.last_cutoff = -1
         self.history: list[dict] = []
         self.seen: set[str] = set()
-        self.requests: asyncio.Queue[tuple[str, int]] = asyncio.Queue()
+        self.requests: asyncio.Queue[tuple[str, int, _CallerTurn | None]] = (
+            asyncio.Queue()
+        )
+        self.caller_turn: _CallerTurn | None = None
+        self.tail_timer: asyncio.TimerHandle | None = None
         self.worker: asyncio.Task | None = None
         self.pending: dict[str, asyncio.Future[str]] = {}
         self.seen_calls: set[str] = set()
         self.tool_output_bytes = 0
         self.tool_output_items = 0
 
+    def _finish_caller_turn(self) -> None:
+        if self.tail_timer is not None:
+            self.tail_timer.cancel()
+            self.tail_timer = None
+        if self.caller_turn is not None and not self.caller_turn.end.done():
+            self.caller_turn.end.set_result(self.caller_turn.last_user_ms)
+
+    def caller_speech(self, active: bool) -> None:
+        """Bind delegations to the currently playing caller turn on the provider loop."""
+        if active:
+            self._finish_caller_turn()
+            self.caller_turn = _CallerTurn()
+        elif self.caller_turn is not None and not self.caller_turn.end.done():
+            if self.tail_timer is None:
+                self.tail_timer = asyncio.get_running_loop().call_later(
+                    TRANSCRIPT_TAIL_SECONDS, self._finish_caller_turn
+                )
+
     def transcript_delta(self, role: str, data: dict) -> None:
         if data["delta"]:
+            turn = self.caller_turn
+            if role == "user" and turn is not None and not turn.end.done():
+                if turn.first_user_ms is None:
+                    turn.first_user_ms = data["start_ms"]
+                turn.last_user_ms = max(turn.last_user_ms, data["start_ms"])
             self.transcript.append((data["start_ms"], role, data["delta"]))
             self.updated.set()
 
@@ -65,7 +106,15 @@ class LiveClientDelegation:
         identifier = delegation["id"]
         if identifier not in self.seen:
             self.seen.add(identifier)
-            self.requests.put_nowait((identifier, data["offset_ms"]))
+            cutoff = data["offset_ms"]
+            turn = self.caller_turn
+            if (
+                turn is not None
+                and turn.first_user_ms is not None
+                and cutoff < turn.first_user_ms
+            ):
+                turn = None
+            self.requests.put_nowait((identifier, cutoff, turn))
             if self.worker is None:
                 self.worker = asyncio.create_task(self._run())
 
@@ -101,14 +150,25 @@ class LiveClientDelegation:
 
     async def _run(self) -> None:
         while True:
-            identifier, cutoff = await self.requests.get()
+            identifier, cutoff, turn = await self.requests.get()
             try:
-                messages = await self._take_transcript(cutoff)
+                # The server offset can land halfway through a spoken request.
+                # Use Live transcript timestamps (not the local PCM clock) to
+                # include the rest of this turn without taking the following one.
+                through = max(cutoff, await turn.end) if turn is not None else cutoff
+                if turn is not None and through <= self.last_cutoff:
+                    self.record(
+                        "client_delegation_covered",
+                        {"delegation_id": identifier, "offset_ms": cutoff},
+                    )
+                    continue
+                messages = await self._take_transcript(through)
                 self.record(
                     "client_delegation",
                     {
                         "delegation_id": identifier,
                         "offset_ms": cutoff,
+                        "transcript_through_ms": through,
                         "input": messages,
                     },
                 )
@@ -219,6 +279,7 @@ class LiveClientDelegation:
             pending.set_result(result)
 
     async def close(self) -> None:
+        self._finish_caller_turn()
         if self.worker is not None:
             self.worker.cancel()
             await asyncio.gather(self.worker, return_exceptions=True)
