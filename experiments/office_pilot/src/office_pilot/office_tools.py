@@ -1,8 +1,11 @@
 """Local office fixtures. All changes affect only this call's in-memory database."""
 
 import copy
+from datetime import UTC, datetime
 
 from realbench.environment.tool import Tool
+
+from .crud import draft_and_crud_tools
 
 
 def office_tools(db):
@@ -44,10 +47,34 @@ def office_tools(db):
                 return {"ok": True, "title": doc["title"]}
         return {"ok": False, "error": "文档不存在"}
 
-    return {
+    def move_meeting(event_id: str, start_time: str) -> dict:
+        """Reschedule an existing meeting by ID to a local ISO datetime."""
+        when = datetime.fromisoformat(start_time)
+        for meeting in db["events"]:
+            if meeting["id"] == event_id and meeting["status"] == "scheduled":
+                meeting["start_time"] = when.isoformat()
+                return {"ok": True, "event": copy.deepcopy(meeting)}
+        return {"ok": False, "error": "未找到有效会议"}
+
+    def System__get_current_time() -> dict:
+        """Read the office fixture's UTC clock as Unix seconds."""
+        now = datetime.fromisoformat(db["mock_now"]).replace(tzinfo=UTC)
+        return {"ok": True, "current_timestamp": int(now.timestamp())}
+
+    registry = draft_and_crud_tools(db) | {
         fn.__name__: Tool(fn)
-        for fn in (list_events, list_emails, list_docs, save_note, delete_document)
+        for fn in (
+            list_events,
+            list_emails,
+            list_docs,
+            save_note,
+            delete_document,
+            move_meeting,
+            System__get_current_time,
+        )
     }
+    registry["get_expense_report"] = expense_tool(db)
+    return registry
 
 
 def expense_tool(db):

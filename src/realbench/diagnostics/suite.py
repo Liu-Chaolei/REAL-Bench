@@ -69,6 +69,7 @@ def evaluate_evidence(
     precomputed=None,
     budget=None,
     dependencies=None,
+    execution_adapter=None,
 ):
     """Score frozen evidence, waiting only for each measure's own dependencies."""
     directory = Path(directory)
@@ -119,7 +120,9 @@ def evaluate_evidence(
                     evaluate_call(evidence, config, output / "intent", budget)
                 )
             elif measure == "execution":
-                if evidence.domain != "gaia2":
+                if execution_adapter is not None:
+                    result = execution_adapter(task, evidence)
+                elif evidence.domain != "gaia2":
                     result = {
                         "status": "not_applicable",
                         "reason": "domain_adapter_not_implemented",

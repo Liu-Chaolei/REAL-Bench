@@ -61,6 +61,10 @@ def main(argv=None):
     )
     asr.add_argument("directory", type=Path)
 
+    scoring = commands.add_parser("score", help="Stage 5: grade saved office calls")
+    for option in ("cases", "live", "output", "metrics-config"):
+        scoring.add_argument("--" + option, type=Path, required=True)
+    scoring.add_argument("--task-ids", nargs="+")
     inputs_asr = commands.add_parser(
         "score-input-asr", help="Compare caller TTS text with Live input transcripts"
     )
@@ -99,6 +103,14 @@ def main(argv=None):
         from .transcribe_playback import observe
 
         asyncio.run(observe(args.directory))
+    elif args.command == "score":
+        from .input_asr import report
+        from .score import score
+
+        summary = score(
+            args.cases, args.live, args.output, args.metrics_config, args.task_ids
+        )
+        report(args.live, args.output / "input_asr.json", summary["cases"])
     elif args.command == "score-input-asr":
         from .input_asr import report
 

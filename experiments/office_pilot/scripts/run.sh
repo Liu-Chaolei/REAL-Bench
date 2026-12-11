@@ -14,6 +14,8 @@ seeds_dir=
 cases_dir=
 text_output=
 live_dir=
+metrics_config="$repo_dir/examples/office-metrics.yaml"
+scores_dir=
 
 # Stage 0: generate and review seeds. Stage 1: prepare timed audio.
 theme='差旅报销，重点考察查询中改口，以及用户对同事说旁白后继续查询'
@@ -36,6 +38,7 @@ help_message='Usage: run.sh --stage N [--stop_stage M] [--exp_dir DIR] [options]
   2  Run text gate            --cases_dir DIR --text_output FILE
   3  Run voice calls          --cases_dir DIR --case_id ID --live_dir DIR
   4  Transcribe playback      --live_dir DIR --case_id ID
+  5  Grade saved calls        --metrics_config FILE --scores_dir DIR --cases_dir DIR --live_dir DIR
 
 No stage runs by default. A range includes both ends. With no case_id, stage 3
 runs all prepared cases and stage 4 transcribes all recordings under live_dir.
@@ -53,7 +56,7 @@ run_step() {
 
 # Preserve the original direct subcommand interface.
 case "${1:-}" in
-    generate-seeds|prepare-scenarios|text-gate|run-live|transcribe-playback|score-input-asr)
+    generate-seeds|prepare-scenarios|text-gate|run-live|transcribe-playback|score|score-input-asr)
         run_step "$@"
         exit 0
         ;;
@@ -67,8 +70,8 @@ if [[ $stage == -1 && $stop_stage == -1 ]]; then
 fi
 if [[ $stage == -1 ]]; then stage=0; fi
 if [[ $stop_stage == -1 ]]; then stop_stage=$stage; fi
-if ! [[ $stage =~ ^[0-4]$ && $stop_stage =~ ^[0-4]$ ]] || ((stage > stop_stage)); then
-    echo "Expected 0 <= stage <= stop_stage <= 4; got $stage..$stop_stage" >&2
+if ! [[ $stage =~ ^[0-5]$ && $stop_stage =~ ^[0-5]$ ]] || ((stage > stop_stage)); then
+    echo "Expected 0 <= stage <= stop_stage <= 5; got $stage..$stop_stage" >&2
     exit 2
 fi
 
@@ -76,6 +79,7 @@ seeds_dir=${seeds_dir:-"$exp_dir/seeds"}
 cases_dir=${cases_dir:-"$exp_dir/cases"}
 text_output=${text_output:-"$exp_dir/text_gate.jsonl"}
 live_dir=${live_dir:-"$exp_dir/live"}
+scores_dir=${scores_dir:-"$exp_dir/scores"}
 resume_args=()
 case "$resume" in
     true) resume_args+=(--resume) ;;
@@ -131,4 +135,11 @@ if ((stage <= 4 && stop_stage >= 4)); then
         [[ -f $file ]] || { echo "Missing recording: $file" >&2; exit 1; }
         run_step transcribe-playback "${file%/call.wav}"
     done
+fi
+
+if ((stage <= 5 && stop_stage >= 5)); then
+    ids=()
+    if [[ -n $case_id ]]; then ids=(--task-ids "$case_id"); fi
+    run_step score --cases "$cases_dir" --live "$live_dir" --output "$scores_dir" \
+        --metrics-config "$metrics_config" "${ids[@]}"
 fi

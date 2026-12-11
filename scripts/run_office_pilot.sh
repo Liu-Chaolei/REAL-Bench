@@ -14,6 +14,8 @@ Usage: scripts/run_office_pilot.sh [options]
   --num-tasks N           Take the first N selected cases
   --save-to DIR           Output directory; default: data/results/$RUN_NAME (timestamped if unset)
   --dry-run               Show selected cases and commands without starting providers
+  --stage 5               Grade an existing --save-to directory (no voice calls)
+  --metrics-config FILE   Stage 5 judge configuration
 Runs stage 3 (calls), then stage 4 (played-audio ASR). Log: DIR.launcher.log
 EOF
 }
@@ -25,6 +27,8 @@ cases_dir="${REALBENCH_DATA_DIR:-data}/realbench/domains/office_pilot"
 output=
 limit=
 dry_run=false
+stage=
+metrics=examples/office-metrics.yaml
 ids=()
 while (($#)); do
     case "$1" in
@@ -38,6 +42,8 @@ while (($#)); do
             [[ $# -gt 0 && $1 != -* ]] || die "--task-ids requires at least one ID"
             while (($#)) && [[ $1 != -* ]]; do ids+=("$1"); shift; done ;;
         --dry-run) dry_run=true; shift ;;
+        --stage) stage=${2:?missing stage}; [[ $stage == 5 ]] || die "Use the office recipe for other individual stages"; shift 2 ;;
+        --metrics-config) metrics=${2:?missing metrics config}; shift 2 ;;
         --help|-h) usage; exit 0 ;;
         *) die "Unknown option: $1 (see --help)" ;;
     esac
@@ -68,18 +74,25 @@ if [[ -n $limit ]]; then
     [[ $limit =~ ^[1-9][0-9]*$ ]] || die "--num-tasks requires a positive integer"
     ids=("${ids[@]:0:limit}")
 fi
+if [[ $stage == 5 && -z $output && -z ${RUN_NAME:-} ]]; then die "Stage 5 requires --save-to DIR or RUN_NAME"; fi
 output=${output:-data/results/${RUN_NAME:-office-pilot-$agent-$(date +%Y%m%d-%H%M%S)}}
 declare -A seen=()
 for id in "${ids[@]}"; do
     [[ $id != */* && $id != . && $id != .. && -f "$cases_dir/$id/case.json" ]] || die "Unknown office task: $id"
     [[ -z ${seen[$id]+x} ]] || die "Duplicate office task: $id"
     seen[$id]=1
-    [[ ! -e "$output/live/$id" ]] || die "Existing call: $output/live/$id. Choose a new --save-to."
+    [[ $stage == 5 || ! -e "$output/live/$id" ]] || die "Existing call: $output/live/$id. Choose a new --save-to."
 done
 
 if ! "$dry_run"; then
     mkdir -p -- "$(dirname -- "$output")"
     exec > >(tee -a -- "$output.launcher.log") 2>&1
+fi
+if [[ $stage == 5 ]]; then
+    echo "Grade saved calls | Cases: $cases_dir | Tasks: ${ids[*]} | Output: $output"
+    command=(experiments/office_pilot/scripts/run.sh score --cases "$cases_dir" --live "$output/live" --output "$output/scores" --metrics-config "$metrics" --task-ids "${ids[@]}")
+    if "$dry_run"; then printf '%q ' "${command[@]}"; printf '\n'; else "${command[@]}"; fi
+    exit 0
 fi
 echo "Agent: $agent | Cases: $cases_dir | Tasks: ${ids[*]} | Output: $output"
 for stage in 3 4; do

@@ -1020,6 +1020,7 @@ def test_client_includes_completed_correction_with_tool_output(delayed, audio_on
     async def run():
         events, replies = asyncio.Queue(), asyncio.Queue()
         requests = []
+        boundary = []
 
         async def post(url, *, json):
             requests.append(list(json["input"]))
@@ -1047,7 +1048,7 @@ def test_client_includes_completed_correction_with_tool_output(delayed, audio_on
             {},
             events,
             replies.put,
-            lambda *_: None,
+            lambda kind, payload: boundary.append((kind, payload)),
             audio_only=audio_only,
         )
 
@@ -1091,6 +1092,20 @@ def test_client_includes_completed_correction_with_tool_output(delayed, audio_on
                 {"role": "user", "content": "Only rail expenses"},
             ]
             assert replies.empty() and client.tool_output_items == 1
+            sent = [row for kind, row in boundary if kind == "client_backend_request"]
+            ack = [row for kind, row in boundary if kind == "client_backend"]
+            assert len(sent) == len(ack) == len(requests)
+            for request, receipt, history in zip(sent, ack, requests, strict=True):
+                assert receipt["request_sequence"] == request["request_sequence"]
+                assert receipt["new_delegation_ids"] == [
+                    item["delegation_id"] for item in request["inputs"]
+                ]
+                for item in request["inputs"]:
+                    start = item["history_start"]
+                    assert (
+                        item["messages"]
+                        == history[start : start + len(item["messages"])]
+                    )
         finally:
             await client.close()
 

@@ -1,0 +1,10 @@
+# Separate inference and grading; all judges use the existing shared role configuration.
+measures: [intent, execution, voice, state_interaction, conciseness, persistent_task]
+api_config_dir: config
+state_management: window_graph
+state_sidecar: "off"
+concurrency: 2
+max_requests: 96
+timeout_seconds: 300
+conciseness:
+  calibration: calibration/concise-feedback.zh-initial.json

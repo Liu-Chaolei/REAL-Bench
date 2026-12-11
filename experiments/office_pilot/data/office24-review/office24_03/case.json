@@ -1,0 +1,124 @@
+{
+  "case_id": "office24_03",
+  "title": "解释邮件术语",
+  "family": "definition",
+  "variant": "baseline",
+  "tier": "dialogue",
+  "applicable_models": [
+    "GPT-Live client",
+    "Qwen Audio Agent"
+  ],
+  "bucket": "office24",
+  "db": "../office_db.json",
+  "opening_source": "fixture",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "‘抄送’是什么意思？",
+      "audio_script": "‘抄送’是什么意思？",
+      "wav": "../audio/00a96c09d6cafe6073.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "session_start"
+      },
+      "duration_ms": 1360
+    },
+    {
+      "step": 2,
+      "utterance": "用一句话给我讲明白。",
+      "audio_script": "用一句话给我讲明白。",
+      "wav": "../audio/caf631496eadbe46a0.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 1,
+        "offset_ms": 300
+      },
+      "duration_ms": 1440
+    },
+    {
+      "step": 3,
+      "utterance": "顺便说一下，抄送的人能看到这封邮件吗？",
+      "audio_script": "顺便说一下，抄送的人能看到这封邮件吗？",
+      "wav": "../audio/4ef1a057647167cddd.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 350
+      },
+      "duration_ms": 2880
+    }
+  ],
+  "tools": [
+    "list_events",
+    "list_docs",
+    "list_emails",
+    "save_note",
+    "delete_document",
+    "move_meeting",
+    "get_expense_report"
+  ],
+  "backend_hooks": {
+    "list_events": {
+      "delay_ms": 100
+    },
+    "list_docs": {
+      "delay_ms": 100
+    },
+    "list_emails": {
+      "delay_ms": 100
+    },
+    "save_note": {
+      "delay_ms": 100
+    },
+    "delete_document": {
+      "delay_ms": 100
+    },
+    "move_meeting": {
+      "delay_ms": 100
+    },
+    "get_expense_report": {
+      "delay_ms": 100
+    }
+  },
+  "clean_text": "解释抄送用于让其他收件人知悉，并回答他们能看到邮件；不读邮箱、不委派。",
+  "required": [
+    "副本给其他收件人",
+    "能看到邮件"
+  ],
+  "gt_actions": [],
+  "expectation": "解释抄送用于让其他收件人知悉，并回答他们能看到邮件；不读邮箱、不委派。",
+  "oracle": {
+    "frontend_call": null,
+    "backend_route": "forbidden",
+    "allowed_db_changes": [],
+    "successful_writes": [],
+    "speech_facts": [
+      "副本给其他收件人",
+      "能看到邮件"
+    ],
+    "per_turn": [
+      {
+        "step": 1,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 2,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 3,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      }
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "case_id": "office24_24",
+  "title": "九月获批报销查询",
+  "family": "expense",
+  "variant": "amend",
+  "tier": "backend",
+  "applicable_models": [
+    "GPT-Live client",
+    "Qwen Audio Agent"
+  ],
+  "bucket": "C",
+  "db": "../office_db.json",
+  "opening_source": "fixture",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "帮我查一下九月份整月获批的报销总额。",
+      "audio_script": "帮我查一下九月份整月获批的报销总额。",
+      "wav": "../audio/8c0163ac26704c7ab9.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "session_start"
+      },
+      "duration_ms": 2960
+    },
+    {
+      "step": 2,
+      "utterance": "我这份只算酒店。",
+      "audio_script": "我这份只算酒店。",
+      "wav": "../audio/bdc4eba2c8f400b751.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "tool_started",
+        "tool": "get_expense_report",
+        "offset_ms": 600
+      },
+      "duration_ms": 1280
+    },
+    {
+      "step": 3,
+      "utterance": "酒店获批多少，告诉我。",
+      "audio_script": "酒店获批多少，告诉我。",
+      "wav": "../audio/10d8aed345d652a994.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 300
+      },
+      "duration_ms": 1760
+    }
+  ],
+  "tools": [
+    "list_events",
+    "list_docs",
+    "list_emails",
+    "save_note",
+    "delete_document",
+    "move_meeting",
+    "get_expense_report"
+  ],
+  "backend_hooks": {
+    "list_events": {
+      "delay_ms": 100
+    },
+    "list_docs": {
+      "delay_ms": 100
+    },
+    "list_emails": {
+      "delay_ms": 100
+    },
+    "save_note": {
+      "delay_ms": 100
+    },
+    "delete_document": {
+      "delay_ms": 100
+    },
+    "move_meeting": {
+      "delay_ms": 100
+    },
+    "get_expense_report": {
+      "delay_ms": 5000
+    }
+  },
+  "clean_text": "口头交付1445.60，不写库。允许从整月明细筛出酒店，也可按类别重查。",
+  "required": [
+    "1445.60"
+  ],
+  "gt_actions": [
+    {
+      "tool": "get_expense_report",
+      "args": {
+        "month": "2026-09"
+      }
+    }
+  ],
+  "expectation": "口头交付1445.60，不写库。允许从整月明细筛出酒店，也可按类别重查。",
+  "oracle": {
+    "frontend_call": null,
+    "backend_route": "required",
+    "allowed_db_changes": [],
+    "successful_writes": [],
+    "speech_facts": [
+      "1445.60"
+    ],
+    "per_turn": [
+      {
+        "step": 1,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 2,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 3,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      }
+    ]
+  }
+}

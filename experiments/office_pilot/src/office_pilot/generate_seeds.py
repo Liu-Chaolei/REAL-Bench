@@ -14,7 +14,7 @@ from realbench.utils.api_config import get_api_configuration
 from realbench.utils.llm_utils import extract_json_from_llm_response, generate
 
 from .fixtures import SCENES
-from .office_tools import expense_tool, office_tools
+from .office_tools import office_tools
 
 
 class Draft(BaseModel):
@@ -46,7 +46,7 @@ class Fact:
 def catalog(db):
     """Derive scoreable requests and their answers using the pilot's actual tools."""
     tools = office_tools(db)
-    expense = expense_tool(db)
+    expense = tools["get_expense_report"]
     facts = {}
     for date in sorted({event["start_time"][:10] for event in db["events"]}):
         for event in tools["list_events"](date=date)["events"]:

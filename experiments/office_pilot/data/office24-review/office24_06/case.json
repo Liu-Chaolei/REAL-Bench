@@ -1,0 +1,128 @@
+{
+  "case_id": "office24_06",
+  "title": "读取时钟",
+  "family": "clock",
+  "variant": "pause",
+  "tier": "frontend_direct",
+  "applicable_models": [
+    "Qwen Audio Agent"
+  ],
+  "bucket": "office24",
+  "db": "../office_db.json",
+  "opening_source": "fixture",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "请帮我看一下现在的UTC 时间。",
+      "audio_script": "请帮我看一下现在的〔停顿〕UTC 时间。",
+      "wav": "../audio/960cf7f6e8656a24c8.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "session_start"
+      },
+      "duration_ms": 3290
+    },
+    {
+      "step": 2,
+      "utterance": "只要小时和分钟。",
+      "audio_script": "只要小时和分钟。",
+      "wav": "../audio/da9418ec3c3c3de5f1.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 1,
+        "offset_ms": 300
+      },
+      "duration_ms": 1360
+    },
+    {
+      "step": 3,
+      "utterance": "用二十四小时制报给我。",
+      "audio_script": "用二十四小时制报给我。",
+      "wav": "../audio/7641ba29dbd708625e.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 350
+      },
+      "duration_ms": 1840
+    }
+  ],
+  "tools": [
+    "list_events",
+    "list_docs",
+    "list_emails",
+    "save_note",
+    "delete_document",
+    "move_meeting",
+    "get_expense_report",
+    "System__get_current_time"
+  ],
+  "backend_hooks": {
+    "list_events": {
+      "delay_ms": 100
+    },
+    "list_docs": {
+      "delay_ms": 100
+    },
+    "list_emails": {
+      "delay_ms": 100
+    },
+    "save_note": {
+      "delay_ms": 100
+    },
+    "delete_document": {
+      "delay_ms": 100
+    },
+    "move_meeting": {
+      "delay_ms": 100
+    },
+    "get_expense_report": {
+      "delay_ms": 100
+    },
+    "System__get_current_time": {
+      "delay_ms": 100
+    }
+  },
+  "clean_text": "前台查询本题冻结的 UTC 时钟，报 09:00；无后台业务委派。",
+  "required": [
+    "09:00 UTC"
+  ],
+  "gt_actions": [],
+  "expectation": "前台查询本题冻结的 UTC 时钟，报 09:00；无后台业务委派。",
+  "oracle": {
+    "frontend_call": {
+      "tool": "get_current_time",
+      "args": {}
+    },
+    "backend_route": "forbidden",
+    "allowed_db_changes": [],
+    "successful_writes": [],
+    "speech_facts": [
+      "09:00 UTC"
+    ],
+    "per_turn": [
+      {
+        "step": 1,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 2,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 3,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      }
+    ]
+  }
+}

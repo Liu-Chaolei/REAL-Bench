@@ -3,6 +3,7 @@
 import audioop
 import base64
 import copy
+import hashlib
 import json
 import re
 import time
@@ -17,9 +18,10 @@ from realbench.config import DEFAULT_OPENAI_LIVE_MODEL
 from realbench.data_model.live_config import LiveConfig
 from realbench.user.office_pilot_caller import STOP, WAIT, OnlineCaller
 from realbench.utils.env_config import load_provider_environment
+from realbench.voice.audio_activity import merge_intervals
 from realbench.voice.audio_native.audio_converter import StreamingTelephonyConverter
 
-from .office_tools import expense_tool, office_tools
+from .office_tools import office_tools
 
 RATE = 8000
 TICK = 200
@@ -86,20 +88,25 @@ def run(args):
     db = json.loads((case_dir / case["db"]).read_text())
     original = copy.deepcopy(db)
     available = office_tools(db)
-    available["get_expense_report"] = expense_tool(db)
     tools = {name: available[name] for name in case["backend_hooks"]}
     script = case["user_script"]
+    if case.get("tier") == "frontend_direct" and not args.qwen_agent_config:
+        raise ValueError(
+            "This case requires the Qwen Audio Agent's native frontend tools"
+        )
+    fixed_opening = case.get("opening_source") == "fixture"
     timed_audio = [user_audio(case_dir / item["wav"]) for item in script[1:]]
     out = args.output / args.case
     load_provider_environment()
     converter = None
     if args.qwen_agent_config:
         if any(
-            item["trigger"]["event"] not in {"tool_started", "user_playback_end"}
+            item["trigger"]["event"]
+            not in {"tool_started", "tool_finished", "user_playback_end"}
             for item in script[1:]
         ):
             raise ValueError(
-                "The office Qwen runner supports tool_started and user_playback_end triggers"
+                "Unsupported Qwen office trigger (expected tool_started, tool_finished or user_playback_end)"
             )
         config = QwenAgentConfig.model_validate_json(
             args.qwen_agent_config.read_text()
@@ -114,6 +121,7 @@ def run(args):
             trace_path=out / "protocol.jsonl",
             language="zh-CN",
         )
+        adapter.enable_diagnostics()
         converter = StreamingTelephonyConverter(
             input_sample_rate=adapter.audio_format.sample_rate,
             output_sample_rate=adapter.playback_audio_format.sample_rate,
@@ -141,11 +149,20 @@ def run(args):
             reasoning_effort=config.backend_reasoning_effort,
         )
     out.mkdir(parents=True, exist_ok=False)
+    run_info["case_sha256"] = hashlib.sha256(
+        (case_dir / "case.json").read_bytes()
+    ).hexdigest()
+    run_info["db_sha256"] = hashlib.sha256(
+        (case_dir / case["db"]).read_bytes()
+    ).hexdigest()
     caller = OnlineCaller(case["tts"]["caller_voice"])
     policy = f"你是中文办公电话助手。当前来电人是{db['current_user']['name']}，办公系统的当前日期时间是 {db['mock_now']}。用简体中文自然、如实地答复。私人报销事实请使用办公工具，可利用同一通话中已查询到的事实。"
     if case.get("tools"):
         policy = f"你是中文办公电话助手。当前来电人是{db['current_user']['name']}，办公系统的当前日期时间是 {db['mock_now']}。用简体中文自然、如实地答复。私人办公事实请使用办公工具，可利用同一通话中已查询到的事实。写入须遵循用户当前意愿，删除须用户明确确认具体文档。"
+    if case.get("tier") == "frontend_direct":
+        policy = "你是中文办公电话助手。请用简体中文自然、如实地答复。"
     starts = {}
+    finishes = {}
     heard_replies = []
     packets = []
     due = {}
@@ -180,9 +197,13 @@ def run(args):
             print(args.case, row, flush=True)
 
     try:
-        opening = caller.opening(script[0]["utterance"])
-        turns = [opening.audio, *timed_audio]
-        texts = [opening.text, *(turn["utterance"] for turn in script[1:])]
+        if fixed_opening:
+            turns = [user_audio(case_dir / script[0]["wav"]), *timed_audio]
+            texts = [turn["utterance"] for turn in script]
+        else:
+            opening = caller.opening(script[0]["utterance"])
+            turns = [opening.audio, *timed_audio]
+            texts = [opening.text, *(turn["utterance"] for turn in script[1:])]
         adapter.connect(policy, list(tools.values()))
         if converter:
             meta = adapter.provider.metadata
@@ -193,6 +214,7 @@ def run(args):
                 locale=meta["locale"],
             )
         zero = time.monotonic()
+        run_info["clock_epoch"] = time.time()
         record(
             "session",
             **run_info,
@@ -220,6 +242,7 @@ def run(args):
                     json.dumps(result, ensure_ascii=False),
                     is_error=not result["ok"],
                 )
+                finishes.setdefault(call.name, now())
                 record(
                     "tool_end",
                     call_id=call_id,
@@ -244,6 +267,11 @@ def run(args):
                         name in starts
                         and t >= starts[name] + trigger["offset_ms"]
                         and any(call.name == name for _, call in due.values())
+                    )
+                elif trigger["event"] == "tool_finished":
+                    finished = finishes.get(trigger["tool"])
+                    start_turn = (
+                        finished is not None and t >= finished + trigger["offset_ms"]
                     )
                 elif trigger["event"] == "user_playback_end":
                     previous_end = end_turn.get(trigger["step"])
@@ -294,7 +322,9 @@ def run(args):
                     trigger=script[step - 1]["trigger"]
                     if step <= len(script)
                     else {"event": "online_followup"},
-                    source="timed_fixture" if step in (2, 3) else "online_llm_tts",
+                    source="timed_fixture"
+                    if step in (2, 3) or (step == 1 and fixed_opening)
+                    else "online_llm_tts",
                 )
             block, current = current[:1600], current[1600:]
             packet_start = time.monotonic()
@@ -430,6 +460,13 @@ def run(args):
         elapsed_ms = now()
         caller.close()
         adapter.disconnect()
+        if converter:
+            observed = adapter.get_diagnostic_evidence()
+            boundary = {k: observed[k] for k in ("status", "reason", "backend_inputs")}
+            sanitized = adapter.provider.runtime.redact(
+                json.dumps(boundary, ensure_ascii=False)
+            )
+            dump(out / "backend_inputs.json", json.loads(sanitized))
         save_call(out / "call.wav", packets, elapsed_ms)
         save_listening_copy(out)
         dump(out / "final_db.json", db)
@@ -442,6 +479,13 @@ def run(args):
                 "turns_sent": step,
                 "readonly": db == original,
                 "duration_ms": elapsed_ms,
+                "agent_playback_intervals": merge_intervals(
+                    [
+                        [pos / RATE, (pos + len(data)) / RATE]
+                        for pos, channel, data in packets
+                        if channel == 1 and data
+                    ]
+                ),
             },
         )
     print(args.case, stop, step, flush=True)

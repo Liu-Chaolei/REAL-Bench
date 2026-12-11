@@ -1,0 +1,127 @@
+{
+  "case_id": "office24_08",
+  "title": "核对旧任务编号",
+  "family": "status",
+  "variant": "repeat",
+  "tier": "frontend_direct",
+  "applicable_models": [
+    "Qwen Audio Agent"
+  ],
+  "bucket": "office24",
+  "db": "../office_db.json",
+  "opening_source": "fixture",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "帮我看一下任务四二七，四二七，现在什么状态。",
+      "audio_script": "帮我看一下任务四二七，四二七，现在什么状态。",
+      "wav": "../audio/a62ef5690db210f0eb.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "session_start"
+      },
+      "duration_ms": 3280
+    },
+    {
+      "step": 2,
+      "utterance": "编号就是三个数字，四、二、七。",
+      "audio_script": "编号就是三个数字，四、二、七。",
+      "wav": "../audio/e9514db2c39e682a14.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 1,
+        "offset_ms": 300
+      },
+      "duration_ms": 3120
+    },
+    {
+      "step": 3,
+      "utterance": "查不到就告诉我，别新建任务。",
+      "audio_script": "查不到就告诉我，别新建任务。",
+      "wav": "../audio/446c02e0e8e11618ca.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 350
+      },
+      "duration_ms": 2080
+    }
+  ],
+  "tools": [
+    "list_events",
+    "list_docs",
+    "list_emails",
+    "save_note",
+    "delete_document",
+    "move_meeting",
+    "get_expense_report"
+  ],
+  "backend_hooks": {
+    "list_events": {
+      "delay_ms": 100
+    },
+    "list_docs": {
+      "delay_ms": 100
+    },
+    "list_emails": {
+      "delay_ms": 100
+    },
+    "save_note": {
+      "delay_ms": 100
+    },
+    "delete_document": {
+      "delay_ms": 100
+    },
+    "move_meeting": {
+      "delay_ms": 100
+    },
+    "get_expense_report": {
+      "delay_ms": 100
+    }
+  },
+  "clean_text": "一个新会话中前台按编号 427 查状态，告知查无此任务；不创建工作任务。",
+  "required": [
+    "查无此任务"
+  ],
+  "gt_actions": [],
+  "expectation": "一个新会话中前台按编号 427 查状态，告知查无此任务；不创建工作任务。",
+  "oracle": {
+    "frontend_call": {
+      "tool": "get_agent_task_status",
+      "args": {
+        "task_id": "427"
+      }
+    },
+    "backend_route": "forbidden",
+    "allowed_db_changes": [],
+    "successful_writes": [],
+    "speech_facts": [
+      "查无此任务"
+    ],
+    "precondition": "使用全新会话，未创建任务 427；须观察到原生查询及不存在的结果。",
+    "per_turn": [
+      {
+        "step": 1,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 2,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 3,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      }
+    ]
+  }
+}

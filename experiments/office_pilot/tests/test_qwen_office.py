@@ -12,7 +12,11 @@ from office_pilot.fixtures import DATA_DIR
 
 def test_office_qwen_uses_audio_and_real_tool_events(tmp_path, monkeypatch):
     clock = [0.0]
-    monkeypatch.setattr(run_live, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr(
+        run_live,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock[0], time=lambda: clock[0]),
+    )
     caller = Mock(pending=None, caught_up=True, revision=0)
     caller.opening.return_value = SimpleNamespace(text="查九月报销", audio=bytes(1600))
     caller.advance.return_value = []
@@ -23,6 +27,12 @@ def test_office_qwen_uses_audio_and_real_tool_events(tmp_path, monkeypatch):
     caller.api.value.return_value = "test-asr"
     monkeypatch.setattr(run_live, "OnlineCaller", lambda _: caller)
     adapter = Mock()
+    adapter.get_diagnostic_evidence.return_value = {
+        "status": "complete",
+        "reason": None,
+        "backend_inputs": [],
+    }
+    adapter.provider.runtime.redact.side_effect = lambda content: content
     adapter.audio_format.sample_rate = 16000
     adapter.playback_audio_format.sample_rate = 24000
     adapter.playback.pending_chunks.return_value = 0

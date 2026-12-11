@@ -105,6 +105,8 @@ class LiveClientDelegation:
         self.updated = asyncio.Event()
         self.last_cutoff = -1
         self.history: list[dict] = []
+        self.input_ranges: dict[str, tuple[int, int]] = {}
+        self.request_sequence = 0
         self.seen: set[str] = set()
         self.requests: deque[tuple[str, int, _CallerTurn | None]] = deque()
         self.request_ready = asyncio.Event()
@@ -202,6 +204,9 @@ class LiveClientDelegation:
         return messages
 
     def _record_input(self, identifier, cutoff, through, messages):
+        if messages:
+            start = len(self.history)
+            self.input_ranges[identifier] = (start, start + len(messages))
         self.record(
             "client_delegation",
             {
@@ -328,6 +333,22 @@ class LiveClientDelegation:
         delivered: set[str] = set()
         while True:
             started = asyncio.get_running_loop().time()
+            self.request_sequence += 1
+            self.record(
+                "client_backend_request",
+                {
+                    "request_sequence": self.request_sequence,
+                    "history_items": len(self.history),
+                    "inputs": [
+                        {
+                            "delegation_id": key,
+                            "history_start": start,
+                            "messages": self.history[start:end],
+                        }
+                        for key, (start, end) in self.input_ranges.items()
+                    ],
+                },
+            )
             response = await self.http.post(
                 self.url,
                 json={
@@ -353,6 +374,8 @@ class LiveClientDelegation:
                 {
                     "delegation_id": identifier,
                     "response_id": body.get("id"),
+                    "request_sequence": self.request_sequence,
+                    "new_delegation_ids": list(self.input_ranges),
                     "http_elapsed_ms": round(
                         (asyncio.get_running_loop().time() - started) * 1000
                     ),
@@ -369,6 +392,7 @@ class LiveClientDelegation:
                 },
             )
             # Stateless Responses needs the reasoning items as well as calls and outputs.
+            self.input_ranges.clear()
             self.history.extend(items)
             if not calls:
                 reply = "\n".join(

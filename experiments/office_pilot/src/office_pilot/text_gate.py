@@ -9,7 +9,7 @@ from realbench.adapters.openai.live_client import LiveClientDelegation
 from realbench.adapters.openai.live_provider import OpenAILiveProvider
 from realbench.data_model.live_config import LiveConfig
 
-from .office_tools import expense_tool, office_tools
+from .office_tools import office_tools
 
 PATTERNS = {
     "14:00": r"14[:：]00|14点|下午(?:两|二|2)点|下午(?:两|二|2)时",
@@ -41,7 +41,6 @@ def contains_fact(text, fact):
 async def trial(case, base, trial_id):
     db = copy.deepcopy(base)
     available = office_tools(db)
-    available["get_expense_report"] = expense_tool(db)
     tools = [available[name] for name in case["backend_hooks"]]
     config = LiveConfig(delegation_mode="client")
     provider = OpenAILiveProvider(model="gpt-live-1", config=config)
