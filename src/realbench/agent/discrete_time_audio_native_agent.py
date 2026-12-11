@@ -878,6 +878,16 @@ class DiscreteTimeAudioNativeAgent(FullDuplexAgent[DiscreteTimeAgentState]):
         """Whether known media/tool results still need transport before continuation."""
         return bool(self._adapter and self._adapter.has_pending_output)
 
+    def signal_caller_speech(self, active: bool) -> None:
+        signal = getattr(self.adapter, "signal_caller_speech", None)
+        if signal is not None:
+            signal(active)
+
+    def cancel_in_progress_response(self) -> None:
+        cancel = getattr(self.adapter, "cancel_in_progress_response", None)
+        if cancel is not None:
+            cancel()
+
     def enable_diagnostics(self):
         """Remember passive diagnostic setup without opening a connection."""
         self._diagnostics_enabled = True

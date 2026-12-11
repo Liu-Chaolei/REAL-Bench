@@ -1,5 +1,7 @@
 """Tests for streaming speech and turn-taking decisions."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from realbench.agent.base.streaming import (
@@ -7,6 +9,7 @@ from realbench.agent.base.streaming import (
     basic_turn_taking_policy,
 )
 from realbench.data_model.message import AssistantMessage, UserMessage
+from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
 
 
 def _make_state(
@@ -121,3 +124,31 @@ class TestCurrentSpeechTurnTaking:
         )
         assert state.input_ongoing_speech_duration() == int(contains_speech)
         assert state.input_total_speech_duration() == int(contains_speech)
+
+
+def test_live_caller_turn_boundary_and_barge_in_signals():
+    calls = []
+    orchestrator = FullDuplexOrchestrator.__new__(FullDuplexOrchestrator)
+    orchestrator.agent = SimpleNamespace(
+        signal_caller_speech=calls.append,
+        cancel_in_progress_response=lambda: calls.append("cancel"),
+        has_pending_output=True,
+    )
+    orchestrator.current_agent_chunk = AssistantMessage(
+        role="assistant", contains_speech=True
+    )
+    orchestrator.current_user_chunk = UserMessage(
+        role="user", contains_speech=True, raw_data={"speaking_now": True}
+    )
+    orchestrator._caller_speech_active = False
+    orchestrator._caller_quiet_ticks = 0
+
+    orchestrator._sync_caller_speech_signal()
+    orchestrator._sync_caller_speech_signal()
+    orchestrator.current_user_chunk.raw_data = {"speaking_now": False}
+    orchestrator._sync_caller_speech_signal()
+    orchestrator._sync_caller_speech_signal()
+    assert calls == [True, "cancel"]
+    orchestrator._sync_caller_speech_signal()
+
+    assert calls == [True, "cancel", False]

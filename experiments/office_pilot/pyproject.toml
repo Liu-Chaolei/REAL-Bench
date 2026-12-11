@@ -1,0 +1,26 @@
+[project]
+name = "realbench-office-pilot"
+version = "0.1.0"
+description = "Mandarin office voice scenarios for REAL-Bench"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = ["realbench[live]"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]
+
+[project.scripts]
+office-pilot = "office_pilot.cli:main"
+
+[tool.uv.sources]
+realbench = { path = "../..", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/office_pilot"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data" = "office_pilot/data"

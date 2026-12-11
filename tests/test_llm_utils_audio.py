@@ -7,6 +7,9 @@ write raw base64 audio payloads into log files.
 """
 
 import base64
+import json
+
+from litellm import ModelResponse
 
 from realbench.data_model.audio import AudioEncoding, AudioFormat
 from realbench.data_model.message import SystemMessage, UserMessage
@@ -83,3 +86,34 @@ def test_logging_still_splits_plain_string_content():
         [{"role": "user", "content": "line1\nline2"}]
     )
     assert formatted[0]["content"] == ["line1", "line2"]
+
+
+def test_llm_debug_log_omits_provider_credentials(tmp_path, monkeypatch):
+    from realbench.utils import llm_utils
+
+    def complete(**kwargs):
+        assert kwargs["api_key"] == "fixture-api-key"
+        assert kwargs["extra_headers"]["Authorization"] == "Bearer fixture-header"
+        return ModelResponse(
+            choices=[{"message": {"role": "assistant", "content": "ok"}}]
+        )
+
+    monkeypatch.setattr(llm_utils, "completion", complete)
+    token = llm_utils.llm_log_dir.set(tmp_path)
+    try:
+        llm_utils._generate_once(
+            "openai/example",
+            [UserMessage(role="user", content="hello")],
+            api_key="fixture-api-key",
+            extra_headers={"Authorization": "Bearer fixture-header"},
+            api_base="https://example.invalid?token=fixture-query",
+            temperature=0.5,
+        )
+    finally:
+        llm_utils.llm_log_dir.reset(token)
+    log = next(tmp_path.glob("*.json")).read_text()
+    assert all(
+        value not in log
+        for value in ("fixture-api-key", "fixture-header", "fixture-query")
+    )
+    assert json.loads(log)["request"]["kwargs"]["temperature"] == 0.5

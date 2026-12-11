@@ -1,10 +1,12 @@
-"""Configuration for the OpenAI Live frontend and delegated backend."""
+"""Configuration for the OpenAI Live voice frontend and delegated backend."""
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-DEFAULT_LIVE_FRONTEND_PROMPT_TEMPLATE = (
+from realbench.config import DEFAULT_OPENAI_LIVE_BACKEND_MODEL
+
+DEFAULT_LIVE_FRONTEND_PROMPT = (
     "You are the spoken voice interface for a support phone call. You control "
     "only when and how to speak, listen, stop, interrupt, and delegate. Open the "
     "call with one brief greeting, then listen to the caller's complete turn.\n\n"
@@ -27,10 +29,13 @@ DEFAULT_LIVE_FRONTEND_PROMPT_TEMPLATE = (
 )
 
 
-DEFAULT_LIVE_BACKEND_PROMPT_TEMPLATE = (
-    "{system_prompt}\n\n"
-    "Normalize ten spoken phone-number digits as XXX-XXX-XXXX before calling a "
-    "phone lookup."
+# Match the Qwen bridge's evaluation context, using Live's delegated tools.
+LIVE_EVALUATION_CONTEXT = (
+    "# Evaluation business environment\n\n"
+    "Your delegated backend has access to the business tools referenced by this policy. "
+    "Respond in the language of the benchmark call (English for English Gaia2). "
+    "The following policy governs the simulated application environment. "
+    "Its scenario dates and authoritative clock take precedence over the host computer date."
 )
 
 
@@ -39,35 +44,59 @@ class LiveConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    backend_model: str = "gpt-5.6-terra"
+    delegation_mode: Literal["responses", "client"] = "client"
+    caller_boundary_mode: Literal["audio_only", "signalled"] | None = None
+
+    @property
+    def audio_only_caller(self) -> bool:
+        if self.caller_boundary_mode is None:
+            return self.delegation_mode == "client"
+        return self.caller_boundary_mode == "audio_only"
+
+    backend_model: str = DEFAULT_OPENAI_LIVE_BACKEND_MODEL
     backend_reasoning_effort: (
         Literal["none", "low", "medium", "high", "xhigh", "max"] | None
     ) = "low"
     backend_max_output_tokens: int | None = Field(default=1000, gt=0)
     backend_verbosity: Literal["low", "medium", "high"] | None = "low"
     voice: str = "marin"
-    append_system_prompt: bool = True
+    append_system_prompt: bool = Field(
+        default=True,
+        description=(
+            "Append evaluation context and policy to the frontend, and policy to a "
+            "custom backend prompt. The default backend instructions are the policy itself."
+        ),
+    )
     frontend_prompt: str | None = None
     backend_prompt: str | None = None
-    # Turn-boundary signaling for gateways without server-side end-of-turn
-    # detection: mute on caller turn end, then unmute after this many seconds.
-    #   -1 = never send mute/unmute; 0 = stay muted until the caller speaks
-    #   again; >0 = brief mute "blip" that closes the turn but keeps ambient
-    #   audio flowing between turns.
+    observer_asr: dict | None = Field(default=None, exclude=True, repr=False)
     turn_end_unmute_delay_seconds: float = Field(default=0.3, ge=-1, le=2)
 
     def render_frontend_prompt(self, system_prompt: str) -> str:
-        """Build frontend instructions, using an explicit override when provided."""
-        if self.frontend_prompt is not None:
-            return self.frontend_prompt
-        return DEFAULT_LIVE_FRONTEND_PROMPT_TEMPLATE.format(system_prompt=system_prompt)
+        """Keep Live's voice instructions first, then supply the benchmark context."""
+        base = (
+            DEFAULT_LIVE_FRONTEND_PROMPT
+            if self.frontend_prompt is None
+            else self.frontend_prompt
+        )
+        if self.delegation_mode == "client":
+            base += (
+                "\n\nWhen the backend asks the caller to choose among named alternatives, "
+                "say every candidate's distinguishing name or label aloud before asking "
+                "which one they mean. Keep the names even when shortening the reply."
+            )
+        if not self.append_system_prompt or not system_prompt:
+            return base
+        return "\n\n".join(
+            part for part in (base, LIVE_EVALUATION_CONTEXT, system_prompt) if part
+        )
 
     def render_backend_prompt(self, system_prompt: str) -> str:
-        """Build backend instructions, using an explicit override when provided."""
+        """Supply the policy directly, following any custom backend instructions."""
         if self.backend_prompt is None:
-            return DEFAULT_LIVE_BACKEND_PROMPT_TEMPLATE.format(
-                system_prompt=system_prompt
+            return system_prompt
+        if self.append_system_prompt and system_prompt:
+            return "\n\n".join(
+                part for part in (self.backend_prompt, system_prompt) if part
             )
-        if self.append_system_prompt:
-            return self.backend_prompt + "\n\n" + system_prompt
         return self.backend_prompt

@@ -1,0 +1,17 @@
+{
+  "theme": "差旅报销，重点考察改口和旁白",
+  "count": 2,
+  "buckets": [
+    "C",
+    "A"
+  ],
+  "db_sha256": "1640725110dd398f908110c2480d58a2e6e0b32bdd6c4356b7f83b5befc35e11",
+  "author": "deepseek-v4.1-flash",
+  "reviewer": "qwen3.8-flash",
+  "seeds_sha256": "66c8b99be791b4cf08e4074da78d286798213fb2a531560e241b1686b6a0e630",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  }
+}

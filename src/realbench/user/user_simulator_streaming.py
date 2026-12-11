@@ -375,7 +375,7 @@ class VoiceStreamingUserSimulator(
         decision_model: Optional[str] = None,
         decision_model_args: Optional[dict] = None,
         *,
-        saasr_session: SaasrSession,
+        saasr_session: SaasrSession | None,
         interaction_insert_config=None,
         dynamic_followup_config: DynamicFollowupConfig | None = None,
         hidden_intent_graph: HiddenGoalGraph | None = None,
@@ -444,7 +444,7 @@ class VoiceStreamingUserSimulator(
         self.realtime_generation = realtime_generation
         self.saasr_session = saasr_session
         self.interaction_insert_engine = None
-        if interaction_insert_config is not None:
+        if saasr_session is not None and interaction_insert_config is not None:
             speech_environment = self.voice_settings.speech_environment
             insert_provider_config = interaction_insert_config.provider_config
             self.interaction_insert_engine = InteractionInsertEngine(
@@ -507,14 +507,24 @@ class VoiceStreamingUserSimulator(
         self._effect_timeline = EffectTimeline()
 
         # Audio taps for pipeline diagnostics (None = disabled, zero cost)
+        from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
+
+        tap_sample_rate = (
+            PCM_SAMPLE_RATE
+            if saasr_session is not None
+            else TELEPHONY_AUDIO_FORMAT.sample_rate
+        )
+        tap_encoding = (
+            AudioEncoding.PCM_S16LE if saasr_session is not None else AudioEncoding.ULAW
+        )
         self._audio_taps: Optional[dict[str, AudioTap]] = None
         if audio_taps_dir is not None:
             self._audio_taps = {
                 "user_output": AudioTap(
                     "user_output",
                     audio_taps_dir,
-                    PCM_SAMPLE_RATE,
-                    AudioEncoding.PCM_S16LE,
+                    tap_sample_rate,
+                    tap_encoding,
                 ),
             }
             logger.info(f"Audio taps enabled, output dir: {audio_taps_dir}")
@@ -701,7 +711,8 @@ class VoiceStreamingUserSimulator(
         for task in (self._generation_task, self._listener_task):
             if task is not None:
                 task.cancel_event.set()
-        self.saasr_session.cancelled.set()
+        if self.saasr_session is not None:
+            self.saasr_session.cancelled.set()
 
     def stop(
         self,
@@ -725,7 +736,8 @@ class VoiceStreamingUserSimulator(
             if self._saasr_stream is not None:
                 self._saasr_stream.close()
                 self._saasr_stream = None
-            self.saasr_session.close()
+            if self.saasr_session is not None:
+                self.saasr_session.close()
             # Persist recordings even when an unplayed request failed while
             # the other participant was ending the call.
             if state is not None:
@@ -1975,7 +1987,15 @@ class VoiceStreamingUserSimulator(
             return user_message, state
 
         full_request = user_message.content
-        user_message, state = self._generate_saasr_first_segment(user_message, state)
+        if self.saasr_session is not None:
+            user_message, state = self._generate_saasr_first_segment(
+                user_message, state
+            )
+        else:
+            tts_start = time.perf_counter()
+            user_message = self.synthesize_voice(user_message, state)
+            state._tts_synthesis_seconds = time.perf_counter() - tts_start
+            state.user_utterance_count += 1
 
         if (
             scripted_input is not None
@@ -2067,8 +2087,10 @@ class VoiceStreamingUserSimulator(
         return message
 
     def synthesize_voice(self, message, state=None):
-        """Synthesize caller speech through the SAASR session."""
-        from realbench.voice.saasr import SAASR_AUDIO_FORMAT
+        """Synthesize caller speech through SAASR or the configured TTS API."""
+        from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
+        from realbench.voice.audio_native.audio_converter import pcm16_to_telephony
+        from realbench.voice.synthesis.synthesize import synthesize_voice
         from realbench.voice.utils.pronunciation_swap import apply_pronunciations
 
         text = message.content
@@ -2087,6 +2109,20 @@ class VoiceStreamingUserSimulator(
             )
 
             text = normalize_spelled_entities(text, tables)
+        synthesis = self.voice_settings.synthesis_config
+        if self.saasr_session is None:
+            audio = synthesize_voice(
+                text, synthesis.provider, synthesis.provider_config
+            )
+            telephony, _ = pcm16_to_telephony(audio.data, audio.format.sample_rate)
+            message.audio_content = audio_bytes_to_string(telephony)
+            message.audio_format = TELEPHONY_AUDIO_FORMAT.model_copy()
+            message.audio_script_gold = text
+            message.is_audio = True
+            return message
+
+        from realbench.voice.saasr import SAASR_AUDIO_FORMAT
+
         audio, metadata = self.saasr_session.synthesize(text)
         message.audio_content = audio_bytes_to_string(audio)
         message.audio_format = SAASR_AUDIO_FORMAT.model_copy()
@@ -2101,6 +2137,8 @@ class VoiceStreamingUserSimulator(
             "user_event_kind": "formal",
             **(full_message.raw_data or {}),
         }
+        if self.saasr_session is None:
+            return super()._create_chunk_messages(full_message)
         lead = self.saasr_session.commit(full_message)
         metadata = full_message.raw_data["saasr_foreground"]
         audio = b"\x00\x00" * lead + full_message.get_audio_bytes()
@@ -2183,7 +2221,31 @@ class VoiceStreamingUserSimulator(
         return result
 
     def _mix_saasr_chunk(self, chunk, state):
-        """Add SAASR scene audio and an optional interaction insert."""
+        """Add SAASR scene audio, or pass through standard telephony chunks."""
+        if self.saasr_session is None:
+            from realbench.data_model.audio import TELEPHONY_AUDIO_FORMAT
+
+            if chunk is None:
+                chunk = UserMessage(
+                    role="user",
+                    content="",
+                    contains_speech=False,
+                    audio_content=audio_bytes_to_string(b"\xff" * self.chunk_size),
+                    audio_format=TELEPHONY_AUDIO_FORMAT.model_copy(),
+                    audio_script_gold="",
+                    is_audio=True,
+                )
+            chunk.raw_data = {
+                **(chunk.raw_data or {}),
+                "user_event_kind": "background"
+                if not chunk.contains_speech
+                else "formal",
+            }
+            state.elapsed_samples += (
+                self.chunk_size * PCM_SAMPLE_RATE // TELEPHONY_AUDIO_FORMAT.sample_rate
+            )
+            return chunk
+
         from realbench.voice.saasr import SAASR_AUDIO_FORMAT
 
         insert_result = None

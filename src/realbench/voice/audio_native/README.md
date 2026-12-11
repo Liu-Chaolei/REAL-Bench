@@ -56,11 +56,38 @@ domain tools, and records the call's session ID on each simulation. See the
 [Avartha provider guide](../../adapters/avartha_pipecat/README.md) for the protocol,
 options, and live test setup.
 
-`openai_live` runs GPT-Live-1 over WebSocket with a delegated Responses backend.
-See the [OpenAI Live provider guide](../../adapters/openai_live/README.md) for
-gateway setup and a Gaia2 smoke command.
+`openai_live` uses the delegated GPT-Live-1 frontend/backend protocol.
+Install the `live` extra and select it with `--audio-native-provider openai_live`.
+Set `OPENAI_LIVE_BASE_URL` to `https://api.openai.com` for public Live or
+`https://routify-pub-realtime.alibaba-inc.com/protocol/openai` for the Router.
+Use the corresponding gateway key in `OPENAI_LIVE_API_KEY`. The frontend model
+is sent in the session configuration. The Router also receives it in the
+handshake query. Use `--live-config` with a JSON file or inline JSON to
+override backend or voice settings. The existing `--voice` flag also works.
 
-`gemini` is retired.
+GPT-Live defaults to client-managed delegation. It calls `/v1/responses` on
+the Live gateway and streams continuous caller audio to the frontend. Live
+detects speech and interruptions. For server-managed delegation, use
+`--live-config '{"delegation_mode":"responses"}'`. Set `caller_boundary_mode`
+to `signalled` to reproduce simulator-driven mute and barge-in.
+
+The client builds the backend context from Live's transcript deltas, runs
+business tools through the environment, and keeps their results in the backend
+history. Terra can call the client-only `deliver_partial_result` function
+alongside a business tool to release a confirmed result immediately, then
+return the remaining answer. Each delivery is tagged with its delegation ID.
+The protocol trace records logical deliveries as `client_result_delivered`.
+Use played audio to determine what reached the caller.
+
+See the [OpenAI client delegation guide](https://developers.openai.com/api/docs/guides/live-delegation?delegation-mode=client).
+
+For Compact three-stage v3, run from the repository root and pass
+`--played-audio-asr-config examples/played-audio-asr.compact-three-stage-v3.json`.
+This loads the reviewed vocabulary for each stage into playback ASR. The
+`env` scorer evaluates environment assertions and applicable reply requirements.
+
+`gemini` is retired; saved results remain readable
+through the compatibility readers, while new runs and resume are rejected.
 
 ## Adding a New Provider
 

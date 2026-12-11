@@ -9,6 +9,8 @@ import pytest
 from tenacity import wait_none
 
 from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
+from realbench.data_model.audio import AudioData, AudioEncoding, AudioFormat
+from realbench.data_model.message import UserMessage
 from realbench.data_model.run_config import AudioNativeConfig
 from realbench.data_model.simulation import VoiceRunConfig
 from realbench.data_model.user_simulation import UserSimulationConfig
@@ -17,6 +19,7 @@ from realbench.domains.gaia2.language_runtime import task_context
 from realbench.registry import registry
 from realbench.runner.batch import make_voice_run_settings
 from realbench.runner.build import build_voice_user
+from realbench.user.user_simulator_streaming import VoiceStreamingUserSimulator
 from realbench.voice.mimo import pcm_wav
 from realbench.voice.synthesis.synthesize import synthesize_voice
 
@@ -120,6 +123,80 @@ def test_qwen_voice_reaches_http_request_after_persona_selection(
     assert result.format.is_pcm16 and result.format.sample_rate == 16000
     assert result.duration == pytest.approx(0.1, abs=0.001)
     assert calls == ["POST", "GET"] * 2
+
+
+def test_custom_voice_run_uses_configured_qwen_tts_without_saasr(monkeypatch, tmp_path):
+    monkeypatch.setitem(
+        sys.modules,
+        "realbench.user.user_simulator_streaming",
+        SimpleNamespace(
+            VoiceStreamingUserSimulator=lambda **kwargs: SimpleNamespace(**kwargs)
+        ),
+    )
+    (tmp_path / "config.env").write_text("QWEN_TEST_KEY=synthetic-secret\n")
+    (tmp_path / "realbench.env").write_text(
+        "REALBENCH_USER_MODEL=caller\n"
+        "REALBENCH_USER_BASE_URL=https://caller.invalid/v1\n"
+        "REALBENCH_USER_API_KEY=${QWEN_TEST_KEY}\n"
+        "REALBENCH_USER_API=chat\n"
+        "REALBENCH_TTS_API_KEY=${QWEN_TEST_KEY}\n"
+        "REALBENCH_TTS_PROVIDER=qwen\n"
+        "REALBENCH_TTS_MODEL=qwen-audio-3.1-tts-flash\n"
+        "REALBENCH_TTS_BASE_URL=https://dashscope.aliyuncs.com\n"
+        "REALBENCH_TTS_VOICE=loongbella_v3.1\n"
+        "REALBENCH_TTS_VOICES_JSON='{}'\n"
+    )
+    caller = UserSimulationConfig(api_config_dir=str(tmp_path))
+    config = VoiceRunConfig(domain="gaia2", audio_native_config=AudioNativeConfig())
+    task = registry.get_tasks_loader("gaia2")("base")[0]
+    context = task_context(config, task)
+    audio = AudioNativeConfig(
+        provider="qwen_agent",
+        qwen_agent_config=QwenAgentConfig(),
+        user_simulation=caller,
+    )
+    config = config.model_copy(update={"audio_native_config": audio})
+    settings, _ = make_voice_run_settings(config)
+    original = settings.model_dump_json()
+    environment = registry.get_env_constructor("gaia2")(
+        task=task, allow_unverified=True
+    )
+    try:
+        user = build_voice_user(
+            environment,
+            task,
+            audio,
+            language_context=context,
+            voice_settings=settings,
+            saasr_session=None,
+        )
+    finally:
+        environment.close()
+    assert user.saasr_session is None
+    assert user.chunk_size == 1600
+    assert user.voice_settings.synthesis_config.provider == "qwen"
+    assert user.voice_settings.speech_environment.voice_id == "loongbella_v3.1"
+    assert user.voice_settings.speech_environment.environment is None
+    assert settings.model_dump_json() == original
+
+    monkeypatch.setattr(
+        "realbench.voice.synthesis.synthesize.synthesize_voice",
+        lambda *args: AudioData(
+            data=b"\x10\x00" * 1600,
+            format=AudioFormat(encoding=AudioEncoding.PCM_S16LE, sample_rate=16000),
+        ),
+    )
+    message = UserMessage(role="user", content="Read this exactly.")
+    result = VoiceStreamingUserSimulator.synthesize_voice(user, message)
+    assert result.audio_format.encoding == AudioEncoding.ULAW
+    assert result.audio_format.sample_rate == 8000
+    assert len(result.get_audio_bytes()) == 800
+    assert result.audio_script_gold == "Read this exactly."
+
+    state = SimpleNamespace(elapsed_samples=0)
+    chunk = VoiceStreamingUserSimulator._mix_saasr_chunk(user, None, state)
+    assert len(chunk.get_audio_bytes()) == 1600
+    assert state.elapsed_samples == 3200
 
 
 def test_qwen_tts_rate_limit_error_exposes_status_code(monkeypatch, tmp_path):

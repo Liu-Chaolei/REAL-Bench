@@ -209,7 +209,7 @@ DEFAULT_SPEECH_EFFECTS_MODE = "regular"
 DEFAULT_AUDIO_NATIVE_AGENT_IMPLEMENTATION = "discrete_time_audio_native_agent"
 DEFAULT_AUDIO_NATIVE_USER_IMPLEMENTATION = "voice_streaming_user_simulator"
 DEFAULT_AUDIO_NATIVE_PROVIDER = (
-    "openai"  # overridable: openai, xai, nova, qwen,
+    "openai"  # overridable: openai, openai_live, xai, nova, qwen,
     # avartha_pipecat, livekit
 )
 DEFAULT_TICK_DURATION_SECONDS = 0.20  # overridable
@@ -218,7 +218,7 @@ DEFAULT_SCENARIO_DRAIN_SECONDS = 10.0
 DEFAULT_SCENARIO_NOTIFICATION_WAIT_SECONDS = 60
 DEFAULT_SCENARIO_EVIDENCE_CHARS = 6000
 DEFAULT_SCENARIO_STATE_MATCH_LIMIT = 50000
-DEFAULT_MAX_STEPS_SECONDS = 1200  # overridable
+DEFAULT_MAX_STEPS_SECONDS = 2400  # overridable
 DEFAULT_SEND_AUDIO_INSTANT = False  # overridable
 
 # Turn-taking thresholds (overridable, in seconds, converted to ticks at runtime)
@@ -252,6 +252,15 @@ DEFAULT_AUDIO_NATIVE_MAX_INACTIVE_SECONDS = 40.0  # fixed, stall detection
 DEFAULT_OPENAI_REALTIME_MODEL = configured_default(
     "OPENAI_REALTIME_MODEL", "gpt-realtime-1.5"
 )  # overridable
+DEFAULT_OPENAI_LIVE_MODEL = configured_default("OPENAI_LIVE_MODEL", "gpt-live-1")
+DEFAULT_OPENAI_LIVE_BACKEND_MODEL = configured_default(
+    "OPENAI_LIVE_BACKEND_MODEL", "gpt-6-terra"
+)
+DEFAULT_OPENAI_LIVE_BASE_URL = configured_default(
+    "OPENAI_LIVE_BASE_URL",
+    "https://routify-pub-realtime.alibaba-inc.com/protocol/openai",
+)
+DEFAULT_OPENAI_LIVE_TRANSPORT = configured_default("OPENAI_LIVE_TRANSPORT", "ws")
 _LEGACY_OPENAI_REALTIME_MODEL = "gpt-realtime-2025-08-28"
 DEFAULT_OPENAI_REALTIME_BASE_URL = "wss://api.openai.com/v1/realtime"  # fixed
 DEFAULT_OPENAI_VOICE = "alloy"  # overridable
@@ -259,7 +268,6 @@ DEFAULT_OPENAI_NOISE_REDUCTION = "near_field"  # fixed: "near_field", "far_field
 DEFAULT_OPENAI_VAD_THRESHOLD_LOW = 0.2  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT = 0.5  # fixed
 DEFAULT_OPENAI_VAD_THRESHOLD = DEFAULT_OPENAI_VAD_THRESHOLD_DEFAULT
-DEFAULT_OPENAI_LIVE_MODEL = "gpt-live-1"
 DEFAULT_OPENAI_OUTPUT_SAMPLE_RATE = 24000  # fixed, API-defined
 DEFAULT_OPENAI_TRANSCRIPTION_MODEL = configured_default(
     "OPENAI_TRANSCRIPTION_MODEL", "gpt-4o-transcribe"
@@ -376,6 +384,7 @@ DEFAULT_AUDIO_NATIVE_MODELS = {
 DEFAULT_AUDIO_NATIVE_REASONING_EFFORT: dict[str, str | None] = {
     "launa": None,
     "openai": None,
+    "openai_live": None,
     "xai": "high",
     "nova": None,
     "qwen": None,

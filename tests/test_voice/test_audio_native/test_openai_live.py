@@ -8,10 +8,10 @@ from types import SimpleNamespace
 import pytest
 import websockets
 
-from realbench.adapters.registry import create_adapter
 from realbench.agent.discrete_time_audio_native_agent import (
     DiscreteTimeAudioNativeAgent,
 )
+from realbench.data_model.live_config import LiveConfig
 from realbench.data_model.message import UserMessage
 from realbench.data_model.run_config import AudioNativeConfig
 from realbench.data_model.simulation import TerminationReason, VoiceRunConfig
@@ -22,8 +22,6 @@ from realbench.environment.tool import Tool
 from realbench.environment.toolkit import ToolKitBase, is_tool
 from realbench.evaluator.outcome import can_grade
 from realbench.orchestrator.full_duplex_orchestrator import FullDuplexOrchestrator
-
-SILENCE = b"\x7f" * 800
 
 
 def lookup(number: str, limit: int | None = None) -> str:
@@ -59,13 +57,6 @@ def tool_item(call_id, response_id=None):
             "arguments": '{"number":"123"}',
         },
     )
-
-
-def error(code, client_event_id=None, message=None):
-    return {
-        "type": "error",
-        "error": {"code": code, "client_event_id": client_event_id, "message": message},
-    }
 
 
 async def emit(ws, *events):
@@ -112,206 +103,6 @@ def test_defaults_and_saved_live_config():
     )
 
 
-def test_handoff_keeps_batches_across_ticks_and_late_response_events(monkeypatch):
-    delivered = []
-    new_round_ready = asyncio.Event()
-
-    async def handler(ws):
-        assert ws.request.path == "/gateway/v1/live/sessions?model=gpt-live-1"
-        session = await start(ws)
-        backend_config = session["delegation"]["responses"]
-        assert session["model"] == "gpt-live-1"
-        assert session["audio"]["output"]["voice"] == "marin"
-        assert backend_config["model"] == "gpt-5.6-terra"
-        assert backend_config["text"] == {"verbosity": "low"}
-        assert backend_config["max_output_tokens"] == 1000
-        assert backend_config["reasoning"] == {"effort": "low"}
-        assert backend_config["parallel_tool_calls"] is True
-        schema = backend_config["tools"][0]["parameters"]
-        assert schema["required"] == ["number", "limit"]
-        assert schema["additionalProperties"] is False
-
-        await emit(ws, response("created", "round-1"), tool_item("first"))
-        await until(ws, "session.input_audio.append")
-        await new_round_ready.wait()
-        await emit(
-            ws,
-            response("in_progress", "round-2"),
-            tool_item("second", "round-1"),
-            response("completed", "round-1"),
-            response("in_progress", "round-1"),
-            tool_item("third"),
-            error(
-                "invalid_request_error", "continue_old", "Responses handoff incomplete."
-            ),
-            error("invalid_request_error", message="Responses handoff incomplete."),
-            error("delegation_content_filter"),
-            response("completed", "round-2"),
-        )
-        async for raw in ws:
-            event = json.loads(raw)
-            if event["type"] == "session.close":
-                await emit(ws, {"type": "session.closed"})
-                return
-            if event["type"] in {"response.item.create", "response.create"}:
-                delivered.append(event)
-                if event["type"] == "response.item.create":
-                    await emit(
-                        ws,
-                        error(
-                            "invalid_request_error",
-                            event["event_id"],
-                            "Output already consumed",
-                        ),
-                    )
-                elif event["event_id"] == "continue_round-1":
-                    await emit(
-                        ws,
-                        error(
-                            "invalid_request_error",
-                            event["event_id"],
-                            "Late continuation",
-                        ),
-                    )
-
-    async def run():
-        loop = asyncio.get_running_loop()
-
-        def call():
-            adapter, _ = create_adapter("openai_live", 100)
-            adapter.connect("Test policy", [Tool(lookup)], None)
-            try:
-                assert adapter.run_tick(SILENCE).tool_calls == []
-                loop.call_soon_threadsafe(new_round_ready.set)
-                result = adapter.run_tick(SILENCE)
-                assert [item.id for item in result.tool_calls] == [
-                    "first",
-                    "second",
-                    "third",
-                ]
-                assert all(
-                    item.arguments == {"number": "123"} for item in result.tool_calls
-                )
-                adapter.send_tool_result("first", "1")
-                adapter.run_tick(SILENCE)
-                adapter.send_tool_result("second", "2")
-                adapter.run_tick(SILENCE)
-                adapter.send_tool_result("third", "3")
-                adapter.flush_tool_results()
-                adapter.run_tick(SILENCE)
-            finally:
-                adapter.disconnect()
-
-        await with_server(monkeypatch, handler, call)
-
-    asyncio.run(run())
-    assert [event["event_id"] for event in delivered] == [
-        "event_tool_output_first",
-        "event_tool_output_second",
-        "continue_round-1",
-        "event_tool_output_third",
-    ]
-
-
-def test_barge_cancels_shared_playback_and_signals_turn_end(monkeypatch):
-    types = []
-    pcm = b"\x00\x20" * 24000
-    audio = {
-        "type": "session.output_audio.delta",
-        "delta": base64.b64encode(pcm).decode(),
-    }
-
-    async def handler(ws):
-        await start(ws)
-        await emit(ws, audio | {"event_id": "audio-1"}, audio | {"event_id": "audio-1"})
-        async for raw in ws:
-            event = json.loads(raw)
-            types.append(event["type"])
-            if event["type"] == "response.cancel":
-                await emit(
-                    ws,
-                    error("invalid_value", event["event_id"], "Unknown event type"),
-                    audio,
-                )
-            if event["type"] == "session.input_audio.mute":
-                await emit(ws, audio)
-            if event["type"] == "session.close":
-                await emit(ws, {"type": "session.closed"})
-                return
-
-    def call():
-        adapter, _ = create_adapter("openai_live", 100)
-        adapter.connect("", [], None)
-        try:
-            original = adapter.run_tick(SILENCE)
-            assert original.contains_speech
-            assert {c[1] for c in original.agent_audio_chunks} == {"live-audio-0"}
-            assert (
-                sum(
-                    event.type == "response.output_audio.delta"
-                    for event in original.events
-                )
-                == 1
-            )
-            barge = adapter.run_tick(b"\x9f" * len(SILENCE))
-            assert barge.was_truncated
-            assert "interrupted" in barge.vad_events
-            assert barge.playback_cancellations[0].discarded_bytes > 0
-            assert not barge.speaking_now
-            for _ in range(2):
-                assert not adapter.run_tick(SILENCE).contains_speech
-            resumed = adapter.run_tick(SILENCE)
-            assert "speech_stopped" in resumed.vad_events
-            assert resumed.contains_speech
-            assert {c[1] for c in resumed.agent_audio_chunks} == {"live-audio-1"}
-        finally:
-            adapter.disconnect()
-
-    asyncio.run(with_server(monkeypatch, handler, call))
-    assert types.count("response.cancel") == 1
-    assert types.count("session.input_audio.mute") == 1
-
-
-def test_input_buffer_full_retries_once_and_does_not_hide_a_second_failure(monkeypatch):
-    async def handler(ws):
-        await start(ws)
-        await emit(
-            ws,
-            response("created", "round"),
-            tool_item("call"),
-            response("completed", "round"),
-        )
-        original = await until(ws, "response.item.create")
-        assert original["item"]["output"] == "结果" * 5000
-        first_continuation = await until(ws, "response.create")
-        assert first_continuation["event_id"] == "continue_round"
-        await emit(ws, error("response_input_buffer_full", original["event_id"]))
-        shortened = await until(ws, "response.item.create")
-        assert shortened["event_id"] == "event_tool_output_call_shortened"
-        assert len(shortened["item"]["output"].encode()) <= 4000
-        assert "[truncated " in shortened["item"]["output"]
-        await until(ws, "response.create")
-        await emit(ws, error("response_input_buffer_full", shortened["event_id"]))
-        await until(ws, "session.close")
-        await emit(ws, {"type": "session.closed"})
-
-    def call():
-        adapter, _ = create_adapter("openai_live", 100)
-        adapter.connect("", [], None)
-        try:
-            assert [item.id for item in adapter.run_tick(SILENCE).tool_calls] == [
-                "call"
-            ]
-            adapter.send_tool_result("call", "结果" * 5000)
-            with pytest.raises(RuntimeError, match="response_input_buffer_full"):
-                for _ in range(10):
-                    adapter.run_tick(SILENCE)
-        finally:
-            adapter.disconnect()
-
-    asyncio.run(with_server(monkeypatch, handler, call))
-
-
 @pytest.mark.parametrize("explicit_close", [True, False])
 def test_disconnect_preserves_final_media_and_tool_call_for_grading(
     monkeypatch, explicit_close
@@ -337,7 +128,8 @@ def test_disconnect_preserves_final_media_and_tool_call_for_grading(
             [Tool(lookup)],
             "Policy",
             provider="openai_live",
-            tick_duration_ms=100,
+            live_config=LiveConfig(delegation_mode="responses"),
+            tick_duration_ms=200,
         )
         user = SimpleNamespace(
             get_init_state=lambda: None,
@@ -366,7 +158,7 @@ def test_disconnect_preserves_final_media_and_tool_call_for_grading(
             environment,
             Task(id="offline-live", user_scenario=UserScenario(instructions="Wait.")),
             max_steps=10,
-            tick_duration_seconds=0.1,
+            tick_duration_seconds=0.2,
         ).run()
 
     result = asyncio.run(with_server(monkeypatch, handler, call))

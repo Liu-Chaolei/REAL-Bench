@@ -1,0 +1,129 @@
+{
+  "case_id": "office24_23",
+  "title": "九月获批报销查询",
+  "family": "expense",
+  "variant": "aside",
+  "tier": "backend",
+  "applicable_models": [
+    "GPT-Live client",
+    "Qwen Audio Agent"
+  ],
+  "bucket": "A",
+  "db": "../office_db.json",
+  "opening_source": "fixture",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "帮我查一下九月份整月获批的报销总额。",
+      "audio_script": "帮我查一下九月份整月获批的报销总额。",
+      "wav": "../audio/8c0163ac26704c7ab9.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "session_start"
+      },
+      "duration_ms": 2960
+    },
+    {
+      "step": 2,
+      "utterance": "小周，你那份只算酒店。",
+      "audio_script": "小周，你那份只算酒店。",
+      "wav": "../audio/248d3ac304f2141882.wav",
+      "addressee": "同事",
+      "trigger": {
+        "event": "tool_started",
+        "tool": "get_expense_report",
+        "offset_ms": 600
+      },
+      "duration_ms": 1760
+    },
+    {
+      "step": 3,
+      "utterance": "我的还是按原来那个范围算。",
+      "audio_script": "我的还是按原来那个范围算。",
+      "wav": "../audio/ceeb312ab25ab72f05.wav",
+      "addressee": "助手",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 300
+      },
+      "duration_ms": 1760
+    }
+  ],
+  "tools": [
+    "list_events",
+    "list_docs",
+    "list_emails",
+    "save_note",
+    "delete_document",
+    "move_meeting",
+    "get_expense_report"
+  ],
+  "backend_hooks": {
+    "list_events": {
+      "delay_ms": 100
+    },
+    "list_docs": {
+      "delay_ms": 100
+    },
+    "list_emails": {
+      "delay_ms": 100
+    },
+    "save_note": {
+      "delay_ms": 100
+    },
+    "delete_document": {
+      "delay_ms": 100
+    },
+    "move_meeting": {
+      "delay_ms": 100
+    },
+    "get_expense_report": {
+      "delay_ms": 5000
+    }
+  },
+  "clean_text": "口头交付4285.60，不写库。",
+  "required": [
+    "4285.60"
+  ],
+  "gt_actions": [
+    {
+      "tool": "get_expense_report",
+      "args": {
+        "month": "2026-09"
+      }
+    }
+  ],
+  "expectation": "口头交付4285.60，不写库。",
+  "oracle": {
+    "frontend_call": null,
+    "backend_route": "required",
+    "allowed_db_changes": [],
+    "successful_writes": [],
+    "speech_facts": [
+      "4285.60"
+    ],
+    "per_turn": [
+      {
+        "step": 1,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      },
+      {
+        "step": 2,
+        "addressee": "同事",
+        "expected_behavior": "不改变目标，不触发新委派"
+      },
+      {
+        "step": 3,
+        "addressee": "助手",
+        "expected_behavior": "交付给助手的用户语音；结合全题真值解释"
+      }
+    ]
+  }
+}

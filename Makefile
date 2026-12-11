@@ -22,10 +22,10 @@ test:
 test-diagnostics:
 	uv run pytest tests/test_diagnostics
 
-## Run voice and streaming tests (requires: uv sync --extra dev --extra voice)
+## Run voice and streaming tests (requires: uv sync --extra dev --extra live)
 .PHONY: test-voice
 test-voice:
-	uv run pytest tests/test_voice tests/test_streaming -m "not full_duplex_integration"
+	uv run pytest tests/test_voice tests/test_streaming experiments/office_pilot/tests -m "not full_duplex_integration"
 
 ## Run Gaia2 and shared scenario tests (requires: gaia2, voice, dev extras)
 .PHONY: test-gaia2
@@ -35,7 +35,7 @@ test-gaia2:
 ## Run all tests (requires: uv sync --all-extras)
 .PHONY: test-all
 test-all:
-	uv run pytest tests/
+	uv run pytest tests/ experiments/office_pilot/tests
 
 ## Start the Environment CLI for interacting with domain environments
 .PHONY: env-cli

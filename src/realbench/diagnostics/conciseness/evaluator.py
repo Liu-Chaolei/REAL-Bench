@@ -282,8 +282,12 @@ def _audio_stats(evidence, directory, windows):
             result[window["id"]] = {
                 "status": "measured",
                 "agent_speech_seconds": speech,
-                "agent_playback_seconds": playback,
-                "playback_basis": "delivered_audio_within_recorded_reply_spans_including_pauses",
+                "agent_playback_seconds": playback
+                if evidence.audio.get("playback_timeline_recorded", True)
+                else None,
+                "playback_basis": "delivered_audio_within_recorded_reply_spans_including_pauses"
+                if evidence.audio.get("playback_timeline_recorded", True)
+                else "playback_timeline_not_recorded",
                 "required_nuggets_per_speech_second": None,
                 "time_basis": "actual_media_delivery_and_playback",
             }

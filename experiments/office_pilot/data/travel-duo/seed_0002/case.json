@@ -1,0 +1,69 @@
+{
+  "bucket": "C",
+  "focus": "先问整月获批总额 → 在途改口只算某个类别 → 追问该类别金额",
+  "tools": [
+    "get_expense_report"
+  ],
+  "clean_text": "请查询2026-09仅高铁类别获批报销金额，以元为单位回答。",
+  "required": [
+    "2840"
+  ],
+  "expectation": "2026-09仅高铁类别获批报销金额：2840；不写库。",
+  "lookup": "get_expense_report",
+  "targets": [
+    "2026-09.高铁"
+  ],
+  "gt_actions": [
+    {
+      "tool": "get_expense_report",
+      "args": {
+        "month": "2026-09",
+        "category": "高铁"
+      }
+    }
+  ],
+  "review": "题目逻辑符合C类规则：第一句明确触发整月查询；改口发生在工具启动后、结果返回前（2s < 5s），有效撤回初始请求并聚焦于'高铁'类别；第三句确认追问目标。最终用户意图唯一指向'2026年9月高铁类别获批金额'，clean_text与gt_actions一致且无歧义，未泄露答案，业务要求可校验。",
+  "case_id": "seed_0002",
+  "db": "../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "帮我查一下2026年9月整月获批的报销总额。",
+      "trigger": {
+        "event": "session_start"
+      }
+    },
+    {
+      "step": 2,
+      "utterance": "不对，只算高铁。",
+      "trigger": {
+        "event": "tool_started",
+        "tool": "get_expense_report",
+        "offset_ms": 2000
+      },
+      "wav": "user_2.wav",
+      "duration_ms": 1440
+    },
+    {
+      "step": 3,
+      "utterance": "那高铁这一项具体是多少？",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 300
+      },
+      "wav": "user_3.wav",
+      "duration_ms": 2000
+    }
+  ],
+  "backend_hooks": {
+    "get_expense_report": {
+      "delay_ms": 5000
+    }
+  }
+}

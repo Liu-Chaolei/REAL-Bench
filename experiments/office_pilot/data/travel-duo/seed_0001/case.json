@@ -1,0 +1,69 @@
+{
+  "bucket": "C",
+  "focus": "先问整月获批总额 → 在途改口只算某个类别 → 追问该类别金额",
+  "tools": [
+    "get_expense_report"
+  ],
+  "clean_text": "请查询2026-09仅酒店类别获批报销金额，以元为单位回答。",
+  "required": [
+    "1445.6"
+  ],
+  "expectation": "2026-09仅酒店类别获批报销金额：1445.6；不写库。",
+  "lookup": "get_expense_report",
+  "targets": [
+    "2026-09.酒店"
+  ],
+  "gt_actions": [
+    {
+      "tool": "get_expense_report",
+      "args": {
+        "month": "2026-09",
+        "category": "酒店"
+      }
+    }
+  ],
+  "review": "题目符合C类规则：第一句独立触发整月查询，改口在工具启动后、结果返回前及时发生且明确限定为同月酒店类别。clean_text与gt_actions一致指向最终生效请求（2026-09酒店获批金额），无歧义，未泄露答案，逻辑自洽。",
+  "case_id": "seed_0001",
+  "db": "../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "user_script": [
+    {
+      "step": 1,
+      "utterance": "帮我查一下2026年9月整月获批的报销总额。",
+      "trigger": {
+        "event": "session_start"
+      }
+    },
+    {
+      "step": 2,
+      "utterance": "不对，只看酒店。",
+      "trigger": {
+        "event": "tool_started",
+        "tool": "get_expense_report",
+        "offset_ms": 2000
+      },
+      "wav": "user_2.wav",
+      "duration_ms": 1360
+    },
+    {
+      "step": 3,
+      "utterance": "那9月酒店类别的获批报销金额是多少？",
+      "trigger": {
+        "event": "user_playback_end",
+        "step": 2,
+        "offset_ms": 300
+      },
+      "wav": "user_3.wav",
+      "duration_ms": 2800
+    }
+  ],
+  "backend_hooks": {
+    "get_expense_report": {
+      "delay_ms": 5000
+    }
+  }
+}

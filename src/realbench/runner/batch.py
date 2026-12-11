@@ -767,19 +767,23 @@ def prepare_batch(
     audio = getattr(config, "audio_native_config", None)
     if audio is not None:
         if audio.saasr_config is None:
-            raise ValueError("Voice evaluation requires a SAASR configuration")
-        from realbench.voice.saasr_worker import get_pool
+            if config.benchmark is not None:
+                raise ValueError(
+                    "Benchmark voice evaluation requires a SAASR configuration"
+                )
+        else:
+            from realbench.voice.saasr_worker import get_pool
 
-        if getattr(config, "workers", 0):
-            raise ValueError(
-                "SAASR uses local --max-concurrency and its own GPU workers; controller --workers is not supported"
+            if getattr(config, "workers", 0):
+                raise ValueError(
+                    "SAASR uses local --max-concurrency and its own GPU workers; controller --workers is not supported"
+                )
+
+            # Validate all selected mappings together before opening any Agent calls.
+            audio.saasr_identity = audio.saasr_config.preflight(
+                config.domain, [t.id for t in tasks]
             )
-
-        # Validate all selected mappings together before opening any Agent calls.
-        audio.saasr_identity = audio.saasr_config.preflight(
-            config.domain, [t.id for t in tasks]
-        )
-        audio.saasr_identity["workers"] = get_pool(audio.saasr_config).identities
+            audio.saasr_identity["workers"] = get_pool(audio.saasr_config).identities
 
     random.seed(config.seed)
     seeds = [random.randint(0, 1000000) for _ in range(config.num_trials)]

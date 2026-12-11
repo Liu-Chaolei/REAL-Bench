@@ -67,6 +67,8 @@ test('the original routing prompt is retained; policies cannot be truncated', ()
   const prompt = composePolicy(original, 'Complete retail policy.')
   assert.ok(prompt.startsWith(original))
   assert.ok(prompt.endsWith('Complete retail policy.'))
+  assert.match(prompt, /Respond to the user in English/)
+  assert.match(composePolicy(original, '中文办公场景', 'zh-CN'), /Respond to the user in Mandarin Chinese/)
   assert.throws(() => composePolicy(original, 'a'.repeat(16000)), /limit/)
 })
 

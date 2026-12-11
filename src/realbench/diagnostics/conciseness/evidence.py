@@ -131,8 +131,10 @@ def build_windows(evidence, *, fixed_stages=None):
                     "unavailable_reason": user.unavailable_reason,
                 }
         row["sources"] = sources
-        if evidence.domain != "gaia2":
+        if evidence.domain not in ("gaia2", "office_pilot"):
             row.update(status="unavailable", reason="domain_not_supported")
+        elif evidence.source.get("played_asr_recorded") is False:
+            row.update(status="unavailable", reason="missing_playback_transcript")
         windows.append(row)
     return windows
 

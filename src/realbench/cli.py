@@ -22,6 +22,7 @@ from realbench.config import (
     DEFAULT_MAX_STEPS,
     DEFAULT_MAX_STEPS_SECONDS,
     DEFAULT_NUM_TRIALS,
+    DEFAULT_OPENAI_LIVE_BACKEND_MODEL,
     DEFAULT_PCM_SAMPLE_RATE,
     DEFAULT_RETRY_ATTEMPTS,
     DEFAULT_RETRY_MIN_WAIT,
@@ -33,11 +34,24 @@ from realbench.config import (
     DEFAULT_WAIT_TO_RESPOND_THRESHOLD_SELF_SECONDS,
 )
 from realbench.data_model.cascaded import CascadedConfigRequest
+from realbench.data_model.live_config import LiveConfig
 from realbench.data_model.persona import PersonaConfig
 from realbench.data_model.run_config import AudioNativeConfig
 from realbench.data_model.simulation import TextRunConfig, VoiceRunConfig
 from realbench.runner import get_options, run_domain
 from realbench.runner.work import parse_provider_limits
+
+
+def _parse_live_config(value: str) -> LiveConfig:
+    """Read a JSON object supplied inline or in a file."""
+    try:
+        if not value.lstrip().startswith("{"):
+            value = Path(value).read_text()
+        return LiveConfig.model_validate_json(value)
+    except (OSError, ValueError) as error:
+        raise argparse.ArgumentTypeError(
+            f"Invalid Live configuration: {error}"
+        ) from error
 
 
 def add_run_args(parser):
@@ -317,11 +331,6 @@ def add_run_args(parser):
         help=f"Audio native API provider. Default is '{DEFAULT_AUDIO_NATIVE_PROVIDER}'.",
     )
     parser.add_argument(
-        "--live-config",
-        type=Path,
-        help="JSON configuration for the OpenAI Live frontend and delegated backend.",
-    )
-    parser.add_argument(
         "--cascaded-config",
         type=str,
         default=None,
@@ -342,6 +351,14 @@ def add_run_args(parser):
         type=Path,
         default=None,
         help="JSON caller, dynamic followup and watchdog configuration, independent of the tested Agent",
+    )
+    parser.add_argument(
+        "--live-config",
+        type=_parse_live_config,
+        help=(
+            f"JSON file or object for openai_live: backend_model (default {DEFAULT_OPENAI_LIVE_BACKEND_MODEL}), "
+            "delegation_mode (default client), voice, and frontend/backend prompts."
+        ),
     )
     parser.add_argument(
         "--qwen-agent-config",
@@ -662,7 +679,7 @@ def main():
         if args.user_persona:
             user_persona_config = PersonaConfig.from_dict(args.user_persona)  # noqa: F841
 
-        if args.live_config and (
+        if args.live_config is not None and (
             not args.audio_native or args.audio_native_provider != "openai_live"
         ):
             run_parser.error(
@@ -683,8 +700,8 @@ def main():
                     saasr_config = SaasrConfig.from_file(args.saasr_config)
                 except (OSError, ValueError) as error:
                     run_parser.error(f"Invalid SAASR configuration: {error}")
-            if saasr_config is None and not args.dry_run:
-                run_parser.error("Voice evaluation requires --saasr-config")
+            if saasr_config is None and benchmark_mode and not args.dry_run:
+                run_parser.error("Benchmark voice evaluation requires --saasr-config")
             # Resolve model based on provider if not specified
             audio_native_model = args.audio_native_model
             if audio_native_model is None:
@@ -754,18 +771,7 @@ def main():
                 )
             except (OSError, ValueError) as error:
                 run_parser.error(f"Invalid playback ASR configuration: {error}")
-            live_config = None
-            if args.live_config is not None:
-                from realbench.data_model.live_config import LiveConfig
-
-                try:
-                    live_config = LiveConfig.model_validate_json(
-                        args.live_config.read_text()
-                    )
-                except (OSError, ValueError) as error:
-                    run_parser.error(f"Invalid Live configuration: {error}")
             audio_native_config = AudioNativeConfig(
-                live_config=live_config,
                 played_audio_asr=played_audio_asr,
                 saasr_config=saasr_config,
                 # Provider
@@ -773,6 +779,7 @@ def main():
                 model=audio_native_model,
                 avartha_config=avartha_config,
                 qwen_agent_config=qwen_agent_config,
+                live_config=args.live_config,
                 user_simulation=user_simulation,
                 cascaded_request=(
                     CascadedConfigRequest(preset=args.cascaded_config)

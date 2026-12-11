@@ -10,7 +10,7 @@ LABEL org.realbench.qwen-agent.protocol="1" \
       org.realbench.qwen-agent.bridge-errors="1" \
       org.realbench.qwen-agent.gateway-errors="1" \
       org.realbench.qwen-agent.persistent-observer="1" \
-      org.realbench.qwen-agent.domains="retail,gaia2" \
+      org.realbench.qwen-agent.domains="retail,gaia2,office_pilot" \
       org.realbench.qwen-agent.confinement="mount-namespace-v1" \
       org.realbench.qwen-agent.source-revision=$QWEN_SOURCE_REVISION \
       org.realbench.qwen-agent.source-sha256=$QWEN_SOURCE_SHA256
@@ -35,7 +35,7 @@ ARG QWEN_SOURCE_SHA256
 LABEL org.realbench.qwen-agent.protocol="1" \
       org.realbench.qwen-agent.bridge-errors="1" \
       org.realbench.qwen-agent.gateway-errors="1" \
-      org.realbench.qwen-agent.domains="retail,gaia2" \
+      org.realbench.qwen-agent.domains="retail,gaia2,office_pilot" \
       org.realbench.qwen-agent.confinement="mount-namespace-v1" \
       org.realbench.qwen-agent.source-revision=$QWEN_SOURCE_REVISION \
       org.realbench.qwen-agent.source-sha256=$QWEN_SOURCE_SHA256 \
