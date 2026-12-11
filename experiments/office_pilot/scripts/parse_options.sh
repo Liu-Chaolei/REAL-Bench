@@ -19,7 +19,7 @@ while (($#)); do
     option=${option//-/_}
     case "$option" in
         conf) ;;
-        stage|stop_stage|exp_dir|seeds_dir|cases_dir|text_output|live_dir|theme|count|buckets|db|resume|case_id|delegation_mode|timeout|trigger_wait|final_wait|python)
+        stage|stop_stage|exp_dir|seeds_dir|cases_dir|text_output|live_dir|theme|count|buckets|db|resume|case_id|delegation_mode|qwen_agent_config|timeout|trigger_wait|final_wait|python)
             printf -v "$option" '%s' "$2"
             ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;

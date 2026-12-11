@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -88,3 +89,42 @@ def test_invalid_stage_range_fails_before_starting(tmp_path):
     )
     assert result.returncode == 2 and "stage <= stop_stage" in result.stderr
     assert not (tmp_path / "output").exists()
+
+
+def test_fixed_office_launcher_reaches_qwen_recipe(tmp_path):
+    repo = RUN.parents[3]
+    output = tmp_path / "office results"
+    result = subprocess.run(
+        [
+            repo / "scripts/run_office_pilot.sh",
+            "--dry-run",
+            "--task-ids",
+            "seed_0002",
+            "seed_0001",
+            "--num-tasks",
+            "1",
+            "--save-to",
+            output,
+        ],
+        env=dict(os.environ, REALBENCH_DATA_DIR=str(repo / "data")),
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    call, asr = [shlex.split(line) for line in result.stdout.splitlines()[1:]]
+    assert call[call.index("--case-id") + 1] == "seed_0002"
+    assert asr[asr.index("--stage") + 1] == "4"
+    assert not output.exists()
+    result = subprocess.run(
+        [*call, "--python", "/bin/echo"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "office_pilot.cli run-live" in result.stdout
+    assert (
+        "--qwen-agent-config integrations/qwen_audio_agent/config.office.json"
+        in result.stdout
+    )

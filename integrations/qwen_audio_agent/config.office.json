@@ -1,0 +1,4 @@
+{
+  "image": "realbench-qwen-agent:office-zh",
+  "api_config_dir": "config"
+}
