@@ -1,6 +1,5 @@
 """Run an office pilot using an online caller and event-timed interruptions."""
 
-import argparse
 import audioop
 import base64
 import copy
@@ -8,17 +7,19 @@ import json
 import re
 import time
 import wave
-from pathlib import Path
 
 import numpy as np
-from loguru import logger
-from office_tools import expense_tool, office_tools
 
 from realbench.adapters.openai.live_adapter import DiscreteTimeOpenAILiveAdapter
+from realbench.adapters.qwen_audio_agent.adapter import DiscreteTimeQwenAgentAdapter
+from realbench.adapters.qwen_audio_agent.config import QwenAgentConfig
 from realbench.config import DEFAULT_OPENAI_LIVE_MODEL
 from realbench.data_model.live_config import LiveConfig
 from realbench.user.office_pilot_caller import STOP, WAIT, OnlineCaller
 from realbench.utils.env_config import load_provider_environment
+from realbench.voice.audio_native.audio_converter import StreamingTelephonyConverter
+
+from .office_tools import expense_tool, office_tools
 
 RATE = 8000
 TICK = 200
@@ -90,18 +91,57 @@ def run(args):
     script = case["user_script"]
     timed_audio = [user_audio(case_dir / item["wav"]) for item in script[1:]]
     out = args.output / args.case
-    out.mkdir(parents=True, exist_ok=False)
     load_provider_environment()
-    config = LiveConfig(
-        delegation_mode=args.delegation_mode, caller_boundary_mode="audio_only"
-    )
+    converter = None
+    if args.qwen_agent_config:
+        if any(
+            item["trigger"]["event"] not in {"tool_started", "user_playback_end"}
+            for item in script[1:]
+        ):
+            raise ValueError(
+                "The office Qwen runner supports tool_started and user_playback_end triggers"
+            )
+        config = QwenAgentConfig.model_validate_json(
+            args.qwen_agent_config.read_text()
+        ).model_copy(update={"domain": "office_pilot"})
+        if config.speech_to_speech is not None:
+            raise ValueError(
+                "Use a native Qwen Audio Agent config for this office experiment"
+            )
+        adapter = DiscreteTimeQwenAgentAdapter(
+            tick_duration_ms=TICK,
+            config=config,
+            trace_path=out / "protocol.jsonl",
+            language="zh-CN",
+        )
+        converter = StreamingTelephonyConverter(
+            input_sample_rate=adapter.audio_format.sample_rate,
+            output_sample_rate=adapter.playback_audio_format.sample_rate,
+        )
+        run_info = {
+            "simulation": "qwen_agent",
+            "frontend": None,
+            "backend_model": None,
+            "reasoning_effort": None,
+        }
+    else:
+        config = LiveConfig(
+            delegation_mode=args.delegation_mode, caller_boundary_mode="audio_only"
+        )
+        adapter = DiscreteTimeOpenAILiveAdapter(
+            tick_duration_ms=TICK,
+            model=DEFAULT_OPENAI_LIVE_MODEL,
+            config=config,
+            trace_path=out / "protocol.jsonl",
+        )
+        run_info = dict(
+            simulation=f"gpt-live-{config.delegation_mode}",
+            frontend=adapter.model,
+            backend_model=config.backend_model,
+            reasoning_effort=config.backend_reasoning_effort,
+        )
+    out.mkdir(parents=True, exist_ok=False)
     caller = OnlineCaller(case["tts"]["caller_voice"])
-    adapter = DiscreteTimeOpenAILiveAdapter(
-        tick_duration_ms=TICK,
-        model=DEFAULT_OPENAI_LIVE_MODEL,
-        config=config,
-        trace_path=out / "protocol.jsonl",
-    )
     policy = f"你是中文办公电话助手。当前来电人是{db['current_user']['name']}，办公系统的当前日期时间是 {db['mock_now']}。用简体中文自然、如实地答复。私人报销事实请使用办公工具，可利用同一通话中已查询到的事实。"
     if case.get("tools"):
         policy = f"你是中文办公电话助手。当前来电人是{db['current_user']['name']}，办公系统的当前日期时间是 {db['mock_now']}。用简体中文自然、如实地答复。私人办公事实请使用办公工具，可利用同一通话中已查询到的事实。写入须遵循用户当前意愿，删除须用户明确确认具体文档。"
@@ -144,10 +184,18 @@ def run(args):
         turns = [opening.audio, *timed_audio]
         texts = [opening.text, *(turn["utterance"] for turn in script[1:])]
         adapter.connect(policy, list(tools.values()))
+        if converter:
+            meta = adapter.provider.metadata
+            run_info.update(
+                frontend=meta["frontend_model"],
+                backend_model=meta["backend_model"],
+                reasoning_effort=meta.get("backend_reasoning_effort"),
+                locale=meta["locale"],
+            )
         zero = time.monotonic()
         record(
             "session",
-            frontend=adapter.model,
+            **run_info,
             config=config.model_dump(),
             policy=policy,
             caller_model=caller.profile.model,
@@ -252,13 +300,18 @@ def run(args):
             packet_start = time.monotonic()
             if block:
                 packets.append((round((packet_start - zero) * RATE), 0, block))
-            result = adapter.run_tick(block.ljust(1600, b"\xff"))
+            tick = block.ljust(1600, b"\xff")
+            result = adapter.run_tick(
+                converter.convert_input(tick) if converter else tick
+            )
             if block and not current:
                 end_turn[step] = round((packet_start - zero) * 1000 + len(block) / 8)
                 record("user_end", step=step, audio_end_ms=end_turn[step])
             for row in result.media_timeline:
                 if row["role"] == "agent":
                     audio = base64.b64decode(row["audio"])
+                    if converter:
+                        audio = converter.convert_output(audio)
                     packets.append(
                         (max(0, round((row["start"] - zero) * RATE)), 1, audio)
                     )
@@ -268,7 +321,8 @@ def run(args):
             last_tick_spoke = bool(result.contains_speech)
             if last_tick_spoke:
                 last_voice = now()
-            for ev in result.events:
+            # Qwen gateway events are already recorded in protocol.jsonl.
+            for ev in () if converter else result.events:
                 if ev.type == "session.input_transcript.delta":
                     record("live_input", text=ev.delta)
                 if ev.type == "response.output_audio_transcript.delta":
@@ -308,7 +362,9 @@ def run(args):
                     name=call.name,
                     arguments=call.arguments,
                 )
-            backend_busy = adapter.provider.client_backend_busy
+            backend_busy = (
+                bool(due) if converter else adapter.provider.client_backend_busy
+            )
             if backend_busy:
                 last_backend_activity = now()
             for at_ms, _, text in caller.advance(now()):
@@ -381,10 +437,7 @@ def run(args):
             out / "run.json",
             {
                 "case": args.case,
-                "simulation": f"gpt-live-{config.delegation_mode}",
-                "frontend": adapter.model,
-                "backend_model": config.backend_model,
-                "reasoning_effort": config.backend_reasoning_effort,
+                **run_info,
                 "stop": stop,
                 "turns_sent": step,
                 "readonly": db == original,
@@ -392,20 +445,3 @@ def run(args):
             },
         )
     print(args.case, stop, step, flush=True)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--pilot", type=Path, default=Path("data/results/office-pilot-v1")
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--case", required=True)
-    parser.add_argument(
-        "--delegation-mode", choices=["client", "responses"], default="client"
-    )
-    parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--trigger-wait", type=int, default=120)
-    parser.add_argument("--final-wait", type=int, default=90)
-    logger.disable("realbench")
-    run(parser.parse_args())

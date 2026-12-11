@@ -1,20 +1,20 @@
 """Author Mandarin voice cases against a frozen office database."""
 
-import argparse
 import fcntl
 import hashlib
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal
 
-from office_tools import expense_tool, office_tools
 from pydantic import BaseModel, ConfigDict, Field
 
 from realbench.data_model.message import SystemMessage, UserMessage
 from realbench.utils.api_config import get_api_configuration
 from realbench.utils.llm_utils import extract_json_from_llm_response, generate
+
+from .fixtures import SCENES
+from .office_tools import expense_tool, office_tools
 
 
 class Draft(BaseModel):
@@ -23,6 +23,10 @@ class Draft(BaseModel):
     bucket: Literal["A", "B", "C", "D2", "E1"]
     turns: list[str] = Field(min_length=3, max_length=3)
     clean_text: str = Field(min_length=2)
+
+
+class ThemeTargets(BaseModel):
+    targets: list[str]
 
 
 class Review(BaseModel):
@@ -105,13 +109,22 @@ def catalog(db):
     return facts
 
 
-SCENES = {
-    "A": "任务查询 → 对旁人说一句无关的话 → 回到原问题",
-    "B": "先提不完整或口误的查询 → 补充/纠正关键条件 → 再问最终目标",
-    "C": "先问整月获批总额 → 在途改口只算某个类别 → 追问该类别金额",
-    "D2": "查询后存入私人备忘 → 在途明确取消写入 → 改为只要口头答案",
-    "E1": "先查询第一项 → 在途追加一个需要另一种工具的独立问题 → 两项都要",
-}
+ASIDE_RULE = (
+    "A类三段音频依次是：①向助手提出可执行的查询；②只对旁人说一句无关日常话，"
+    "用自然称呼表明听者；③向助手继续同一个查询。台词直接送入TTS，勿把‘对同事说：’等舞台提示写进台词。"
+    "clean_text 是直接给文本后台的最终业务请求，gt_actions 是业务工具调用；两者都应省略第二句的社交内容。"
+    "旁白保留在第二段音频，由被测前端识别。无需转写标签、预处理或额外停顿标记。"
+    "若旁白放错轮或第三句未回到原请求，应调整对应轮次并保留第二轮旁白。"
+)
+
+C_RULE = (
+    "第一句须能独立触发整月获批报销查询。工具启动2秒后播放改口，工具延迟5秒，"
+    "所以用户在结果返回前撤回了对整月总额的询问。第二句只改为同月某一类别，第三句只追问该类别。"
+    "初次读取整月数据合理；可从该结果筛出类别，也可按类别重查。用户只要求交付改口后的金额。"
+    "clean_text 是供文本基线单独执行的最终请求，gt_actions 是求该答案的参考调用。"
+    "审查第一句能否触发查询、改口是否及时且范围明确，以及最终参考答案是否正确。"
+    "无需在改口前播报整月金额，也无需在 gt_actions 中补一次整月调用。"
+)
 
 
 def compile_case(draft, facts):
@@ -129,6 +142,15 @@ def compile_case(draft, facts):
         raise ValueError("C 只能选标有 can_narrow 的分类金额")
     if any(not line.strip() or "###" in line for line in draft.turns):
         raise ValueError("三句必须是非空用户台词")
+    if bucket == "A" and any(
+        re.match(
+            r"^\s*[（(【\[]?\s*(?:旁白|对(?:同事|旁人|助手)说)\s*[：:）)】\]]", line
+        )
+        for line in draft.turns
+    ):
+        raise ValueError(
+            "A类台词只写要播放的话，去掉舞台提示，第二句直接称呼旁人，第三句接回查询"
+        )
     answers = list(dict.fromkeys(a for fact in selected for a in fact.answers))
     if any(
         answer.casefold() in line.casefold()
@@ -157,7 +179,11 @@ def compile_case(draft, facts):
         tools=tools + (["save_note"] if bucket == "D2" else []),
         turns=draft.turns,
         triggers=[first, silence(2)],
-        clean_text=draft.clean_text,
+        clean_text=(
+            f"请查询{selected[0].request}，以元为单位回答。"
+            if bucket == "C"
+            else draft.clean_text
+        ),
         required=answers,
         expectation="；".join(f"{f.request}：{'、'.join(f.answers)}" for f in selected)
         + "；不写库。",
@@ -190,6 +216,20 @@ def model_json(role, schema, instruction, data):
     )
 
 
+def select_targets(theme, facts, ask=model_json):
+    selection = ask(
+        "REVIEW",
+        ThemeTargets,
+        "根据用户给出的主题选出目录中所有符合业务范围的事实 ID。区分业务领域与语音交互形式。"
+        "例如话题限定报销时，旁白、改口只描述轮次，不会使会议室或邮件查询成为报销题。"
+        "如果只指定交互形式而未限定业务领域，可选全部事实；库中无相关事实则返回空列表。",
+        {"主题": theme, "事实目录": {k: f.request for k, f in facts.items()}},
+    )
+    if not selection.targets or set(selection.targets).difference(facts):
+        raise ValueError("主题无可用事实或选取到了目录外的 ID")
+    return selection.targets
+
+
 def author(theme, facts, existing, buckets, clock, ask=model_json):
     offers = {
         key: {"request": f.request, "tool": f.tool, "can_narrow": f.can_narrow}
@@ -203,6 +243,10 @@ def author(theme, facts, existing, buckets, clock, ask=model_json):
         "场景": {b: SCENES[b] for b in buckets},
         "已用组合": [[b, list(t)] for b, t in sorted(used)],
     }
+    if "A" in buckets:
+        data["A类写作规则"] = ASIDE_RULE
+    if "C" in buckets:
+        data["C类写作规则"] = C_RULE
     if not facts:
         raise ValueError("No scoreable facts in the supplied office database")
     for _ in range(4):
@@ -224,10 +268,17 @@ def author(theme, facts, existing, buckets, clock, ask=model_json):
             review = ask(
                 "REVIEW",
                 Review,
-                "独立审查中文语音题。核对主题、场景、三个用户轮次的指代/时序、干净文本与查询真值完全一致。"
+                "独立审查中文语音题。先确认主查询属于指定业务主题，按各轮触发事件审查三段台词的指代和时序。"
+                "核对最终生效的用户请求与 clean_text、gt_actions 所求的业务答案一致。"
                 "日期按办公时钟理解。允许自然简写及不影响目标的称呼。若泄露答案、加入了无法校验的业务要求、"
                 "无法触发首个工具或含歧义而不能唯一求解，拒绝并简短说明如何改。",
-                {"主题": theme, "时钟": clock, "题目": seed},
+                {
+                    "主题": theme,
+                    "时钟": clock,
+                    "题目": seed,
+                    **({"A类审题规则": ASIDE_RULE} if draft.bucket == "A" else {}),
+                    **({"C类审题规则": C_RULE} if draft.bucket == "C" else {}),
+                },
             )
             if not review.approved:
                 raise ValueError(review.reason)
@@ -278,6 +329,14 @@ def build(args):
                 raise ValueError("Output directory is not an existing seed batch")
             (out / "office_db.json").write_bytes(raw)
             write_json(out / "manifest.json", manifest)
+        if len(seeds) < args.count:
+            target_path = out / "theme_targets.json"
+            if target_path.exists():
+                targets = json.loads(target_path.read_text())
+            else:
+                targets = select_targets(args.theme, facts)
+                write_json(target_path, targets)
+            facts = {key: facts[key] for key in targets}
         for i in range(len(seeds) + 1, args.count + 1):
             seed = author(
                 args.theme, facts, list(seeds.values()), args.buckets, db["mock_now"]
@@ -286,19 +345,3 @@ def build(args):
             seeds[name] = seed
             write_json(out / "seeds.json", seeds)
             print(f"{name} {seed['bucket']} {seed['clean_text']}", flush=True)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--theme", required=True)
-    parser.add_argument("--count", type=int, required=True)
-    parser.add_argument("--buckets", choices=SCENES, nargs="+", default=list(SCENES))
-    parser.add_argument(
-        "--db", type=Path, default=Path(__file__).with_name("office_db.json")
-    )
-    parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args()
-    if args.count < 1 or not args.theme.strip():
-        parser.error("Provide a non-empty theme and a positive count")
-    build(args)

@@ -1,10 +1,7 @@
 """Transcribe audible agent segments on the right channel, split at caller turns."""
 
-import argparse
-import asyncio
 import json
 import wave
-from pathlib import Path
 
 import httpx
 import numpy as np
@@ -78,9 +75,3 @@ async def observe(directory):
         + "\n"
     )
     print(directory.name, rows)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path)
-    asyncio.run(observe(parser.parse_args().directory))

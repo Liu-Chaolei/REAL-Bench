@@ -101,7 +101,8 @@ async function initialize(message) {
   }))
   mkdirSync(`${workspace}/.qwen`, { recursive: true })
   const original = readFileSync(`${root}/config/frontend-agent/PROMPT.md`, 'utf8')
-  const combined = composePolicy(original, policy)
+  const locale = message.locale ?? 'en-US'
+  const combined = composePolicy(original, policy, locale)
   writeFileSync(`${trial}/prompts/PROMPT.md`, combined)
   writeFileSync(`${trial}/prompts/ASSISTANT.md`, readFileSync(`${root}/config/frontend-agent/ASSISTANT.md`))
   writeFileSync(`${workspace}/QWEN.md`, policy)
@@ -172,6 +173,7 @@ async function initialize(message) {
   await once(gateway, 'listening')
   const metadata = JSON.parse(readFileSync('/opt/provenance.json', 'utf8'))
   Object.assign(metadata, {
+    locale,
     qwen_code_version: execFileSync(qwen, ['--version'], { encoding: 'utf8' }).trim(),
     frontend_model: speech ? process.env.REALBENCH_S2S_LLM_MODEL : process.env.QWEN_AUDIO_REALTIME_MODEL || 'qwen-audio-3.1-realtime-plus',
     frontend_provider: process.env.QWEN_AUDIO_REALTIME_PROVIDER || 'dashscope',
@@ -190,7 +192,7 @@ async function initialize(message) {
   client = new GatewayClient({
     url: `ws://127.0.0.1:${gateway.address().port}/api/realtime?sessionId=${encodeURIComponent(message.session_id)}`,
     createSocket: url => new WebSocket(url), clientType: 'realbench-voice', reconnect: false,
-    locale: 'en-US', timeZone: 'UTC',
+    locale, timeZone: 'UTC',
     capabilities: ['input.audio', 'playback.receipts', 'permissions.respond', 'tasks.input.respond', 'session.heartbeat'],
     configure: { voiceEnabled: true, inputEnabled: true, outputEnabled: true, textOnly: false,
       workingDirectory: workspace },

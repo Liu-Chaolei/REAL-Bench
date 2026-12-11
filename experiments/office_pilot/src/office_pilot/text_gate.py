@@ -1,18 +1,15 @@
 """Replay clean caller requests through the client backend and a fresh office DB."""
 
-import argparse
 import asyncio
 import copy
 import json
 import re
-from pathlib import Path
-
-from office_tools import expense_tool, office_tools
 
 from realbench.adapters.openai.live_client import LiveClientDelegation
 from realbench.adapters.openai.live_provider import OpenAILiveProvider
 from realbench.data_model.live_config import LiveConfig
-from realbench.utils.env_config import load_provider_environment
+
+from .office_tools import expense_tool, office_tools
 
 PATTERNS = {
     "14:00": r"14[:：]00|14点|下午(?:两|二|2)点|下午(?:两|二|2)时",
@@ -142,13 +139,3 @@ async def main(root, out):
                 stream.write(json.dumps(result, ensure_ascii=False) + "\n")
 
     await asyncio.gather(*(run(path, n) for n in range(1, 4) for path in case_paths))
-
-
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("cases", type=Path)
-    p.add_argument("output", type=Path)
-    args = p.parse_args()
-    args.output.touch(exist_ok=False)
-    load_provider_environment()
-    asyncio.run(main(args.cases, args.output))

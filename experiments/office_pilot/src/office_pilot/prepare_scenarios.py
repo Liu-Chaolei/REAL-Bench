@@ -1,24 +1,24 @@
 """Build the ten-case office pilot from its frozen database and speech fixtures."""
 
-import argparse
 import hashlib
 import json
 import re
 import shutil
 import time
 import wave
-from pathlib import Path
 
 from realbench.config import DEFAULT_QWEN_TTS_MODEL, DEFAULT_QWEN_TTS_VOICE
 from realbench.user.office_pilot_caller import OnlineCaller
 from realbench.voice.qwen_tts import QwenTTSError, synthesize_qwen
 
+from .fixtures import DATA_DIR, legacy_pilot
+
 
 def prepare(source, dest, resume=False, seed_batch=None):
     if seed_batch is None:
-        source = source or Path("data/results/office-pilot-v1")
+        source = source or legacy_pilot()
         db = source / "office_db.json"
-        seeds = json.loads(Path(__file__).with_name("scenarios.json").read_text())
+        seeds = json.loads((DATA_DIR / "scenarios.json").read_text())
         voice = json.loads((source / "office_02/case.json").read_text())["tts"]
     else:
         manifest = json.loads((seed_batch / "manifest.json").read_text())
@@ -129,14 +129,3 @@ def prepare(source, dest, resume=False, seed_batch=None):
 
     for item in seeds.items():
         build(item)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    inputs = parser.add_mutually_exclusive_group()
-    inputs.add_argument("--source", type=Path)
-    inputs.add_argument("--seed-batch", type=Path)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args()
-    prepare(args.source, args.output, args.resume, args.seed_batch)

@@ -29,8 +29,11 @@ from realbench.utils.errors import (
 class QwenAgentProvider:
     """Keep a continuous event receiver while the orchestrator executes tools."""
 
-    def __init__(self, config, trace_path: Path | None = None, runtime=None):
+    def __init__(
+        self, config, trace_path: Path | None = None, runtime=None, *, locale="en-US"
+    ):
         self.config = config
+        self.locale = locale
         self.runtime = runtime or DockerRuntime(config)
         if isinstance(self.runtime, DockerRuntime) and trace_path:
             self.runtime.diagnostics_path = trace_path.with_suffix(".container.log")
@@ -296,6 +299,7 @@ class QwenAgentProvider:
                     "protocol": 1,
                     "session_id": self.session_id,
                     "policy": system_prompt,
+                    "locale": self.locale,
                     "tools": [tool.openai_schema["function"] for tool in tools],
                     "diagnostics_enabled": self.diagnostics_enabled,
                     "persistent_tasks_enabled": self.persistent_tasks_enabled,
@@ -317,6 +321,10 @@ class QwenAgentProvider:
                             **self.runtime.metadata,
                             **event.get("metadata", {}),
                         }
+                        if self.locale != self.metadata.get("locale", "en-US"):
+                            raise ValueError(
+                                "Rebuild the Qwen bridge image for the requested locale"
+                            )
                         if isinstance(self.runtime, DockerRuntime):
                             proof = self.metadata.get("sandbox", {})
                             if (

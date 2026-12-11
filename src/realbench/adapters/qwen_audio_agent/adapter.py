@@ -43,8 +43,8 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         audio_format = audio_format or QWEN_AGENT_INPUT_AUDIO_FORMAT
         if audio_format != QWEN_AGENT_INPUT_AUDIO_FORMAT:
             raise ValueError("qwen_agent expects PCM16 audio at 16 kHz")
-        if language not in (None, "en", "en-US"):
-            raise ValueError("The first Qwen Agent integration supports English only")
+        if language not in (None, "en", "en-US", "zh", "zh-CN"):
+            raise ValueError(f"Unsupported Qwen Agent language: {language}")
         super().__init__(tick_duration_ms, audio_format, send_audio_instant)
         self.playback_audio_format = AudioFormat(
             encoding=AudioEncoding.PCM_S16LE,
@@ -56,7 +56,11 @@ class DiscreteTimeQwenAgentAdapter(DiscreteTimeAdapter):
         self.playback = self.playback.__class__(self.playback_audio_format)
         self.realtime_pacing = True
         self.config, self.model = config, model
-        self.provider = provider or QwenAgentProvider(config, trace_path)
+        self.provider = provider or QwenAgentProvider(
+            config,
+            trace_path,
+            locale="zh-CN" if language in ("zh", "zh-CN") else "en-US",
+        )
         self._bg_loop = BackgroundAsyncLoop()
         self._connected = False
         self._disconnect_lock = threading.RLock()
