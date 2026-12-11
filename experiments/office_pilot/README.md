@@ -46,6 +46,17 @@ bash scripts/run_office_pilot.sh --cases-dir "$RUN/cases" --num-tasks 2
 
 结果保存到 `data/results/<RUN_NAME>/live/<题号>/`，启动日志为同级的 `<RUN_NAME>.launcher.log`。省略 `RUN_NAME` 时自动生成带模型和时间戳的名字。`--save-to` 可直接指定输出目录。Gaia2 Compact 的 manifest、`realbench run` 评分流程和 ENV 指标仍使用各自的 Gaia2 题目定义；办公题复用音频、工具事件及播放转写证据。
 
+## 用户输入识别与 micro WER
+
+在已保存的 GPT-Live 办公通话上，ref 使用逐轮实际送入 TTS 且完整播放的用户原文（含旁白），hyp 拼接 Live 原生 `session.input_transcript.delta`。助手播放声道上的 Qwen ASR 用于单独的播报核验。用户输入识别可独立离线运行：
+
+```bash
+bash experiments/office_pilot/scripts/run.sh score-input-asr \
+  --live "$RUN/live" --output "$RUN/scores/input_asr.json"
+```
+
+每通分别做编辑距离对齐。整批主指标 `micro_wer = Σ(S + D + I) / Σ(参考词数)`，S、D、I 分别为替换、删除和插入。`micro_cer` 以参考字符数为分母。保留大小写折叠、全半角归一化和原书写数字；标点、空白不计入字符数。中文 WER 使用 Node.js 的 ICU 中文分词，比较不同模型时固定 ICU 版本。报告保存各题 ref/hyp、编辑数、分母、ICU 版本和各指标覆盖数。完整 Live 会话转录为空时按删除计；缺失或截断的会话单列为不可评。仅有部分指标可算时，各指标使用自己的有效分母。
+
 ## 从仓库根目录运行
 
 沿用仓库的 `.venv` 和 `config/`。像 WeSep recipe 一样，脚本开头定义参数，从 `scripts/parse_options.sh` 解析命令行覆盖值。

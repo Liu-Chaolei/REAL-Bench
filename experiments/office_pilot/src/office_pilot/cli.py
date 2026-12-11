@@ -61,6 +61,13 @@ def main(argv=None):
     )
     asr.add_argument("directory", type=Path)
 
+    inputs_asr = commands.add_parser(
+        "score-input-asr", help="Compare caller TTS text with Live input transcripts"
+    )
+    inputs_asr.add_argument("--live", type=Path, required=True)
+    inputs_asr.add_argument("--output", type=Path, required=True)
+    inputs_asr.add_argument("--task-ids", nargs="+")
+
     args = parser.parse_args(argv)
     if args.command == "generate-seeds":
         if args.count < 1 or not args.theme.strip():
@@ -92,6 +99,11 @@ def main(argv=None):
         from .transcribe_playback import observe
 
         asyncio.run(observe(args.directory))
+    elif args.command == "score-input-asr":
+        from .input_asr import report
+
+        ids = args.task_ids or sorted(p.name for p in args.live.iterdir() if p.is_dir())
+        report(args.live, args.output, ids)
 
 
 if __name__ == "__main__":

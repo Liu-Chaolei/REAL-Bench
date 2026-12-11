@@ -53,7 +53,7 @@ run_step() {
 
 # Preserve the original direct subcommand interface.
 case "${1:-}" in
-    generate-seeds|prepare-scenarios|text-gate|run-live|transcribe-playback)
+    generate-seeds|prepare-scenarios|text-gate|run-live|transcribe-playback|score-input-asr)
         run_step "$@"
         exit 0
         ;;
