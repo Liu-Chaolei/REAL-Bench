@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 import websockets
 
+from realbench.adapters.registry import create_adapter
 from realbench.agent.discrete_time_audio_native_agent import (
     DiscreteTimeAudioNativeAgent,
 )
@@ -103,6 +104,49 @@ def test_defaults_and_saved_live_config():
     )
 
 
+def test_delegations_count_unique_starts_through_session_close(monkeypatch):
+    async def handler(ws):
+        await start(ws)
+        await until(ws, "session.close")
+        first = {
+            "type": "session.delegation.created",
+            "delegation_id": "first",
+            "event_id": "event-first",
+        }
+        second = {
+            "type": "session.delegation.created",
+            "event_id": "event-second",
+        }
+        await emit(
+            ws,
+            first,
+            first | {"event_id": "repeated-first"},
+            second,
+            second,
+            response("created", "backend-response"),
+            {"type": "session.closed"},
+        )
+
+    def call():
+        adapter, _ = create_adapter("openai_live", 100)
+        assert adapter.get_run_metadata()["system_metadata"]["backend_delegation"] == {
+            "count": None,
+            "status": "unavailable",
+        }
+        adapter.connect("", [], None)
+        try:
+            assert adapter.get_run_metadata()["system_metadata"][
+                "backend_delegation"
+            ] == {"count": 0, "status": "complete"}
+        finally:
+            adapter.disconnect()
+        metadata = adapter.get_run_metadata()["system_metadata"]
+        assert metadata["backend_delegation"] == {"count": 2, "status": "complete"}
+        assert metadata["openai_live"]["delegation_count"] == 2
+
+    asyncio.run(with_server(monkeypatch, handler, call))
+
+
 @pytest.mark.parametrize("explicit_close", [True, False])
 def test_disconnect_preserves_final_media_and_tool_call_for_grading(
     monkeypatch, explicit_close
@@ -151,7 +195,7 @@ def test_disconnect_preserves_final_media_and_tool_call_for_grading(
                 return number
 
         environment = Environment("mock", "Policy", Toolkit(DB()))
-        return FullDuplexOrchestrator(
+        result = FullDuplexOrchestrator(
             "mock",
             agent,
             user,
@@ -161,7 +205,15 @@ def test_disconnect_preserves_final_media_and_tool_call_for_grading(
             tick_duration_seconds=0.2,
         ).run()
 
-    result = asyncio.run(with_server(monkeypatch, handler, call))
+        delegation = agent.get_run_metadata()["system_metadata"]["backend_delegation"]
+        return result, delegation
+
+    result, delegation = asyncio.run(with_server(monkeypatch, handler, call))
+    assert delegation == (
+        {"count": 0, "status": "complete"}
+        if explicit_close
+        else {"count": None, "status": "unavailable"}
+    )
     assert result.termination_reason == TerminationReason.CALL_DISCONNECTED
     assert result.provider_session_id == "test-session"
     assert can_grade(result.termination_reason)

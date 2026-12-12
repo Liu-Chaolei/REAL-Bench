@@ -32,6 +32,8 @@ LIVE_PHRASE_GAP_SECONDS = 0.35
 class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
     """Translate continuous Live media into the shared playback and tool contract."""
 
+    tool_result_recipient = "backend"
+
     def __init__(
         self,
         *,
@@ -254,9 +256,14 @@ class DiscreteTimeOpenAILiveAdapter(DiscreteTimeOpenAIAdapter):
             return super().get_run_metadata()
         config = self._live_config
         reasoning_effort = self._live_reasoning_effort
+        count = provider.observed_delegation_count
         return {
             "cost_available": False,
             "system_metadata": {
+                "backend_delegation": {
+                    "count": count,
+                    "status": "complete" if count is not None else "unavailable",
+                },
                 "live_backend_history": provider.backend_history_summary(),
                 "openai_live": {
                     "session_id": provider.session_id,

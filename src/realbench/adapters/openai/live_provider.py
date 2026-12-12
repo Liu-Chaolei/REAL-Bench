@@ -292,7 +292,8 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
         self._continued: set[str] = set()
         self._continuation_response_ids: dict[str, str] = {}
         self._surfaced: set[str] = set()
-        self.delegation_count = 0
+        self._delegation_ids: set[tuple[str, str]] = set()
+        self._delegation_observation_gap = False
         self._backend_output_bytes = 0
         self._backend_output_items = 0
         self._frame_clamped_outputs = 0
@@ -468,6 +469,33 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
 
         asyncio.create_task(_unmute())
 
+    @property
+    def delegation_count(self) -> int:
+        """Count unique backend delegations observed in this session."""
+        return len(self._delegation_ids)
+
+    @property
+    def observed_delegation_count(self) -> int | None:
+        """Return a count when delegation events were observable through closure."""
+        if not self.session_id or self._delegation_observation_gap:
+            return None
+        if self._session_closed_seen or not (self._closing or self._closed.is_set()):
+            return self.delegation_count
+        return None
+
+    def _record_delegation(self, event: dict) -> None:
+        delegation_id = event.get("delegation_id")
+        if not delegation_id and isinstance(
+            delegation := event.get("delegation"), dict
+        ):
+            delegation_id = delegation.get("id")
+        if isinstance(delegation_id, str) and delegation_id:
+            self._delegation_ids.add(("delegation", delegation_id))
+        elif isinstance(event_id := event.get("event_id"), str) and event_id:
+            self._delegation_ids.add(("event", event_id))
+        else:
+            self._delegation_observation_gap = True
+
     def _accept_event(self, event: dict) -> None:
         self._last_received_event = event.get("type")
         self._last_received_at = time.time()
@@ -487,7 +515,7 @@ class OpenAILiveProvider(OpenAIRealtimeProvider):
                 ),
             )
         elif event["type"] == "session.delegation.created":
-            self.delegation_count += 1
+            self._record_delegation(event)
         elif event["type"] == "session.closed":
             self._session_closed_seen = True
             self._closed.set()

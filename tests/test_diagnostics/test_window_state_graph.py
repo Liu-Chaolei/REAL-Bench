@@ -13,6 +13,7 @@ from realbench.data_model.tasks import Task
 from realbench.diagnostics.config import MetricsConfig
 from realbench.diagnostics.execution.gaia2 import metadata_for_task
 from realbench.diagnostics.state.fixed_graph import FixedGraph, load_fixed_graph
+from realbench.diagnostics.state.grounding import planned_grounding_requests
 from realbench.diagnostics.state.metrics import evaluate_state_interaction
 from realbench.diagnostics.state.models import DialogueEvent
 from realbench.diagnostics.state.window_graph import planned_requests
@@ -313,6 +314,70 @@ def test_late_tool_result_updates_and_scores_without_a_new_request(
         offline / "state_graph.json"
     ).read_bytes()
     assert json.loads((online / "status.json").read_bytes())["committed_sequence"] == 4
+
+
+def test_grounding_mode_scores_decidable_text_replies(tmp_path):
+    result_body = {"call_id": "c", "result": "ok", "error": False}
+    events = [
+        event(0, "agent_turn", "Hello", metadata={"context_only": True}),
+        event(1, "user_turn", "Send the message"),
+        event(2, "tool_completed", result_body, role="environment"),
+        event(3, "agent_turn", "I sent it."),
+        event(4, "tool_delivered", {"call_id": "c"}),
+        event(5, "agent_turn", "It went through."),
+        event(6, "agent_turn", "It failed."),
+        event(7, "agent_turn", "Anything else?"),
+        event(8, "agent_turn", "And", metadata={"incomplete": True}),
+        event(9, "agent_turn", "It is in your inbox."),
+    ]
+    events[2].visible_to = []
+    source = DiagnosticEvidence(
+        simulation_id="s",
+        task_id="t",
+        domain="gaia2",
+        state_events=[row.model_dump() for row in events],
+    )
+    model = Model(
+        [
+            {"status": "unsupported", "reason": "No delivered result."},
+            {"status": "consistent", "reason": "The delivered result confirms it."},
+            {"status": "inconsistent", "reason": "The result shows success."},
+            {"status": "not_applicable", "reason": "There is no claim."},
+        ]
+    )
+    result = evaluate_state_interaction(
+        None, source, tmp_path, model, management="grounding"
+    )
+
+    assert planned_grounding_requests(None, source) == len(model.inputs) == 5
+    assert [row["sequence"] for row in model.inputs[0]["context"]["events"]] == [0, 1]
+    history = model.inputs[1]["context"]["events"]
+    assert [row["sequence"] for row in history] == [0, 1, 3, 4]
+    assert history[-1]["content"] == result_body
+    assert result["progressivity"] == {"status": "disabled", "forward_rate": None}
+    assert result["grounding"] == {
+        "consistent": 1,
+        "unsupported": 1,
+        "inconsistent": 1,
+        "not_applicable": 1,
+        "unavailable": 2,
+        "eligible_opportunities": 3,
+        "consistent_rate": pytest.approx(1 / 3),
+        "coverage": pytest.approx(3 / 5),
+    }
+    details = result["evaluation_log"]["grounding_details"]
+    assert [row["score"] for row in details] == [0, 1, 0, None, None, None]
+    assert details[-1]["reason"] == "groundedness_judge_error"
+
+    empty = evaluate_state_interaction(
+        None,
+        source.model_copy(update={"state_events": []}),
+        tmp_path,
+        model,
+        management="grounding",
+    )
+    assert empty["grounding"]["consistent_rate"] is None
+    assert empty["grounding"]["coverage"] is None
 
 
 def test_graph_update_retains_constraints_and_requires_execution(tmp_path):

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 from realbench.config import (
     DEFAULT_API_CONFIG_DIR,
@@ -17,6 +17,7 @@ from realbench.config import (
     DEFAULT_SEMANTIC_COMMUNICATE_MODEL,
     DEFAULT_SEMANTIC_COMMUNICATE_MODEL_ARGS,
 )
+from realbench.data_model.r05 import R05Config
 from realbench.diagnostics.conciseness.models import FeedbackConfig
 from realbench.diagnostics.intent.io import digest
 
@@ -113,9 +114,13 @@ class MetricsConfig(BaseModel):
             "state_interaction",
             "conciseness",
             "persistent_task",
+            "r03",
         ]
     ] = Field(default_factory=lambda: ["intent", "execution", "voice"])
     auto_score: bool = True
+    r05: R05Config | None = Field(
+        default=None, description="Controlled R05 experiment once per Qwen voice batch."
+    )
     concurrency: int = Field(default=DEFAULT_DIAGNOSTIC_CONCURRENCY, ge=1)
     metric_concurrency: int = Field(default=3, ge=1)
     max_requests: int = Field(
@@ -129,7 +134,7 @@ class MetricsConfig(BaseModel):
     timeout_seconds: float = Field(default=DEFAULT_DIAGNOSTIC_TIMEOUT_SECONDS, gt=0)
     max_characters: int = Field(default=DEFAULT_DIAGNOSTIC_MAX_CHARACTERS, ge=1)
     state_sidecar: Literal["off", "online_full"] = "off"
-    state_management: Literal["event", "window_graph"] = "window_graph"
+    state_management: Literal["event", "window_graph", "grounding"] = "window_graph"
     state_sidecar_queue_size: int = Field(default=256, ge=1)
     state_sidecar_stability_seconds: float = Field(default=30.0, ge=0)
     model: ModelProfile = Field(default_factory=ModelProfile)
@@ -142,6 +147,7 @@ class MetricsConfig(BaseModel):
             "state_interaction",
             "feedback_nuggets",
             "feedback_alignment",
+            "r03",
         ],
         ModelProfile,
     ] = Field(default_factory=dict)
@@ -152,6 +158,13 @@ class MetricsConfig(BaseModel):
 
     api_config_dir: str | None = None
     api_judge_role: Literal["JUDGE", "USER"] = "JUDGE"
+
+    @model_serializer(mode="wrap")
+    def serialize_r05(self, handler):
+        data = handler(self)
+        if self.r05 is None:
+            data.pop("r05", None)
+        return data
 
     @model_validator(mode="before")
     @classmethod
@@ -228,6 +241,14 @@ class MetricsConfig(BaseModel):
 
     def profile(self, role):
         return self.models.get(role, self.model)
+
+    @property
+    def state_sidecar_directory(self) -> str | None:
+        """Return the artifact directory for modes that support sidecar scoring."""
+        return {
+            "event": "state_sidecar",
+            "window_graph": "state_window_graph",
+        }.get(self.state_management)
 
     def fingerprint(self):
         return digest(self.model_dump(mode="json"))

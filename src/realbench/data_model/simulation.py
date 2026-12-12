@@ -34,6 +34,7 @@ from realbench.data_model.language import (
 )
 from realbench.data_model.message import Message, Tick
 from realbench.data_model.persona import PersonaConfig
+from realbench.data_model.r05 import R05Report
 from realbench.data_model.run_config import (
     AudioNativeConfig,
     RunSettings,
@@ -1364,12 +1365,22 @@ class Results(BaseModel):
     simulations: list[SimulationRun] = Field(
         description="The list of simulations.", default_factory=list
     )
+    r05: R05Report | None = Field(
+        default=None, description="Batch-level Qwen foreground/background latency."
+    )
     simulation_index: list[SimulationIndexEntry] | None = Field(
         default=None,
         description="Lightweight simulation summaries for dir format. "
         "Populated on save (dir format) and used for integrity validation "
         "on load and by the web frontend.",
     )
+
+    @model_serializer(mode="wrap")
+    def serialize_r05(self, handler):
+        data = handler(self)
+        if self.r05 is None:
+            data.pop("r05", None)
+        return data
 
     # ---- Format detection and path resolution ----
 

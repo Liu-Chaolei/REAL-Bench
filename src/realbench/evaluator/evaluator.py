@@ -163,7 +163,8 @@ def evaluate_simulation(
         state_reward = float(all(check.met for check in checks))
         goal_diagnostics = getattr(environment.tools, "goal_diagnostics", None)
         reward = state_reward
-        if environment.tools.reply_assertion is not None:
+        reply_assertion = getattr(environment.tools, "reply_assertion", None)
+        if reply_assertion is not None:
             from realbench.domains.gaia2.compact_replies import REPLY_ASSERTION_VERSION
             from realbench.evaluator.evaluator_base import evaluation_error_info
 
@@ -172,7 +173,7 @@ def evaluate_simulation(
                 "reply_version": REPLY_ASSERTION_VERSION,
             }
             try:
-                reply_checks = environment.tools.reply_assertion()
+                reply_checks = reply_assertion()
             except Exception as error:
                 if state_reward:
                     raise

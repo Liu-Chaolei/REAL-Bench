@@ -5,9 +5,14 @@ measures:
 - voice
 - state_interaction
 - conciseness
+- r03
 auto_score: true
-state_management: window_graph
-state_sidecar: online_full
+r05:
+  repeats: 1
+  deadline_seconds: 25
+  quiet_ms: 200
+state_management: grounding
+state_sidecar: "off"
 concurrency: 2
 max_requests: 96
 timeout_seconds: 300

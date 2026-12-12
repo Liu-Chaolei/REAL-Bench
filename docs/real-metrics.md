@@ -5,7 +5,7 @@ configuration, see [metrics-inventory.md](metrics-inventory.md).
 
 The optional diagnostics suite reports intent fidelity, four execution
 scores and unified voice interaction measurements alongside the task's environment
-result. State interaction and concise feedback are
+result. State interaction, concise feedback and R03 handoff efficiency are
 additional opt-in modules. The execution adapter covers the Gaia2 tasks, including
 the 200 request variants in the 1,000-task population, and their three
 requests. Agent implementations share the same environment and playback evidence;
@@ -34,6 +34,14 @@ python integrations/qwen_audio_agent/build_image.py ../qwen-audio-agent \
 The HPC smoke helper accepts `--metrics-config`. Set diagnostic models in
 `config/realbench.env` using the JUDGE role and its diagnostic subroles.
 
+The unified profile also enables R05. After a Qwen voice batch, the runner
+uses the selected Qwen image as the base for a fixed ACP backend and measures
+result delivery under quiet and caller-speaking conditions. The
+`r05` configuration block sets repeats and timing for this batch-level
+experiment. Results are stored under `r05` in the run's `results.json` and
+are included by `realbench metrics summarize`. See the
+[R05 experiment guide](../integrations/qwen_audio_agent/experiments/r05/README.md).
+
 Changing runtime-bound code requires reference verification and sealing through
 `realbench gaia2 verify --reference --workers 8 --seal` before a Gaia2 live run.
 
@@ -53,6 +61,21 @@ realbench metrics export data/results/metrics-example --output metrics.json
 number of independently graded saved calls. Request budgets apply per call to
 diagnostics other than `state_interaction`. Online and saved-evidence State
 interpretation have no request-count cap; their actual requests are still counted.
+The unified configuration uses `state_management: grounding` to compute
+**Groundedness** from sealed evidence. Text uses delivered messages. Speech uses
+played replies grouped from transcript fragments, with evidence limited to what
+was available to the speaking component before the reply began. New runs and
+saved-evidence rescoring share this path. The forward rate is null in this mode.
+
+A reply scores 1 when all its substantive claims are supported and 0 when a
+claim is unsupported or contradicted. `grounding.consistent_rate` averages these
+binary scores. Replies without substantive claims are marked not applicable.
+Unassessable replies have no score. `grounding.coverage` divides the number of
+decided replies by the total of decided and unassessable replies. Both rates
+use task-equal averaging across a batch. Historical results retain their
+original metric versions and denominators.
+
+Select `state_management: window_graph` to compute both State metrics.
 State progressivity uses changes supported by the recorded events. The
 interpreter uses the visible dialogue for short replies and returns an empty
 interpretation for fragments with no usable state content. A window with no
@@ -72,14 +95,33 @@ results, phase-state snapshots and delivered audio timelines. Its manifest check
 file hashes. Scores and model request records are in `evaluations/<profile>/`.
 Model response replay validates content hashes; changing input or policy invalidates
 its cache. No Agent operation is repeated to obtain a diagnostic score.
-State writes scores and compact window details in `state_interaction.json`.
-Each window records its event IDs, progress, Grounding evidence references, and
-scoring issues. The online worker publishes its progress in `status.json` and
+State writes scores and evaluation details in `state_interaction.json`.
+Groundedness records a verdict and score for each Agent reply. Graph scoring also records
+window events and progress. The online worker publishes its progress in `status.json` and
 keeps compact judge responses in its request cache. Full events and tool payloads
 are available in the evidence directory.
 
 Historical calls lacking this evidence are reported as unavailable. They are not
 assigned guessed state snapshots or backend messages.
+
+R03 is enabled by the unified configuration. Each confirmed, noninternal
+`prompt` or `steer` is one sample. The Judge labels useful segments in the
+actual payload using conversation completed before the handoff and, for
+steering, previously delivered payloads in the same backend session. The
+`o200k_base` tokenizer counts the full original text and the marked tokens.
+New Qwen evidence includes local handoff timestamps. Older runs can recover
+them from the saved protocol trace. When context cannot be aligned, the
+token count remains available and the usefulness ratio is null.
+
+`r03.json` in the evaluation directory stores per-handoff scores, statuses
+and coverage. The batch report averages usefulness ratios over scored
+handoffs and token counts over countable handoffs, independently for prompt
+and steer. To recompute R03 alone, run:
+
+```bash
+realbench metrics run data/results/metrics-example \
+  --config examples/real-metrics.unified.yaml --only r03
+```
 
 ## Score definitions
 
@@ -268,6 +310,15 @@ yield confirmation requires one second of silence without a timeliness deadline.
 See [interaction-metrics.md](interaction-metrics.md) for exact definitions.
 
 Scoring reports unavailable when classified media evidence is missing.
+
+`metrics.outcome.mean_user_turns_on_success` measures the formal user turns
+in a full successful Gaia2 call. It reads `evaluation_log.counts.formal_turns`
+from each trial's Voice result and uses its final environment assertion for
+success. The summary averages successful trials with a usable count within
+each task, then weights tasks equally. The value is null when no successful
+trial has a usable count. `evaluation_log.user_turns` reports how many
+successful trials had a count and the total number of successful trials.
+Saved Voice results with the count can be summarized directly.
 
 Infrastructure and caller errors retain diagnostic detail but do not enter
 headline valid-sample aggregates. A model failure with complete evidence remains

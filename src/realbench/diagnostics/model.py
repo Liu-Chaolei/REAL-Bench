@@ -257,6 +257,7 @@ class DiagnosticJsonModel:
             "state_interaction",
             "feedback_nuggets",
             "feedback_alignment",
+            "r03",
         }:
             args.update(num_retries=0, response_validation_retries=0)
         content = (

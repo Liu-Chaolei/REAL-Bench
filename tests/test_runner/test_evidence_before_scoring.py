@@ -178,6 +178,11 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
         GRAPH_VERSION,
     )
 
+    projector_version, protocol_version, metric_version = {
+        "event": (PROJECTOR_VERSION, INTERPRETATION_PROTOCOL_VERSION, None),
+        "window_graph": (GRAPH_VERSION, GRAPH_VERSION, GRAPH_METRIC_VERSION),
+    }[mode]
+
     sealed, release, independent, outcomes = (Event() for _ in range(4))
     context = ContextVar("test_grading_context")
     calls = []
@@ -206,13 +211,9 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
                     self.directory / "state_interaction.json",
                     {
                         "status": state_status,
-                        "projector_version": GRAPH_VERSION
-                        if mode == "window_graph"
-                        else PROJECTOR_VERSION,
-                        "interpretation_protocol_version": GRAPH_VERSION
-                        if mode == "window_graph"
-                        else INTERPRETATION_PROTOCOL_VERSION,
-                        "version": GRAPH_METRIC_VERSION,
+                        "projector_version": projector_version,
+                        "interpretation_protocol_version": protocol_version,
+                        "version": metric_version,
                         "initial_graph_key": None,
                     },
                 )
@@ -297,6 +298,57 @@ def test_state_drain_overlaps_outcomes_and_independent_metrics(
     assert evidence.model_dump(mode="json") == before
     assert scores["state_interaction"]["source"] == "online_full_sidecar"
     assert scores["state_interaction"]["status"] == (state_status or "unavailable")
+
+
+def test_groundedness_uses_sealed_evidence_with_legacy_online_setting(
+    monkeypatch, tmp_path
+):
+    orchestrator = prepared()
+    simulation = orchestrator.run()
+    simulation.info.pop("active_metrics")
+    simulation.info.pop("scenario_mechanisms")
+    orchestrator.environment.tools = SimpleNamespace(tools={})
+    from realbench.diagnostics.intent.io import write_json
+    from realbench.diagnostics.suite import summarize
+
+    def seal(*args):
+        directory = args[-1]
+        evidence = DiagnosticEvidence(simulation_id="s", task_id="t", domain="gaia2")
+        write_json(directory / "evidence.json", evidence.model_dump(mode="json"))
+        return evidence
+
+    def grade(task, evidence, output, **kwargs):
+        assert (tmp_path / "diagnostics" / "evidence" / "evidence.json").is_file()
+        assert kwargs["management"] == "grounding"
+        return {
+            "status": "partial",
+            "grounding": {"consistent_rate": 1, "coverage": 0.5},
+        }
+
+    monkeypatch.setattr("realbench.diagnostics.collect.finalize_evidence", seal)
+    monkeypatch.setattr(
+        "realbench.diagnostics.state.metrics.evaluate_state_interaction", grade
+    )
+    monkeypatch.setattr(
+        "realbench.runner.simulation.evaluate_simulation",
+        lambda **kwargs: RewardInfo(reward=1),
+    )
+    result = run_simulation(
+        orchestrator,
+        diagnostics_dir=tmp_path / "diagnostics",
+        metrics_config={
+            "measures": ["state_interaction"],
+            "state_management": "grounding",
+            "state_sidecar": "online_full",
+        },
+    )
+    summary = summarize([result.diagnostics_ref])
+    assert summary["metrics"]["state_interaction"]["grounding"] == {
+        "consistent_rate": 1,
+        "coverage": 0.5,
+    }
+    assert "coverage" not in summary["metrics"]["execution"]
+    assert not (tmp_path / "diagnostics" / "state_grounding").exists()
 
 
 def test_online_state_exceeds_other_metrics_budget_without_exhaustion(
