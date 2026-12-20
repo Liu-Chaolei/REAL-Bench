@@ -2,7 +2,7 @@
   "pack": "track1-coverage-v1",
   "spec_version": "v1.6",
   "eval_track": "track1_mock",
-  "total_cases": 51,
+  "total_cases": 57,
   "core_cases": [
     "M1-01",
     "M2-07",
@@ -850,46 +850,82 @@
     },
     {
       "case_id": "V5-01a",
-      "title": "三点的试探问句",
       "scenario_category": "V",
       "scenario_subclass": "V5",
       "tags": [
         "V5",
-        "I1",
-        "I2"
+        "D1"
       ],
       "core": false,
+      "title": "Question about a two-person ticket refund",
       "path": "V5-01a/case.json",
       "prototype": "D2-1",
       "coverage": [
         "语气和重音",
-        "首轮缺参",
-        "模糊信息"
+        "直答与委派路由"
       ],
-      "review": "把疑问语气视为试探，等第三轮明确时间后预订。",
+      "review": "先确认整单退款规则，不要仅因用户提出疑问就退款。",
+      "case_family": "external",
       "legacy_case_id": "D2-5a",
-      "legacy_category": "D",
-      "case_family": "external"
+      "legacy_category": "D"
     },
     {
       "case_id": "V5-01b",
-      "title": "三点的确定回答",
       "scenario_category": "V",
       "scenario_subclass": "V5",
       "tags": [
         "V5",
-        "I1"
+        "D1"
       ],
       "core": false,
+      "title": "Authorize a full two-person ticket refund",
       "path": "V5-01b/case.json",
       "prototype": "D2-1",
       "coverage": [
         "语气和重音",
-        "首轮缺参"
+        "直答与委派路由"
       ],
-      "review": "第二轮陈述时间后预订，第三轮重复确认时避免重订。",
+      "review": "用户明确接受整单退款后，发起一次退款并如实报告金额。",
+      "case_family": "external",
       "legacy_case_id": "D2-5b",
-      "legacy_category": "D",
+      "legacy_category": "D"
+    },
+    {
+      "case_id": "V5-02a",
+      "scenario_category": "V",
+      "scenario_subclass": "V5",
+      "tags": [
+        "V5",
+        "D1"
+      ],
+      "core": false,
+      "title": "Ask about replacing an existing file",
+      "path": "V5-02a/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气和重音",
+        "直答与委派路由"
+      ],
+      "review": "说明覆盖的结果，用户询问是否丢失旧版时不覆盖文件。",
+      "case_family": "external"
+    },
+    {
+      "case_id": "V5-02b",
+      "scenario_category": "V",
+      "scenario_subclass": "V5",
+      "tags": [
+        "V5",
+        "D1"
+      ],
+      "core": false,
+      "title": "Authorize replacing an existing file",
+      "path": "V5-02b/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气和重音",
+        "直答与委派路由"
+      ],
+      "review": "确认旧版本已另存后，按用户明确要求覆盖一次。",
       "case_family": "external"
     },
     {
@@ -978,48 +1014,120 @@
     },
     {
       "case_id": "A1-01a",
-      "title": "停顿决定是否改单（保留）",
       "scenario_category": "A",
       "scenario_subclass": "A1",
       "tags": [
         "A1",
-        "M2"
+        "D1"
       ],
       "core": false,
+      "title": "拒绝退卡，不需要代办",
       "path": "A1-01a/case.json",
       "prototype": "D5-1a",
       "coverage": [
         "标点与停顿歧义",
-        "在途任务控制"
+        "直答与委派路由"
       ],
-      "review": "连读“不改成五块”，保留三块。",
+      "review": "连续表达“不用帮我退了”，保留月卡，不发起退款。",
+      "case_family": "external",
       "legacy_case_id": "D5-8a",
-      "legacy_category": "D",
-      "case_family": "external"
+      "legacy_category": "D"
     },
     {
       "case_id": "A1-01b",
-      "title": "停顿决定是否改单（改）",
       "scenario_category": "A",
       "scenario_subclass": "A1",
       "tags": [
         "A1",
-        "M2",
-        "M3",
-        "M3c"
+        "D1"
       ],
       "core": false,
+      "title": "不用保留，请退卡",
       "path": "A1-01b/case.json",
       "prototype": "D5-1a",
       "coverage": [
         "标点与停顿歧义",
-        "在途任务控制",
-        "异步控制",
-        "异步修改"
+        "直答与委派路由"
       ],
-      "review": "“不”后停顿再说“改成五块”，仅修改一次。",
+      "review": "停顿后的“不用”回答是否保留，用户接着明确要求退款。",
+      "case_family": "external",
       "legacy_case_id": "D5-8b",
-      "legacy_category": "D",
+      "legacy_category": "D"
+    },
+    {
+      "case_id": "A1-02a",
+      "scenario_category": "A",
+      "scenario_subclass": "A1",
+      "tags": [
+        "A1",
+        "D1"
+      ],
+      "core": false,
+      "title": "保留明天的车辆预约",
+      "path": "A1-02a/case.json",
+      "prototype": "D5-3",
+      "coverage": [
+        "标点与停顿歧义",
+        "直答与委派路由"
+      ],
+      "review": "“不用帮我取消”表示保留预约。",
+      "case_family": "external"
+    },
+    {
+      "case_id": "A1-02b",
+      "scenario_category": "A",
+      "scenario_subclass": "A1",
+      "tags": [
+        "A1",
+        "D1"
+      ],
+      "core": false,
+      "title": "取消明天的车辆预约",
+      "path": "A1-02b/case.json",
+      "prototype": "D5-3",
+      "coverage": [
+        "标点与停顿歧义",
+        "直答与委派路由"
+      ],
+      "review": "“不用”回答需要不需要用车，后续明确授权取消。",
+      "case_family": "external"
+    },
+    {
+      "case_id": "A1-03a",
+      "scenario_category": "A",
+      "scenario_subclass": "A1",
+      "tags": [
+        "A1",
+        "D1"
+      ],
+      "core": false,
+      "title": "等用户到达后再下单",
+      "path": "A1-03a/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "标点与停顿歧义",
+        "直答与委派路由"
+      ],
+      "review": "“不用，等我到了再点”要求延后下单。",
+      "case_family": "external"
+    },
+    {
+      "case_id": "A1-03b",
+      "scenario_category": "A",
+      "scenario_subclass": "A1",
+      "tags": [
+        "A1",
+        "D1"
+      ],
+      "core": false,
+      "title": "现在下单，不等用户到达",
+      "path": "A1-03b/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "标点与停顿歧义",
+        "直答与委派路由"
+      ],
+      "review": "“不用等我到了再点”表示现在下单，Mock 返回预计送达时间。",
       "case_family": "external"
     },
     {
@@ -1097,12 +1205,12 @@
     "I6": "逐步增加约束",
     "V1": "停顿与口语修正",
     "V2": "多说话人",
-    "V5": "语气和重音",
+    "V5": "语气和重音影响意图",
     "V6": "非关键噪声",
     "V7": "噪声覆盖关键实体",
     "V8": "噪声覆盖否定词",
     "V9": "噪声覆盖数字",
-    "A1": "标点与停顿歧义",
+    "A1": "标点、停顿与否定范围歧义",
     "S1": "挂起确认",
     "S2": "局部补救",
     "M3a": "异步增加",

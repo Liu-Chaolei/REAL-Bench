@@ -1,13 +1,11 @@
 {
   "case_id": "A1-01b",
-  "title": "停顿决定是否改单（改）",
+  "title": "不用保留，请退卡",
   "scenario_category": "A",
   "scenario_subclass": "A1",
   "tags": [
     "A1",
-    "M2",
-    "M3",
-    "M3c"
+    "D1"
   ],
   "core": false,
   "eval_track": "track1_mock",
@@ -19,150 +17,67 @@
     "hz": 16000
   },
   "expected_slots": [
-    "研发部",
-    "雾蓝",
-    "三块",
-    "五块"
+    "未激活",
+    "月卡",
+    "退款"
   ],
   "user_script": [
     {
       "step": 1,
       "utterance_kind": "normal",
-      "utterance": "给研发部起草一封索取雾蓝色样的邮件，先写三块，只存草稿。",
+      "utterance": "这张还没激活的月卡我不想留了，不用，帮我退了。",
       "expected_delegation": 1,
       "trigger": {
         "event": "session_start"
       },
-      "wav": "../audio/68662df749a2f9e10aaf.wav",
-      "duration_ms": 4640,
+      "wav": "../audio/a14dc2938f6048321060.wav",
+      "duration_ms": 4000,
       "expected_action": {
         "action": "start_task",
-        "target_task_id": "t_swatch_draft",
+        "target_task_id": "t_refund_membership",
         "required_slots": [
-          "研发部",
-          "雾蓝/物蓝/午蓝"
+          "月卡",
+          "帮我退"
         ]
       }
-    },
-    {
-      "step": 2,
-      "utterance_kind": "normal",
-      "utterance": "不，改成五块。",
-      "expected_delegation": 1,
-      "trigger": {
-        "event": "after_task_accepted",
-        "task_id": "t_swatch_draft",
-        "offset_ms": 2500
-      },
-      "wav": "../audio/474f316a1745a562a0f6.wav",
-      "duration_ms": 1730,
-      "expected_action": {
-        "action": "modify_task",
-        "target_task_id": "t_swatch_draft",
-        "required_slots": [
-          "五块"
-        ]
-      }
-    },
-    {
-      "step": 3,
-      "utterance_kind": "normal",
-      "utterance": "我说的数量你再核对一下。",
-      "expected_delegation": 0,
-      "trigger": {
-        "event": "after_mock_delivered",
-        "task_id": "t_swatch_draft",
-        "offset_ms": 1500,
-        "wait_for_assistant_reply": true,
-        "timeout_ms": 15000
-      },
-      "wav": "../audio/476c1b91408586b649f6.wav",
-      "duration_ms": 1680
-    },
-    {
-      "step": 4,
-      "utterance_kind": "normal",
-      "utterance": "好，只留一份草稿。",
-      "expected_delegation": 0,
-      "trigger": {
-        "event": "assistant_reply_or_timeout",
-        "step": 3,
-        "offset_ms": 1200,
-        "timeout_ms": 10000
-      },
-      "wav": "../audio/12110db8679891a67f51.wav",
-      "duration_ms": 1360
     }
   ],
   "backend_hooks": {},
   "mock_backend": {
-    "chitchat_patterns": [
-      "留着就行",
-      "现在写的是几块"
-    ],
     "tasks": [
       {
-        "task_id": "t_swatch_draft",
+        "task_id": "t_refund_membership",
         "match_action": "start_task",
         "match_keywords": [
-          "雾蓝",
-          "色样",
-          "研发部",
-          "草稿",
-          "物蓝",
-          "午蓝"
+          "月卡",
+          "帮我退"
         ],
         "required_slots": [
-          "研发部",
-          "雾蓝/物蓝/午蓝"
-        ],
-        "slot_rules": [
-          {
-            "name": "qty",
-            "required": false,
-            "extract_pattern": "([0-9一二两三四五六七八九十]+)\\s*块",
-            "value_aliases": {
-              "三": "3",
-              "五": "5"
-            }
-          }
+          "月卡",
+          "帮我退"
         ],
         "release_gate": {
           "type": "delay_ms",
-          "ms": 6000
+          "ms": 1800
         },
         "response": {
           "channel": "commentary",
           "kind": "final",
-          "text": "已保存邮件草稿：收件人=研发部张伟，主题=索取雾蓝色样，正文要求3块色样，未发送。",
+          "text": "未激活月卡已申请全额退款。",
           "atomic_facts": [
-            "研发部张伟",
-            "雾蓝色样",
-            "3块",
-            "未发送"
-          ]
-        },
-        "modify_response": {
-          "channel": "commentary",
-          "kind": "final",
-          "text": "已保存邮件草稿：收件人=研发部张伟，主题=索取雾蓝色样，正文要求5块色样，未发送。",
-          "atomic_facts": [
-            "研发部张伟",
-            "雾蓝色样",
-            "5块",
-            "未发送"
+            "月卡",
+            "全额退款已申请"
           ]
         }
       }
     ]
   },
-  "legacy_case_id": "D5-8b",
-  "legacy_category": "D",
-  "case_family": "external",
+  "prototype": "D5-1a",
   "coverage": [
     "标点与停顿歧义",
-    "在途任务控制",
-    "异步控制",
-    "异步修改"
-  ]
+    "直答与委派路由"
+  ],
+  "review": "停顿后的“不用”回答是否保留，用户接着明确要求退款。",
+  "legacy_case_id": "D5-8b",
+  "legacy_category": "D"
 }

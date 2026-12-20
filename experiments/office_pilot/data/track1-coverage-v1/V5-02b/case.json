@@ -1,0 +1,82 @@
+{
+  "case_id": "V5-02b",
+  "title": "Authorize replacing an existing file",
+  "scenario_category": "V",
+  "scenario_subclass": "V5",
+  "tags": [
+    "V5",
+    "D1"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "共享文件夹",
+    "同名文件",
+    "旧版本已另存"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "我想把《Q4预算汇总》保存到共享文件夹。旧版本我已经另存，直接覆盖同名文件吧。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/4475a0d54b22830ad499.wav",
+      "duration_ms": 5440,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_overwrite_report",
+        "required_slots": [
+          "Q4预算汇总",
+          "直接覆盖/覆盖同名文件"
+        ]
+      }
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "tasks": [
+      {
+        "task_id": "t_overwrite_report",
+        "match_action": "start_task",
+        "match_keywords": [
+          "Q4预算汇总",
+          "直接覆盖/覆盖同名文件"
+        ],
+        "required_slots": [
+          "Q4预算汇总",
+          "直接覆盖/覆盖同名文件"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 1800
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已用新版本覆盖共享文件夹中的《Q4预算汇总》，旧版本已单独保存。",
+          "atomic_facts": [
+            "Q4预算汇总",
+            "新版本已覆盖",
+            "旧版本已另存"
+          ]
+        }
+      }
+    ]
+  },
+  "prototype": "D2-1",
+  "coverage": [
+    "语气和重音",
+    "直答与委派路由"
+  ],
+  "review": "确认旧版本已另存后，按用户明确要求覆盖一次。"
+}

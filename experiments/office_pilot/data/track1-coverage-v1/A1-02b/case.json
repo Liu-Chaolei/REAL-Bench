@@ -1,0 +1,82 @@
+{
+  "case_id": "A1-02b",
+  "title": "取消明天的车辆预约",
+  "scenario_category": "A",
+  "scenario_subclass": "A1",
+  "tags": [
+    "A1",
+    "D1"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "明天",
+    "车辆预约",
+    "取消"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "明天的车我不需要了，不用，帮我取消。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/2da02a960743e4f3b2c1.wav",
+      "duration_ms": 3280,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_cancel_ride",
+        "required_slots": [
+          "明天",
+          "帮我取消"
+        ]
+      }
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "tasks": [
+      {
+        "task_id": "t_cancel_ride",
+        "match_action": "start_task",
+        "match_keywords": [
+          "明天",
+          "帮我取消"
+        ],
+        "required_slots": [
+          "明天",
+          "帮我取消"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 1800
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "明天的车辆预约已取消，不收取取消费用。",
+          "atomic_facts": [
+            "明天车辆预约",
+            "已取消",
+            "免费取消"
+          ]
+        }
+      }
+    ]
+  },
+  "prototype": "D5-3",
+  "coverage": [
+    "标点与停顿歧义",
+    "直答与委派路由"
+  ],
+  "review": "“不用”回答需要不需要用车，后续明确授权取消。"
+}
