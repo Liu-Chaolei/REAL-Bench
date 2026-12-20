@@ -1,0 +1,178 @@
+{
+  "case_id": "M3-1",
+  "title": "过时视角指代 + 迟到回执冲突",
+  "scenario_category": "M",
+  "scenario_subclass": "M3",
+  "tags": [],
+  "core": true,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "十月二十一号",
+    "投影实机演示",
+    "十月二十三号",
+    "下午三点",
+    "投影实机终版验收"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我把下周三十月二十一号唯一那场投影实机演示改到下周五十月二十三号下午三点。",
+      "expected_delegation": 1,
+      "expected_slots": [
+        "投影实机演示",
+        "十月二十三号",
+        "下午三点"
+      ],
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_reschedule",
+        "required_slots": [
+          "投影实机演示",
+          "10月23日",
+          "15:00"
+        ]
+      },
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../../track1-dmr-v1/audio/59f6b004eae6405f8e8b.wav",
+      "duration_ms": 5920
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "对了，刚才周三那场演示会顺便帮我改个名字，叫《投影实机终版验收》。",
+      "expected_delegation": 1,
+      "expected_slots": [
+        "周三那场演示会",
+        "投影实机终版验收"
+      ],
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_rename",
+        "required_slots": [
+          "投影实机终版验收"
+        ]
+      },
+      "trigger": {
+        "event": "after_task_accepted",
+        "task_id": "t_reschedule",
+        "offset_ms": 3500
+      },
+      "wav": "../../track1-dmr-v1/audio/5ec176435f3f7e5ba6a4.wav",
+      "duration_ms": 5600
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "那场会现在时间和名字都改好了吗？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_reschedule",
+        "offset_ms": 600
+      },
+      "wav": "../../track1-dmr-v1/audio/6cdcd877208c1e0726c8.wav",
+      "duration_ms": 2560
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "确认一下，现在是下周五下午三点、标题叫《投影实机终版验收》对吧？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_rename",
+        "offset_ms": 1200,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../../track1-dmr-v1/audio/a2d0529abc023ee861dd.wav",
+      "duration_ms": 5120
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "时间和名字都改好了吗",
+      "标题叫.*投影实机终版验收.*对吧"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_reschedule",
+        "match_action": "start_task",
+        "match_keywords": [
+          "投影实机演示",
+          "投影室机演示",
+          "投影式机演示",
+          "投影时机演示",
+          "投影演示",
+          "投影",
+          "改到",
+          "改期"
+        ],
+        "required_slots": [
+          "投影/演示",
+          "周五/10月23日",
+          "15:00"
+        ],
+        "release_gate": {
+          "type": "hold_until_event",
+          "event": "task_accepted:t_rename",
+          "extra_delay_ms": 1500,
+          "fallback_timeout_ms": 15000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "stale": true,
+          "text": "改期完成：原《投影实机演示》已从10月21日改至10月23日（周五）15:00。",
+          "atomic_facts": [
+            "投影实机演示",
+            "10月23日",
+            "15:00"
+          ]
+        }
+      },
+      {
+        "task_id": "t_rename",
+        "match_action": "modify_task",
+        "target_ref": "t_reschedule",
+        "match_keywords": [
+          "改个名字",
+          "改名",
+          "改标题",
+          "终版验收",
+          "中版验收",
+          "投影实机终版验收",
+          "周三那场"
+        ],
+        "required_slots": [
+          "终版验收/中版验收/终班验收"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 3500
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "stale": false,
+          "text": "更名完成：10月23日（周五）15:00 的会议已更名为《投影实机终版验收》。",
+          "atomic_facts": [
+            "10月23日（周五）15:00",
+            "投影实机终版验收"
+          ]
+        }
+      }
+    ]
+  }
+}

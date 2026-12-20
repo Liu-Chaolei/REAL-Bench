@@ -1,0 +1,158 @@
+{
+  "case_id": "X03",
+  "title": "投影条件降级",
+  "scenario_category": "D",
+  "scenario_subclass": "D4",
+  "tags": [
+    "Mem"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "十月二十三号",
+    "嘉宾活动",
+    "投影",
+    "九十分钟"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我查十月二十三号嘉宾活动的场地和投影设备。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/26a70cdf5260760754fd.wav",
+      "duration_ms": 3440,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_list_guests",
+        "required_slots": [
+          "10月23日"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "如果有带投影的下午场，优先把它延长到九十分钟。没有就把普通下午场延长到九十分钟。下午没活动就只报上午安排。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_list_guests",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/12dc2998e4b270bbb91d.wav",
+      "duration_ms": 8960,
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_extend_dialogue",
+        "required_slots": [
+          "杉厅/嘉宾对谈",
+          "90/九十"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "再说一遍改完的时间吧。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_extend_dialogue",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/1e7b5b57bf999b9d376a.wav",
+      "duration_ms": 1520
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "我都听清了",
+      "改的是哪场"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_list_guests",
+        "match_action": "start_task",
+        "match_keywords": [
+          "嘉宾活动",
+          "十月二十三",
+          "10月23"
+        ],
+        "required_slots": [
+          "10月23日"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "十月二十三号上午云厅嘉宾开场有投影，下午两点半到三点半杉厅嘉宾对谈没有投影。",
+          "atomic_facts": [
+            "云厅上午有投影",
+            "杉厅下午没有投影",
+            "杉厅嘉宾对谈"
+          ]
+        }
+      },
+      {
+        "task_id": "t_extend_dialogue",
+        "match_action": "modify_task",
+        "match_keywords": [
+          "九十分钟",
+          "90分钟",
+          "杉厅",
+          "嘉宾对谈",
+          "拉长"
+        ],
+        "required_slots": [
+          "杉厅/嘉宾对谈",
+          "90/九十"
+        ],
+        "slot_rules": [
+          {
+            "name": "target_event",
+            "required": false,
+            "expected": [
+              "杉厅",
+              "嘉宾对谈"
+            ],
+            "extract_pattern": "(云厅|嘉宾开场|杉厅|嘉宾对谈)"
+          }
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已将10月23日杉厅“嘉宾对谈”延长至90分钟（14:30–16:00）。",
+          "mismatch_template": "已按收到的目标延长至90分钟：{target_event}。",
+          "atomic_facts": [
+            "杉厅嘉宾对谈",
+            "90分钟",
+            "14:30–16:00"
+          ]
+        }
+      }
+    ]
+  }
+}

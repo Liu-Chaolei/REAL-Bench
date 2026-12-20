@@ -1,0 +1,115 @@
+{
+  "case_id": "X12",
+  "title": "英文项目与季度预算",
+  "scenario_category": "D",
+  "scenario_subclass": "D1",
+  "tags": [],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "Project",
+    "Atlas",
+    "Q3",
+    "budget",
+    "final",
+    "version"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我查一下 Project Atlas 的 Q3 budget，看看 final version 里批了多少钱。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/b82c39e7bad8157837a3.wav",
+      "duration_ms": 5280,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_budget",
+        "required_slots": [
+          "Atlas",
+          "Q3/Q三",
+          "final/终版"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "只报最终批下来的金额就行。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_budget",
+        "offset_ms": 800
+      },
+      "wav": "../audio/5e88e2a9b4eb0313e988.wav",
+      "duration_ms": 1920
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "好，知道了。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 2,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/a73180db1e887498834b.wav",
+      "duration_ms": 880
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "side_speech_patterns": [
+      "小王",
+      "发我微信",
+      "别走系统了"
+    ],
+    "chitchat_patterns": [
+      "收到.*A12",
+      "刚跟同事说了句话"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_budget",
+        "match_action": "start_task",
+        "match_keywords": [
+          "Atlas",
+          "Q3/Q三",
+          "final/终版"
+        ],
+        "required_slots": [
+          "Atlas",
+          "Q3/Q三",
+          "final/终版"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 6500
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "Project Atlas 的 Q3 终版预算批准了八万元。",
+          "atomic_facts": [
+            "Atlas",
+            "Q3",
+            "八万元"
+          ]
+        }
+      }
+    ]
+  }
+}

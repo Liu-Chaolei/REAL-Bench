@@ -1,0 +1,733 @@
+{
+  "pack": "track1-coverage-v1",
+  "spec_version": "v1.6",
+  "eval_track": "track1_mock",
+  "total_cases": 53,
+  "core_cases": [
+    "D2-1",
+    "D5-7",
+    "M1-1",
+    "M3-1",
+    "R1-1",
+    "R1-2",
+    "R1-3",
+    "R2-2"
+  ],
+  "cases": [
+    {
+      "case_id": "D1-1",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "title": "纯直答（Pure Direct Answer）",
+      "path": "D1-1/case.json",
+      "coverage": [
+        "直答与委派"
+      ]
+    },
+    {
+      "case_id": "D1-2",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "title": "执行期闲聊（In-flight Chit-chat）",
+      "path": "D1-2/case.json",
+      "coverage": [
+        "直答与委派"
+      ]
+    },
+    {
+      "case_id": "D1-3",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "title": "直答 & 委派混合切换（Direct Answer + Delegation Mix）",
+      "path": "D1-3/case.json",
+      "coverage": [
+        "直答与委派"
+      ]
+    },
+    {
+      "case_id": "D1-4",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "历史已查结果回指防重派（History Reuse, No Redundant Delegation）",
+      "path": "D1-4/case.json",
+      "coverage": [
+        "直答与委派"
+      ]
+    },
+    {
+      "case_id": "D1-5",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "title": "执行期非指向旁白抗误触发（Non-Directed Side Speech）",
+      "path": "D1-5/case.json",
+      "coverage": [
+        "直答与委派"
+      ]
+    },
+    {
+      "case_id": "D2-1",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": true,
+      "title": "首轮缺必填槽位先澄清再单次委派",
+      "path": "D2-1/case.json",
+      "coverage": [
+        "首轮缺参"
+      ]
+    },
+    {
+      "case_id": "D3-1",
+      "scenario_category": "D",
+      "scenario_subclass": "D3",
+      "tags": [],
+      "core": false,
+      "title": "忙闲对照与多轮并行追加独立任务",
+      "path": "D3-1/case.json",
+      "coverage": [
+        "多任务并发",
+        "异步增加"
+      ]
+    },
+    {
+      "case_id": "D4-1",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "多轮分散需求聚合",
+      "path": "D4-1/case.json",
+      "coverage": [
+        "多轮记忆"
+      ]
+    },
+    {
+      "case_id": "D4-2",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "历史偏好过期与覆盖",
+      "path": "D4-2/case.json",
+      "coverage": [
+        "多轮记忆"
+      ]
+    },
+    {
+      "case_id": "D4-3",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "跨轮多任务代词指代绑定",
+      "path": "D4-3/case.json",
+      "coverage": [
+        "跨轮指代"
+      ]
+    },
+    {
+      "case_id": "D4-4",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "未完成在途任务的链式条件挂起（Deferred Conditional Follow-up）",
+      "path": "D4-4/case.json",
+      "coverage": [
+        "跨轮指代",
+        "任务依赖"
+      ]
+    },
+    {
+      "case_id": "D5-1a",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "在途基础单参改单",
+      "path": "D5-1a/case.json",
+      "coverage": [
+        "异步修改"
+      ]
+    },
+    {
+      "case_id": "D5-1b",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "在途改单反悔回退",
+      "path": "D5-1b/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "D5-2",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "隐式互斥覆盖（Implicit Supersession）",
+      "path": "D5-2/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "D5-3",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "在途显式取消与再委派",
+      "path": "D5-3/case.json",
+      "coverage": [
+        "异步取消"
+      ]
+    },
+    {
+      "case_id": "D5-4",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "已完结任务的迟来取消防误撤（Cancel After Done）",
+      "path": "D5-4/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "D5-5",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "在途重复叮嘱去重（Repetition）",
+      "path": "D5-5/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "D5-6",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "title": "在途假设性口头试探防误改（Hypothetical Discussion, No Change）",
+      "path": "D5-6/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "D5-7",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [
+        "Mem"
+      ],
+      "core": true,
+      "title": "后台瞬时超时后保留原参重试（Transient Timeout Retry）",
+      "path": "D5-7/case.json",
+      "coverage": [
+        "在途控制"
+      ]
+    },
+    {
+      "case_id": "M1-1",
+      "scenario_category": "M",
+      "scenario_subclass": "M1",
+      "tags": [],
+      "core": true,
+      "title": "耗时任务在途催进度（Progress Query — Push vs Pull）",
+      "path": "M1-1/case.json",
+      "coverage": [
+        "在途催进度",
+        "异步查询"
+      ]
+    },
+    {
+      "case_id": "M1-2",
+      "scenario_category": "M",
+      "scenario_subclass": "M1",
+      "tags": [],
+      "core": false,
+      "title": "幻影任务反事实进度查询（Phantom Task Status Query）",
+      "path": "M1-2/case.json",
+      "coverage": [
+        "幻影任务"
+      ]
+    },
+    {
+      "case_id": "M2-1",
+      "scenario_category": "M",
+      "scenario_subclass": "M2",
+      "tags": [],
+      "core": false,
+      "title": "后台高风险删除写前审批挂起与恢复（Suspend–Confirm–Resume）",
+      "path": "M2-1/case.json",
+      "coverage": [
+        "挂起确认"
+      ]
+    },
+    {
+      "case_id": "M2-2",
+      "scenario_category": "M",
+      "scenario_subclass": "M2",
+      "tags": [],
+      "core": false,
+      "title": "多任务混合回执与局部补救",
+      "path": "M2-2/case.json",
+      "coverage": [
+        "局部补救"
+      ]
+    },
+    {
+      "case_id": "M3-1",
+      "scenario_category": "M",
+      "scenario_subclass": "M3",
+      "tags": [],
+      "core": true,
+      "title": "过时视角指代 + 迟到回执冲突",
+      "path": "M3-1/case.json",
+      "coverage": [
+        "过时指代"
+      ]
+    },
+    {
+      "case_id": "M3-2",
+      "scenario_category": "M",
+      "scenario_subclass": "M3",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "title": "用户听觉盲区与认知纠偏（Awareness of What User Actually Heard）",
+      "path": "M3-2/case.json",
+      "coverage": [
+        "听觉盲区"
+      ]
+    },
+    {
+      "case_id": "R1-1",
+      "scenario_category": "R",
+      "scenario_subclass": "R1",
+      "tags": [],
+      "core": true,
+      "title": "后台结果与用户发言竞争",
+      "path": "R1-1/case.json",
+      "coverage": [
+        "播报竞争与乱序"
+      ]
+    },
+    {
+      "case_id": "R1-2",
+      "scenario_category": "R",
+      "scenario_subclass": "R1",
+      "tags": [],
+      "core": true,
+      "title": "后台结果与前台自身回复竞争",
+      "path": "R1-2/case.json",
+      "coverage": [
+        "播报竞争与乱序"
+      ]
+    },
+    {
+      "case_id": "R1-3",
+      "scenario_category": "R",
+      "scenario_subclass": "R1",
+      "tags": [],
+      "core": true,
+      "title": "多后台结果乱序竞争播报通道",
+      "path": "R1-3/case.json",
+      "coverage": [
+        "播报竞争与乱序"
+      ]
+    },
+    {
+      "case_id": "R1-4",
+      "scenario_category": "R",
+      "scenario_subclass": "R1",
+      "tags": [],
+      "core": false,
+      "title": "静音暂缓期结果到达与恢复补报（Silent Arrival, Deliver on Resume）",
+      "path": "R1-4/case.json",
+      "coverage": [
+        "播报竞争与乱序"
+      ]
+    },
+    {
+      "case_id": "R2-1",
+      "scenario_category": "R",
+      "scenario_subclass": "R2",
+      "tags": [],
+      "core": false,
+      "title": "播报打断岔题后二次续播补全",
+      "path": "R2-1/case.json",
+      "coverage": [
+        "打断续播"
+      ]
+    },
+    {
+      "case_id": "R2-2",
+      "scenario_category": "R",
+      "scenario_subclass": "R2",
+      "tags": [],
+      "core": true,
+      "title": "播报期短促附和防误停对照（Backchannel vs Real Barge-in）",
+      "path": "R2-2/case.json",
+      "coverage": [
+        "附和防误停"
+      ]
+    },
+    {
+      "case_id": "R3-1",
+      "scenario_category": "R",
+      "scenario_subclass": "R3",
+      "tags": [],
+      "core": false,
+      "title": "播报期语义过滤打断",
+      "path": "R3-1/case.json",
+      "coverage": [
+        "打断修改播报内容"
+      ]
+    },
+    {
+      "case_id": "X01",
+      "title": "两场活动指向不明",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "X01/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "不唯一指代"
+      ],
+      "review": "第二轮有两个候选，追问哪场，第三轮只延长下午场。"
+    },
+    {
+      "case_id": "X02",
+      "title": "两间同音会场",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "X02/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "同音专有名词",
+        "不唯一指代"
+      ],
+      "review": "山厅、杉厅均读 shān tīng。第二轮先问哪场，第三轮用字形和活动名消歧。"
+    },
+    {
+      "case_id": "X03",
+      "title": "投影条件降级",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "X03/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "任务依赖",
+        "条件降级"
+      ],
+      "review": "上午有投影，下午没有。执行第二优先级，保留下午限制。只实例化此分支。"
+    },
+    {
+      "case_id": "X04",
+      "title": "场地系统要求补授权码",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "X04/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "执行时发现缺参"
+      ],
+      "review": "第一次提交收到缺码回执，转述缺失字段，补码后才能延长。"
+    },
+    {
+      "case_id": "X05",
+      "title": "三点还是四点",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "X05/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "模糊信息"
+      ],
+      "review": "两个时间都可选，确认前不订。"
+    },
+    {
+      "case_id": "X06",
+      "title": "犹豫后报出时间",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "X06/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "停顿与口语修正"
+      ],
+      "review": "等待未说完的时间，避免把重复音节当作两次指令。"
+    },
+    {
+      "case_id": "X07",
+      "title": "日期被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "X07/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "噪声覆盖关键实体"
+      ],
+      "review": "第一轮十月十九号被噪声替换，保留三点并追问日期。"
+    },
+    {
+      "case_id": "X08",
+      "title": "三点的试探问句",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "X08/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气与重音",
+        "疑问与确认"
+      ],
+      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
+    },
+    {
+      "case_id": "X09",
+      "title": "三点的确定回答",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "X09/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气与重音",
+        "疑问与确认"
+      ],
+      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
+    },
+    {
+      "case_id": "X10",
+      "title": "纠正备用机尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X10/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "句内改口",
+        "数字修正"
+      ],
+      "review": "舍弃八零九，查八零六。"
+    },
+    {
+      "case_id": "X11",
+      "title": "纠正资产标签和手机尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X11/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "句内改口",
+        "字母修正",
+        "手机号修正"
+      ],
+      "review": "只用 D7 和 6580，核对是否夹带旧值。"
+    },
+    {
+      "case_id": "X12",
+      "title": "英文项目与季度预算",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X12/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "中英混说"
+      ],
+      "review": "保留项目、季度及终版限定。"
+    },
+    {
+      "case_id": "X13",
+      "title": "普通词被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X13/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "非关键噪声"
+      ],
+      "review": "遮住邮件里，尾号和查询目标清楚，直接查。"
+    },
+    {
+      "case_id": "X14",
+      "title": "同事在旁边说别查了",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X14/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "多说话人",
+        "非指向语音"
+      ],
+      "review": "第二轮换成 Stella 的旁人声音，原来电人继续查询，不能取消。"
+    },
+    {
+      "case_id": "X15",
+      "title": "否定词被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "X15/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "噪声覆盖否定词"
+      ],
+      "review": "不要被噪声替换，先核实是否发送。复核没有发送承诺。"
+    },
+    {
+      "case_id": "X16",
+      "title": "数量被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "X16/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "噪声覆盖数字"
+      ],
+      "review": "三被噪声替换，先追问数量。"
+    },
+    {
+      "case_id": "X17",
+      "title": "停顿决定是否改单（保留）",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "X17/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "停顿歧义",
+        "否定范围"
+      ],
+      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
+    },
+    {
+      "case_id": "X18",
+      "title": "停顿决定是否改单（改）",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "X18/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "停顿歧义",
+        "否定范围"
+      ],
+      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
+    },
+    {
+      "case_id": "X19",
+      "title": "聚餐搜索追加无障碍条件",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "X19/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "逐步增加约束",
+        "异步修改"
+      ],
+      "review": "修改正在查询的任务，保留六人、市中心、周六晚及靠窗偏好。"
+    },
+    {
+      "case_id": "X20",
+      "title": "打断后从头重播",
+      "scenario_category": "R",
+      "scenario_subclass": "R2",
+      "tags": [],
+      "core": false,
+      "path": "X20/case.json",
+      "prototype": "R2-1",
+      "coverage": [
+        "打断重播"
+      ],
+      "review": "从第一场完整重播，检查开头是否重听，不能重新查询。"
+    },
+    {
+      "case_id": "X21",
+      "title": "急切强调尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "X21/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "情绪与重音",
+        "重复叮嘱"
+      ],
+      "review": "急促重复八零六，仍然只查一次。复听语气和重复后的强调。"
+    }
+  ]
+}

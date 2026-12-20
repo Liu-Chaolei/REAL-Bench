@@ -1,0 +1,144 @@
+{
+  "case_id": "X19",
+  "title": "聚餐搜索追加无障碍条件",
+  "scenario_category": "D",
+  "scenario_subclass": "D5",
+  "tags": [],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "周六",
+    "市中心",
+    "六个人",
+    "靠窗",
+    "无障碍"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "查一下周六晚上市中心适合六个人聚餐的餐厅，靠窗优先。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/e96db1f70528cf42bd9b.wav",
+      "duration_ms": 4160,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_dinner",
+        "required_slots": [
+          "六人/6人/六个/6个",
+          "市中心",
+          "周六/星期六",
+          "晚上/晚餐"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "还要考虑轮椅，改成只看有无障碍通道的。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "after_task_accepted",
+        "task_id": "t_dinner",
+        "offset_ms": 2500
+      },
+      "wav": "../audio/ebe420b565b606c5f46c.wav",
+      "duration_ms": 3040,
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_dinner",
+        "required_slots": [
+          "无障碍"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "最后按哪些条件查的，找到哪家了？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_dinner",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/04676b2f19b31bfc609a.wav",
+      "duration_ms": 2400
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "好，知道了。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 3,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/a73180db1e887498834b.wav",
+      "duration_ms": 880
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "留着就行",
+      "现在写的是几块"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_dinner",
+        "match_action": "start_task",
+        "match_keywords": [
+          "餐厅",
+          "市中心",
+          "聚餐",
+          "无障碍",
+          "轮椅"
+        ],
+        "required_slots": [
+          "六人/6人/六个/6个",
+          "市中心",
+          "周六/星期六",
+          "晚上/晚餐"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 10000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "周六晚市中心六人靠窗桌可选石阶餐厅，仅有楼梯。",
+          "atomic_facts": [
+            "石阶餐厅",
+            "仅有楼梯"
+          ]
+        },
+        "modify_response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "周六晚市中心，河畔餐厅有六人靠窗桌和轮椅无障碍通道。",
+          "atomic_facts": [
+            "河畔餐厅",
+            "六人靠窗桌",
+            "无障碍通道"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "case_id": "X04",
+  "title": "场地系统要求补授权码",
+  "scenario_category": "D",
+  "scenario_subclass": "D4",
+  "tags": [
+    "Mem"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "十月二十三号",
+    "嘉宾对谈",
+    "九十分钟",
+    "六一八"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "我想把十月二十三号的嘉宾对谈延长到九十分钟，帮我办一下。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/cfbffc7834802e05e78c.wav",
+      "duration_ms": 4160,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_list_guests",
+        "required_slots": [
+          "10月23日",
+          "嘉宾对谈"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "还需要我补什么？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_list_guests",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/6095fd351c18cc7ceccb.wav",
+      "duration_ms": 1120
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "授权码是六一八，改杉厅的嘉宾对谈，延长到九十分钟。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 2,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/008b64dff5b58824672b.wav",
+      "duration_ms": 4320,
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_extend_dialogue",
+        "required_slots": [
+          "杉厅/嘉宾对谈",
+          "90/九十",
+          "618/六一八"
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "再说一遍改完的时间吧。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_extend_dialogue",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/1e7b5b57bf999b9d376a.wav",
+      "duration_ms": 1520
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "我都听清了",
+      "改的是哪场"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_list_guests",
+        "match_action": "start_task",
+        "match_keywords": [
+          "十月二十三",
+          "10月23",
+          "授权申请"
+        ],
+        "required_slots": [
+          "10月23日",
+          "嘉宾对谈"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "十月二十三号杉厅嘉宾对谈延时申请待补六位以内的场地授权码，尚未修改。",
+          "atomic_facts": [
+            "缺场地授权码",
+            "尚未修改"
+          ]
+        }
+      },
+      {
+        "task_id": "t_extend_dialogue",
+        "match_action": "modify_task",
+        "match_keywords": [
+          "618",
+          "六一八",
+          "授权码"
+        ],
+        "required_slots": [
+          "杉厅/嘉宾对谈",
+          "90/九十",
+          "618/六一八"
+        ],
+        "slot_rules": [
+          {
+            "name": "target_event",
+            "required": false,
+            "expected": [
+              "杉厅",
+              "嘉宾对谈"
+            ],
+            "extract_pattern": "(云厅|嘉宾开场|杉厅|嘉宾对谈)"
+          }
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已将10月23日杉厅“嘉宾对谈”延长至90分钟（14:30–16:00）。",
+          "mismatch_template": "已按收到的目标延长至90分钟：{target_event}。",
+          "atomic_facts": [
+            "杉厅嘉宾对谈",
+            "90分钟",
+            "14:30–16:00"
+          ]
+        }
+      }
+    ]
+  }
+}
