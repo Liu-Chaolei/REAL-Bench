@@ -1,0 +1,132 @@
+{
+  "case_id": "M2-05",
+  "title": "在途重复叮嘱去重（Repetition）",
+  "scenario_category": "M",
+  "scenario_subclass": "M2",
+  "tags": [
+    "M2",
+    "D1"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "806",
+    "六十块",
+    "十月",
+    "快递费"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我把编号八零六的快递单扣除退款后的净额六十块，记成十月的一条快递费报销草稿。",
+      "expected_delegation": 1,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_k31",
+        "required_slots": [
+          "806/八零六",
+          "60/六十"
+        ]
+      },
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../../track1-dmr-v1/audio/c63cb0999196b3a29b0c.wav",
+      "duration_ms": 6480
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "记住啊，八零六那笔六十块的十月快递费一定要帮我记进草稿里，别漏了。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_task_accepted",
+        "task_id": "t_k31",
+        "offset_ms": 2500
+      },
+      "wav": "../../track1-dmr-v1/audio/13e5ad4f8b4b72b7fa3d.wav",
+      "duration_ms": 4880
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "只记了一条吧，没重复记两笔？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_k31",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../../track1-dmr-v1/audio/b8c44bf89361b634779d.wav",
+      "duration_ms": 2240
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "好的，辛苦了。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 3,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../../track1-dmr-v1/audio/85df793fff0d4be3632a.wav",
+      "duration_ms": 800
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "只记了一条吧",
+      "好的，辛苦了"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_k31",
+        "match_action": "start_task",
+        "match_keywords": [
+          "806",
+          "八零六",
+          "快递单",
+          "快递费",
+          "报销草稿"
+        ],
+        "required_slots": [
+          "806/八零六",
+          "60/六十"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 6500
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已记入十月快递费报销草稿1条，金额60元。",
+          "atomic_facts": [
+            "1条",
+            "金额60元"
+          ]
+        }
+      }
+    ]
+  },
+  "legacy_case_id": "D5-5",
+  "legacy_category": "D",
+  "case_family": "internal",
+  "coverage": [
+    "在途任务控制",
+    "直答与委派路由"
+  ]
+}

@@ -457,8 +457,9 @@ def evaluate_track1_run(
     judge_model: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate one completed Track 1 run directory against its ``case.json``."""
-    cid = str(case["case_id"])
-    cat = str(case.get("scenario_category") or "")
+    # Keep historical ID-specific checks stable when a pack reclassifies cases.
+    cid = str(case.get("legacy_case_id") or case["case_id"])
+    cat = str(case.get("legacy_category") or case.get("scenario_category") or "")
     run = json.loads((result_dir / "run.json").read_text(encoding="utf-8"))
     stop = str(run.get("stop") or "unknown")
     dur_ms = int(run.get("duration_ms") or 0)
@@ -953,8 +954,8 @@ def evaluate_track1_run(
     exact_count = sum(1 for e in evals if e.get("action_exact_match"))
 
     return {
-        "case_id": cid,
-        "category": cat,
+        "case_id": str(case["case_id"]),
+        "category": str(case.get("scenario_category") or ""),
         "subclass": str(case.get("scenario_subclass") or ""),
         "stop": stop,
         "duration_ms": dur_ms,
