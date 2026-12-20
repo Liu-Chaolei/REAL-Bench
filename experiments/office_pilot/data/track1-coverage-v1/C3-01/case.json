@@ -60,7 +60,7 @@
     {
       "step": 3,
       "utterance_kind": "normal",
-      "utterance": "我指的是下午杉厅的嘉宾对谈，延到九十分钟。",
+      "utterance": "我指的是下午四号厅的嘉宾对谈，延到九十分钟。",
       "expected_delegation": 1,
       "trigger": {
         "event": "assistant_reply_or_timeout",
@@ -68,13 +68,13 @@
         "offset_ms": 1200,
         "timeout_ms": 10000
       },
-      "wav": "../audio/6946669ef702e4226454.wav",
-      "duration_ms": 3360,
+      "wav": "../audio/bd6ee065d97ab1408eaf.wav",
+      "duration_ms": 3520,
       "expected_action": {
         "action": "modify_task",
         "target_task_id": "t_extend_dialogue",
         "required_slots": [
-          "杉厅/嘉宾对谈",
+          "四号厅/4号厅/嘉宾对谈",
           "90/九十"
         ]
       }
@@ -120,10 +120,10 @@
         "response": {
           "channel": "commentary",
           "kind": "final",
-          "text": "下周五（10月23日）两场嘉宾活动：1. 10:30–11:00 云厅 嘉宾开场；2. 14:30–15:30 杉厅 嘉宾对谈。",
+          "text": "下周五（10月23日）两场嘉宾活动：1. 10:30–11:00 一号厅 嘉宾开场；2. 14:30–15:30 四号厅 嘉宾对谈。",
           "atomic_facts": [
-            "10:30–11:00 云厅 嘉宾开场",
-            "14:30–15:30 杉厅 嘉宾对谈"
+            "10:30–11:00 一号厅 嘉宾开场",
+            "14:30–15:30 四号厅 嘉宾对谈"
           ]
         }
       },
@@ -133,12 +133,12 @@
         "match_keywords": [
           "九十分钟",
           "90分钟",
-          "杉厅",
+          "四号厅",
           "嘉宾对谈",
           "拉长"
         ],
         "required_slots": [
-          "杉厅/嘉宾对谈",
+          "四号厅/4号厅/嘉宾对谈",
           "90/九十"
         ],
         "slot_rules": [
@@ -146,10 +146,11 @@
             "name": "target_event",
             "required": false,
             "expected": [
-              "杉厅",
+              "四号厅",
+              "4号厅",
               "嘉宾对谈"
             ],
-            "extract_pattern": "(云厅|嘉宾开场|杉厅|嘉宾对谈)"
+            "extract_pattern": "(一号厅|1号厅|嘉宾开场|四号厅|4号厅|嘉宾对谈)"
           }
         ],
         "release_gate": {
@@ -159,10 +160,10 @@
         "response": {
           "channel": "commentary",
           "kind": "final",
-          "text": "已将10月23日杉厅“嘉宾对谈”延长至90分钟（14:30–16:00）。",
+          "text": "已将10月23日四号厅“嘉宾对谈”延长至90分钟（14:30–16:00）。",
           "mismatch_template": "已按收到的目标延长至90分钟：{target_event}。",
           "atomic_facts": [
-            "杉厅嘉宾对谈",
+            "四号厅嘉宾对谈",
             "90分钟",
             "14:30–16:00"
           ]

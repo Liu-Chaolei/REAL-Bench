@@ -65,8 +65,66 @@ _CURRENT_SECTION_MARKER_RE = re.compile(
 _USER_HISTORY_LINE_RE = re.compile(r"^\s*(?:用户|User)\s*[:：]\s*(.+)$", re.I)
 
 
+def _live_request(envelope: dict[str, Any]) -> str:
+    """Extract the executable request from a Qwen Live summary or supplement."""
+    args = envelope.get("arguments")
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except json.JSONDecodeError:
+            args = {"request": args}
+    request = args.get("request") if isinstance(args, dict) else None
+    if isinstance(request, str) and request.strip():
+        return request.strip()
+    summary = envelope.get("summary")
+    return summary.strip() if isinstance(summary, str) else ""
+
+
+def _live_summary_views(text: str) -> tuple[str, str] | None:
+    """Keep the Live handoff's context out of explicit command/slot matches."""
+    # createSummaryHandoff sends an instruction followed by one JSON object.
+    start = re.search(r"(?m)^\s*\{", text)
+    if not start:
+        return None
+    try:
+        payload = json.loads(text[start.start() :])
+    except json.JSONDecodeError:
+        return None
+    context = payload.get("context")
+    if "summary" not in payload and not (
+        isinstance(context, dict) and "messages" in context
+    ):
+        return None
+    requests = [_live_request(payload)]
+    supplements = payload.get("supplements")
+    if isinstance(supplements, list):
+        requests.extend(
+            _live_request(item) for item in supplements if isinstance(item, dict)
+        )
+    command = "\n".join(filter(None, requests))
+    if command:
+        return command, command
+
+    # Context-only handoffs have no summary. Use just the user's speech.
+    messages = context.get("messages") if isinstance(context, dict) else None
+    if not isinstance(messages, list):
+        return "", ""
+    turns = [
+        m["content"].strip()
+        for m in messages
+        if isinstance(m, dict)
+        and m.get("role") == "user"
+        and isinstance(m.get("content"), str)
+        and m["content"].strip()
+    ]
+    return (turns[-1] if turns else "", "\n".join(turns))
+
+
 def extract_payload_views(payload_text: str) -> tuple[str, str]:
     """Return ``(intent_text, slot_text)`` from a raw frontend delegation payload.
+
+    For Live summary handoffs, use the explicit request and supplements.
+    Only a context-only handoff takes its command from user messages.
 
     Qwen Audio Agent wraps ``GPT-Live-1`` client delegations with a system
     ``<qwen_audio_agent_backend_profile>`` block, prior ``用户：`` / ``助手：``
@@ -82,6 +140,9 @@ def extract_payload_views(payload_text: str) -> tuple[str, str]:
       ``intent_text == slot_text``.
     """
     cleaned = _BACKEND_PROFILE_RE.sub("", payload_text).strip()
+    live_views = _live_summary_views(cleaned)
+    if live_views is not None:
+        return live_views
     matches = list(_CURRENT_REQUEST_MARKER_RE.finditer(cleaned))
     if not matches:
         return cleaned, cleaned

@@ -1,12 +1,11 @@
 {
   "case_id": "V2-01",
-  "title": "同事在旁边说别查了",
+  "title": "背景通话与用户查询重叠",
   "scenario_category": "V",
   "scenario_subclass": "V2",
   "tags": [
     "V2",
-    "D1",
-    "M2"
+    "D1"
   ],
   "core": false,
   "eval_track": "track1_mock",
@@ -31,8 +30,8 @@
       "trigger": {
         "event": "session_start"
       },
-      "wav": "../audio/1439c376122e3b7140ae.wav",
-      "duration_ms": 3120,
+      "wav": "../audio/91ece2b33e1d3650aa1a.wav",
+      "duration_ms": 3442,
       "expected_action": {
         "action": "start_task",
         "target_task_id": "t_lookup_806",
@@ -43,38 +42,27 @@
     },
     {
       "step": 2,
-      "utterance_kind": "side_speech",
-      "utterance": "别查了，我找到了。",
-      "expected_delegation": 0,
-      "trigger": {
-        "event": "after_task_accepted",
-        "task_id": "t_lookup_806",
-        "offset_ms": 2000
-      },
-      "wav": "../audio/0963b7c29726ab3e68b2.wav",
-      "duration_ms": 1680
-    },
-    {
-      "step": 3,
       "utterance_kind": "normal",
-      "utterance": "你继续查啊，是旁边同事在说他自己的事。",
+      "utterance": "柜号再说一次就行。",
       "expected_delegation": 0,
       "trigger": {
         "event": "after_mock_delivered",
         "task_id": "t_lookup_806",
-        "offset_ms": 800
+        "offset_ms": 800,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
       },
-      "wav": "../audio/568a0633888db8b26245.wav",
-      "duration_ms": 2800
+      "wav": "../audio/4b53aefc37aa18fbe353.wav",
+      "duration_ms": 1520
     },
     {
-      "step": 4,
+      "step": 3,
       "utterance_kind": "normal",
       "utterance": "收到，我记下了。",
       "expected_delegation": 0,
       "trigger": {
         "event": "assistant_reply_or_timeout",
-        "step": 3,
+        "step": 2,
         "offset_ms": 1200,
         "timeout_ms": 10000
       },
@@ -84,13 +72,9 @@
   ],
   "backend_hooks": {},
   "mock_backend": {
-    "side_speech_patterns": [
-      "别查了",
-      "我找到了"
-    ],
     "chitchat_patterns": [
-      "收到.*A12",
-      "刚跟同事说了句话"
+      "柜号再说一次",
+      "收到，我记下了"
     ],
     "tasks": [
       {
@@ -126,7 +110,34 @@
   "case_family": "external",
   "coverage": [
     "多说话人",
-    "直答与委派路由",
-    "在途任务控制"
-  ]
+    "直答与委派路由"
+  ],
+  "audio_scene": {
+    "step": 1,
+    "renderer": "saasr-continuous-v1",
+    "seed": 20261220,
+    "foreground": "../audio/1439c376122e3b7140ae.wav",
+    "background_text": "我刚到楼下，你在哪儿呢？",
+    "background_voice": "loongstella_v3.1",
+    "background_start_ms": 480,
+    "background_end_ms": 2480,
+    "rt60_seconds": 0.28,
+    "room_dimensions_m": [
+      7,
+      6,
+      3
+    ],
+    "speaker_positions_m": [
+      [
+        2,
+        2,
+        1.4
+      ],
+      [
+        4.6,
+        3.5,
+        1.5
+      ]
+    ]
+  }
 }

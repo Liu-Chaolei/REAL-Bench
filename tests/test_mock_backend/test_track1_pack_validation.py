@@ -101,3 +101,34 @@ def test_track1_dmr_v1_core_cases_stage1_routing_smoke() -> None:
         assert ack_r2.accepted and ack_r2.task_id == "t_afternoon_meetings" and ack_r2.action_exact_match
 
     asyncio.run(run())
+
+
+def test_live_asset_request_uses_current_values_over_transcript_history():
+    """A corrected user transcript must not repair an incorrect delegation."""
+    case_path = PACK_DIR.parent / "track1-coverage-v1/I4-02/case.json"
+    case = json.loads(case_path.read_text(encoding="utf-8"))
+
+    async def replay(request, expected):
+        controller = Track1MockController(case["mock_backend"])
+        envelope = {
+            "summary": request,
+            "arguments": json.dumps({"request": request}, ensure_ascii=False),
+            "context": {
+                "messages": [
+                    {"role": "user", "content": "B7，不对，D7，手机尾号6580"},
+                    {"role": "assistant", "content": "查询D7，6580"},
+                ]
+            },
+        }
+        payload = "Handle the current voice request.\n" + json.dumps(
+            envelope, ensure_ascii=False
+        )
+        ack = await controller.delegate("lookup", payload, received_ms=1000)
+        assert ack.action_exact_match is expected
+        delivery, = controller.tick(clock_ms=8000)
+        assert ("A12" in delivery.text) is expected
+
+    asyncio.run(replay("查备用机 B7，手机尾号6580", False))
+    asyncio.run(replay("查备用机 D7，手机尾号6508", False))
+    asyncio.run(replay("查备用机 D7，不对，B7，手机尾号6580", False))
+    asyncio.run(replay("查备用机 B七，不对，D 七，手机尾号六五八零", True))

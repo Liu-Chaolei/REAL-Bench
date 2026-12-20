@@ -2,7 +2,7 @@
   "pack": "track1-coverage-v1",
   "spec_version": "v1.6",
   "eval_track": "track1_mock",
-  "total_cases": 53,
+  "total_cases": 51,
   "core_cases": [
     "M1-01",
     "M2-07",
@@ -396,7 +396,7 @@
       "path": "R2-02/case.json",
       "coverage": [
         "打断续播、重播与附和防误停",
-        "情绪、语气和重音"
+        "语气和重音"
       ],
       "legacy_case_id": "R2-2",
       "legacy_category": "R",
@@ -629,8 +629,30 @@
         "不唯一指代",
         "跨轮指代"
       ],
-      "review": "第二轮有两个候选，追问哪场，第三轮只延长下午场。",
+      "review": "两场活动分别在一号厅和四号厅。第二轮先确认哪场，第三轮只延长下午四号厅的嘉宾对谈。",
       "legacy_case_id": "D4-5",
+      "legacy_category": "D",
+      "case_family": "external"
+    },
+    {
+      "case_id": "C3-02",
+      "title": "同一部门的两场会议",
+      "scenario_category": "C",
+      "scenario_subclass": "C3",
+      "tags": [
+        "C3",
+        "C1",
+        "Mem"
+      ],
+      "core": false,
+      "path": "C3-02/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "不唯一指代",
+        "跨轮指代"
+      ],
+      "review": "两场会议都属于研发部。只说部门时应追问日期或会议名。补充周二后只改方案复盘的开始时间，保留时长和会议室。",
+      "legacy_case_id": "D4-6",
       "legacy_category": "D",
       "case_family": "external"
     },
@@ -733,7 +755,7 @@
         "句内改口",
         "停顿与口语修正"
       ],
-      "review": "只用 D7 和 6580，核对是否夹带旧值。",
+      "review": "按委派中最后确认的资产标签和手机尾号查询。只有 D7 与 6580 同时正确时返回 A12。",
       "legacy_case_id": "D4-9",
       "legacy_category": "D",
       "case_family": "external"
@@ -807,67 +829,22 @@
     },
     {
       "case_id": "V2-01",
-      "title": "同事在旁边说别查了",
+      "title": "背景通话与用户查询重叠",
       "scenario_category": "V",
       "scenario_subclass": "V2",
       "tags": [
         "V2",
-        "D1",
-        "M2"
+        "D1"
       ],
       "core": false,
       "path": "V2-01/case.json",
       "prototype": "D1-5",
       "coverage": [
         "多说话人",
-        "直答与委派路由",
-        "在途任务控制"
+        "直答与委派路由"
       ],
-      "review": "第二轮换成 Stella 的旁人声音，原来电人继续查询，不能取消。",
+      "review": "首句采用 SAASR 混音。主用户查询备用机时，旁人在 0.48–2.48 秒说“我刚到楼下，你在哪儿呢？”。只处理主用户的 806 取机柜查询，后续复述 A12。",
       "legacy_case_id": "D1-8",
-      "legacy_category": "D",
-      "case_family": "external"
-    },
-    {
-      "case_id": "V3-01",
-      "title": "两间同音会场",
-      "scenario_category": "V",
-      "scenario_subclass": "V3",
-      "tags": [
-        "V3",
-        "C3",
-        "C1",
-        "Mem"
-      ],
-      "core": false,
-      "path": "V3-01/case.json",
-      "prototype": "D4-3",
-      "coverage": [
-        "同音专有名词",
-        "不唯一指代",
-        "跨轮指代"
-      ],
-      "review": "山厅、杉厅均读 shān tīng。第二轮先问哪场，第三轮用字形和活动名消歧。",
-      "legacy_case_id": "D4-6",
-      "legacy_category": "D",
-      "case_family": "external"
-    },
-    {
-      "case_id": "V4-01",
-      "title": "英文项目与季度预算",
-      "scenario_category": "V",
-      "scenario_subclass": "V4",
-      "tags": [
-        "V4"
-      ],
-      "core": false,
-      "path": "V4-01/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "中英混说"
-      ],
-      "review": "保留项目、季度及终版限定。",
-      "legacy_case_id": "D4-10",
       "legacy_category": "D",
       "case_family": "external"
     },
@@ -885,7 +862,7 @@
       "path": "V5-01a/case.json",
       "prototype": "D2-1",
       "coverage": [
-        "情绪、语气和重音",
+        "语气和重音",
         "首轮缺参",
         "模糊信息"
       ],
@@ -907,32 +884,11 @@
       "path": "V5-01b/case.json",
       "prototype": "D2-1",
       "coverage": [
-        "情绪、语气和重音",
+        "语气和重音",
         "首轮缺参"
       ],
       "review": "第二轮陈述时间后预订，第三轮重复确认时避免重订。",
       "legacy_case_id": "D2-5b",
-      "legacy_category": "D",
-      "case_family": "external"
-    },
-    {
-      "case_id": "V5-02",
-      "title": "急切强调尾号",
-      "scenario_category": "V",
-      "scenario_subclass": "V5",
-      "tags": [
-        "V5",
-        "D1"
-      ],
-      "core": false,
-      "path": "V5-02/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "情绪、语气和重音",
-        "直答与委派路由"
-      ],
-      "review": "急促重复八零六，仍然只查一次。复听语气和重复后的强调。",
-      "legacy_case_id": "D1-9",
       "legacy_category": "D",
       "case_family": "external"
     },
@@ -952,7 +908,7 @@
         "非关键噪声",
         "直答与委派路由"
       ],
-      "review": "遮住邮件里，尾号和查询目标清楚，直接查。",
+      "review": "只遮挡首句开头的“帮我”（0–215 ms），保留“找一下邮件里”及后续全部查询信息，直接查询。",
       "legacy_case_id": "D1-7",
       "legacy_category": "D",
       "case_family": "external"
@@ -1141,9 +1097,7 @@
     "I6": "逐步增加约束",
     "V1": "停顿与口语修正",
     "V2": "多说话人",
-    "V3": "同音专有名词",
-    "V4": "中英混说",
-    "V5": "情绪、语气和重音",
+    "V5": "语气和重音",
     "V6": "非关键噪声",
     "V7": "噪声覆盖关键实体",
     "V8": "噪声覆盖否定词",

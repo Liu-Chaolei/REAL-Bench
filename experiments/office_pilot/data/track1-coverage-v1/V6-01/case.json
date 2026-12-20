@@ -30,7 +30,7 @@
       "trigger": {
         "event": "session_start"
       },
-      "wav": "../audio/7578ca248a8d83cd1877.wav",
+      "wav": "../audio/bbe22d3c81efc4e604a3.wav",
       "duration_ms": 4000,
       "expected_action": {
         "action": "start_task",

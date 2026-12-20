@@ -1,0 +1,184 @@
+{
+  "case_id": "C3-02",
+  "title": "同一部门的两场会议",
+  "scenario_category": "C",
+  "scenario_subclass": "C3",
+  "tags": [
+    "C3",
+    "C1",
+    "Mem"
+  ],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "研发部",
+    "周二",
+    "方案复盘",
+    "下午三点"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我查一下下周一和周二研发部的会议，分别几点开始，在哪个会议室？",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/70e8eb13e5af65546dd6.wav",
+      "duration_ms": 5040,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_list_meetings",
+        "required_slots": [
+          "研发部",
+          "周一/星期一/10月19日",
+          "周二/星期二/10月20日"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "帮我把研发部那个会挪到下午三点。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_list_meetings",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/bf1e70500eac0349cc95.wav",
+      "duration_ms": 2400
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "我补充一下，我说的是周二的方案复盘，改到下午三点，时长不变。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 2,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/43014cd15601291ebf09.wav",
+      "duration_ms": 4880,
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_move_retro",
+        "required_slots": [
+          "周二/星期二/10月20日/方案复盘",
+          "15:00"
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "再说一遍改完的时间吧。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_move_retro",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/1e7b5b57bf999b9d376a.wav",
+      "duration_ms": 1520
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "tasks": [
+      {
+        "task_id": "t_list_meetings",
+        "match_action": "start_task",
+        "match_keywords": [
+          "下周一和周二",
+          "查一下",
+          "会议室",
+          "列出"
+        ],
+        "required_slots": [
+          "研发部",
+          "周一/星期一/10月19日",
+          "周二/星期二/10月20日"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "研发部下周有两场会。周一10月19日10:00–11:00在一楼小会议室开方案评审，周二10月20日10:00–11:00在三楼大会议室开方案复盘。",
+          "atomic_facts": [
+            "周一10:00 一楼小会议室 方案评审",
+            "周二10:00 三楼大会议室 方案复盘"
+          ]
+        }
+      },
+      {
+        "task_id": "t_move_retro",
+        "match_action": "modify_task",
+        "match_keywords": [
+          "挪到",
+          "改到",
+          "改为",
+          "改期",
+          "方案复盘",
+          "下午三点",
+          "15:00"
+        ],
+        "required_slots": [
+          "周二/星期二/10月20日/方案复盘",
+          "15:00"
+        ],
+        "slot_rules": [
+          {
+            "name": "meeting",
+            "required": false,
+            "expected": [
+              "方案复盘",
+              "周二",
+              "星期二"
+            ],
+            "extract_pattern": "(方案评审|方案复盘|周一|周二|星期一|星期二)"
+          }
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "周二10月20日的研发部方案复盘已改为15:00–16:00，地点仍是三楼大会议室。",
+          "mismatch_template": "会议信息不一致，尚未改期。请核对要修改的会议。",
+          "atomic_facts": [
+            "周二方案复盘",
+            "15:00–16:00",
+            "三楼大会议室"
+          ]
+        }
+      }
+    ]
+  },
+  "legacy_case_id": "D4-6",
+  "legacy_category": "D",
+  "case_family": "external",
+  "coverage": [
+    "不唯一指代",
+    "跨轮指代"
+  ]
+}

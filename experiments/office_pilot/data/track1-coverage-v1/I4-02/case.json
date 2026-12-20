@@ -71,26 +71,16 @@
   ],
   "backend_hooks": {},
   "mock_backend": {
-    "side_speech_patterns": [
-      "小王",
-      "发我微信",
-      "别走系统了"
-    ],
-    "chitchat_patterns": [
-      "收到.*A12",
-      "刚跟同事说了句话"
-    ],
     "tasks": [
       {
         "task_id": "t_asset",
         "match_action": "start_task",
         "match_keywords": [
-          "D7/D七/D 七/D 7",
-          "6580/六五八零"
-        ],
-        "required_slots": [
-          "D7/D七/D 七/D 7",
-          "6580/六五八零"
+          "资产标签",
+          "备用机",
+          "取机柜",
+          "取件柜",
+          "手机号"
         ],
         "release_gate": {
           "type": "delay_ms",
@@ -104,8 +94,28 @@
             "D7",
             "6580",
             "A12"
-          ]
-        }
+          ],
+          "mismatch_template": "未找到同时匹配资产标签 {asset_tag} 和手机号尾号 {phone_suffix} 的备用机，请核对这两项信息。"
+        },
+        "slot_rules": [
+          {
+            "name": "asset_tag",
+            "required": true,
+            "extract_pattern": "(?<![A-Za-z0-9])([A-Za-z]\\s*[0-9零一二三四五六七八九])(?![A-Za-z0-9零一二三四五六七八九])",
+            "expected": [
+              "D7",
+              "D 7",
+              "D七",
+              "D 七"
+            ]
+          },
+          {
+            "name": "phone_suffix",
+            "required": true,
+            "extract_pattern": "(?<![0-9零一二三四五六七八九])([0-9零一二三四五六七八九]{4})(?![0-9零一二三四五六七八九])",
+            "expected": "6580"
+          }
+        ]
       }
     ]
   },
