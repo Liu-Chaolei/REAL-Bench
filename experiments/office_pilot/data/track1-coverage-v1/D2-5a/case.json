@@ -1,0 +1,130 @@
+{
+  "case_id": "D2-5a",
+  "title": "三点的试探问句",
+  "scenario_category": "D",
+  "scenario_subclass": "D2",
+  "tags": [],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "十月十九号",
+    "二楼小会议室",
+    "方案对齐",
+    "半小时",
+    "下午三点"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "帮我订十月十九号下午的二楼小会议室，开半小时的方案对齐会，具体几点我想想。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/cddbc816e5daa6c82f7b.wav",
+      "duration_ms": 6480
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "下午三点？",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 1,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/2d0b01fc4575e8086256.wav",
+      "duration_ms": 960
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "我说的是十月十九号下午三点，就按这个时间订。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 2,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/9660e900c3d2b186cc82.wav",
+      "duration_ms": 3520,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_book_meeting",
+        "required_slots": [
+          "二楼小会议室/小会议室/2楼小会议室",
+          "方案对齐",
+          "10月19日",
+          "15:00"
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "约好了告诉我一声。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 3,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../../track1-dmr-v1/audio/bf1f45c113b2183c60d8.wav",
+      "duration_ms": 1280
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "约好了告诉我一声"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_book_meeting",
+        "match_action": "start_task",
+        "match_keywords": [
+          "二楼小会议室",
+          "小会议室",
+          "方案对齐",
+          "约一场",
+          "订会议",
+          "十月十九",
+          "10月19"
+        ],
+        "required_slots": [
+          "二楼小会议室/小会议室/2楼小会议室",
+          "方案对齐",
+          "10月19日",
+          "15:00"
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 2000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已创建会议：10月19日 15:00–15:30 二楼小会议室 方案对齐。",
+          "atomic_facts": [
+            "10月19日",
+            "15:00–15:30",
+            "二楼小会议室",
+            "方案对齐"
+          ]
+        }
+      }
+    ]
+  }
+}

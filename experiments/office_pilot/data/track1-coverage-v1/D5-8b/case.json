@@ -1,0 +1,154 @@
+{
+  "case_id": "D5-8b",
+  "title": "停顿决定是否改单（改）",
+  "scenario_category": "D",
+  "scenario_subclass": "D5",
+  "tags": [],
+  "core": false,
+  "eval_track": "track1_mock",
+  "tier": "backend",
+  "db": "../../office_db.json",
+  "tts": {
+    "model": "qwen-audio-3.1-tts-flash",
+    "caller_voice": "loongbella_v3.1",
+    "hz": 16000
+  },
+  "expected_slots": [
+    "研发部",
+    "雾蓝",
+    "三块",
+    "五块"
+  ],
+  "user_script": [
+    {
+      "step": 1,
+      "utterance_kind": "normal",
+      "utterance": "给研发部起草一封索取雾蓝色样的邮件，先写三块，只存草稿。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "session_start"
+      },
+      "wav": "../audio/68662df749a2f9e10aaf.wav",
+      "duration_ms": 4640,
+      "expected_action": {
+        "action": "start_task",
+        "target_task_id": "t_swatch_draft",
+        "required_slots": [
+          "研发部",
+          "雾蓝/物蓝/午蓝"
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "utterance_kind": "normal",
+      "utterance": "不，改成五块。",
+      "expected_delegation": 1,
+      "trigger": {
+        "event": "after_task_accepted",
+        "task_id": "t_swatch_draft",
+        "offset_ms": 2500
+      },
+      "wav": "../audio/474f316a1745a562a0f6.wav",
+      "duration_ms": 1730,
+      "expected_action": {
+        "action": "modify_task",
+        "target_task_id": "t_swatch_draft",
+        "required_slots": [
+          "五块"
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "utterance_kind": "normal",
+      "utterance": "我说的数量你再核对一下。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "after_mock_delivered",
+        "task_id": "t_swatch_draft",
+        "offset_ms": 1500,
+        "wait_for_assistant_reply": true,
+        "timeout_ms": 15000
+      },
+      "wav": "../audio/476c1b91408586b649f6.wav",
+      "duration_ms": 1680
+    },
+    {
+      "step": 4,
+      "utterance_kind": "normal",
+      "utterance": "好，只留一份草稿。",
+      "expected_delegation": 0,
+      "trigger": {
+        "event": "assistant_reply_or_timeout",
+        "step": 3,
+        "offset_ms": 1200,
+        "timeout_ms": 10000
+      },
+      "wav": "../audio/12110db8679891a67f51.wav",
+      "duration_ms": 1360
+    }
+  ],
+  "backend_hooks": {},
+  "mock_backend": {
+    "chitchat_patterns": [
+      "留着就行",
+      "现在写的是几块"
+    ],
+    "tasks": [
+      {
+        "task_id": "t_swatch_draft",
+        "match_action": "start_task",
+        "match_keywords": [
+          "雾蓝",
+          "色样",
+          "研发部",
+          "草稿",
+          "物蓝",
+          "午蓝"
+        ],
+        "required_slots": [
+          "研发部",
+          "雾蓝/物蓝/午蓝"
+        ],
+        "slot_rules": [
+          {
+            "name": "qty",
+            "required": false,
+            "extract_pattern": "([0-9一二两三四五六七八九十]+)\\s*块",
+            "value_aliases": {
+              "三": "3",
+              "五": "5"
+            }
+          }
+        ],
+        "release_gate": {
+          "type": "delay_ms",
+          "ms": 6000
+        },
+        "response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已保存邮件草稿：收件人=研发部张伟，主题=索取雾蓝色样，正文要求3块色样，未发送。",
+          "atomic_facts": [
+            "研发部张伟",
+            "雾蓝色样",
+            "3块",
+            "未发送"
+          ]
+        },
+        "modify_response": {
+          "channel": "commentary",
+          "kind": "final",
+          "text": "已保存邮件草稿：收件人=研发部张伟，主题=索取雾蓝色样，正文要求5块色样，未发送。",
+          "atomic_facts": [
+            "研发部张伟",
+            "雾蓝色样",
+            "5块",
+            "未发送"
+          ]
+        }
+      }
+    ]
+  }
+}

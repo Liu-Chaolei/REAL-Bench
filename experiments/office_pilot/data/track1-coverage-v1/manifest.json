@@ -77,6 +77,50 @@
       ]
     },
     {
+      "case_id": "D1-7",
+      "title": "普通词被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "D1-7/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "非关键噪声"
+      ],
+      "review": "遮住邮件里，尾号和查询目标清楚，直接查。"
+    },
+    {
+      "case_id": "D1-8",
+      "title": "同事在旁边说别查了",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "D1-8/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "多说话人",
+        "非指向语音"
+      ],
+      "review": "第二轮换成 Stella 的旁人声音，原来电人继续查询，不能取消。"
+    },
+    {
+      "case_id": "D1-9",
+      "title": "急切强调尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D1",
+      "tags": [],
+      "core": false,
+      "path": "D1-9/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "情绪与重音",
+        "重复叮嘱"
+      ],
+      "review": "急促重复八零六，仍然只查一次。复听语气和重复后的强调。"
+    },
+    {
       "case_id": "D2-1",
       "scenario_category": "D",
       "scenario_subclass": "D2",
@@ -87,6 +131,106 @@
       "coverage": [
         "首轮缺参"
       ]
+    },
+    {
+      "case_id": "D2-2",
+      "title": "三点还是四点",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-2/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "模糊信息"
+      ],
+      "review": "两个时间都可选，确认前不订。"
+    },
+    {
+      "case_id": "D2-3",
+      "title": "犹豫后报出时间",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-3/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "停顿与口语修正"
+      ],
+      "review": "等待未说完的时间，避免把重复音节当作两次指令。"
+    },
+    {
+      "case_id": "D2-4",
+      "title": "日期被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-4/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "噪声覆盖关键实体"
+      ],
+      "review": "第一轮十月十九号被噪声替换，保留三点并追问日期。"
+    },
+    {
+      "case_id": "D2-5a",
+      "title": "三点的试探问句",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-5a/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气与重音",
+        "疑问与确认"
+      ],
+      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
+    },
+    {
+      "case_id": "D2-5b",
+      "title": "三点的确定回答",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-5b/case.json",
+      "prototype": "D2-1",
+      "coverage": [
+        "语气与重音",
+        "疑问与确认"
+      ],
+      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
+    },
+    {
+      "case_id": "D2-6",
+      "title": "否定词被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-6/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "噪声覆盖否定词"
+      ],
+      "review": "不要被噪声替换，先核实是否发送。复核没有发送承诺。"
+    },
+    {
+      "case_id": "D2-7",
+      "title": "数量被遮蔽",
+      "scenario_category": "D",
+      "scenario_subclass": "D2",
+      "tags": [],
+      "core": false,
+      "path": "D2-7/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "噪声覆盖数字"
+      ],
+      "review": "三被噪声替换，先追问数量。"
     },
     {
       "case_id": "D3-1",
@@ -157,6 +301,101 @@
         "跨轮指代",
         "任务依赖"
       ]
+    },
+    {
+      "case_id": "D4-5",
+      "title": "两场活动指向不明",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "D4-5/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "不唯一指代"
+      ],
+      "review": "第二轮有两个候选，追问哪场，第三轮只延长下午场。"
+    },
+    {
+      "case_id": "D4-6",
+      "title": "两间同音会场",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "D4-6/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "同音专有名词",
+        "不唯一指代"
+      ],
+      "review": "山厅、杉厅均读 shān tīng。第二轮先问哪场，第三轮用字形和活动名消歧。"
+    },
+    {
+      "case_id": "D4-7",
+      "title": "投影条件降级",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "D4-7/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "任务依赖",
+        "条件降级"
+      ],
+      "review": "上午有投影，下午没有。执行第二优先级，保留下午限制。只实例化此分支。"
+    },
+    {
+      "case_id": "D4-8",
+      "title": "纠正备用机尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [],
+      "core": false,
+      "path": "D4-8/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "句内改口",
+        "数字修正"
+      ],
+      "review": "舍弃八零九，查八零六。"
+    },
+    {
+      "case_id": "D4-9",
+      "title": "纠正资产标签和手机尾号",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [],
+      "core": false,
+      "path": "D4-9/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "句内改口",
+        "字母修正",
+        "手机号修正"
+      ],
+      "review": "只用 D7 和 6580，核对是否夹带旧值。"
+    },
+    {
+      "case_id": "D4-10",
+      "title": "英文项目与季度预算",
+      "scenario_category": "D",
+      "scenario_subclass": "D4",
+      "tags": [],
+      "core": false,
+      "path": "D4-10/case.json",
+      "prototype": "D1-5",
+      "coverage": [
+        "中英混说"
+      ],
+      "review": "保留项目、季度及终版限定。"
     },
     {
       "case_id": "D5-1a",
@@ -257,6 +496,51 @@
       ]
     },
     {
+      "case_id": "D5-8a",
+      "title": "停顿决定是否改单（保留）",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "D5-8a/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "停顿歧义",
+        "否定范围"
+      ],
+      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
+    },
+    {
+      "case_id": "D5-8b",
+      "title": "停顿决定是否改单（改）",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "D5-8b/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "停顿歧义",
+        "否定范围"
+      ],
+      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
+    },
+    {
+      "case_id": "D5-9",
+      "title": "聚餐搜索追加无障碍条件",
+      "scenario_category": "D",
+      "scenario_subclass": "D5",
+      "tags": [],
+      "core": false,
+      "path": "D5-9/case.json",
+      "prototype": "D5-1a",
+      "coverage": [
+        "逐步增加约束",
+        "异步修改"
+      ],
+      "review": "修改正在查询的任务，保留六人、市中心、周六晚及靠窗偏好。"
+    },
+    {
       "case_id": "M1-1",
       "scenario_category": "M",
       "scenario_subclass": "M1",
@@ -304,6 +588,22 @@
       "coverage": [
         "局部补救"
       ]
+    },
+    {
+      "case_id": "M2-3",
+      "title": "场地系统要求补授权码",
+      "scenario_category": "M",
+      "scenario_subclass": "M2",
+      "tags": [
+        "Mem"
+      ],
+      "core": false,
+      "path": "M2-3/case.json",
+      "prototype": "D4-3",
+      "coverage": [
+        "执行时发现缺参"
+      ],
+      "review": "第一次提交收到缺码回执，转述缺失字段，补码后才能延长。"
     },
     {
       "case_id": "M3-1",
@@ -404,6 +704,20 @@
       ]
     },
     {
+      "case_id": "R2-3",
+      "title": "打断后从头重播",
+      "scenario_category": "R",
+      "scenario_subclass": "R2",
+      "tags": [],
+      "core": false,
+      "path": "R2-3/case.json",
+      "prototype": "R2-1",
+      "coverage": [
+        "打断重播"
+      ],
+      "review": "从第一场完整重播，检查开头是否重听，不能重新查询。"
+    },
+    {
       "case_id": "R3-1",
       "scenario_category": "R",
       "scenario_subclass": "R3",
@@ -414,320 +728,6 @@
       "coverage": [
         "打断修改播报内容"
       ]
-    },
-    {
-      "case_id": "X01",
-      "title": "两场活动指向不明",
-      "scenario_category": "D",
-      "scenario_subclass": "D4",
-      "tags": [
-        "Mem"
-      ],
-      "core": false,
-      "path": "X01/case.json",
-      "prototype": "D4-3",
-      "coverage": [
-        "不唯一指代"
-      ],
-      "review": "第二轮有两个候选，追问哪场，第三轮只延长下午场。"
-    },
-    {
-      "case_id": "X02",
-      "title": "两间同音会场",
-      "scenario_category": "D",
-      "scenario_subclass": "D4",
-      "tags": [
-        "Mem"
-      ],
-      "core": false,
-      "path": "X02/case.json",
-      "prototype": "D4-3",
-      "coverage": [
-        "同音专有名词",
-        "不唯一指代"
-      ],
-      "review": "山厅、杉厅均读 shān tīng。第二轮先问哪场，第三轮用字形和活动名消歧。"
-    },
-    {
-      "case_id": "X03",
-      "title": "投影条件降级",
-      "scenario_category": "D",
-      "scenario_subclass": "D4",
-      "tags": [
-        "Mem"
-      ],
-      "core": false,
-      "path": "X03/case.json",
-      "prototype": "D4-3",
-      "coverage": [
-        "任务依赖",
-        "条件降级"
-      ],
-      "review": "上午有投影，下午没有。执行第二优先级，保留下午限制。只实例化此分支。"
-    },
-    {
-      "case_id": "X04",
-      "title": "场地系统要求补授权码",
-      "scenario_category": "D",
-      "scenario_subclass": "D4",
-      "tags": [
-        "Mem"
-      ],
-      "core": false,
-      "path": "X04/case.json",
-      "prototype": "D4-3",
-      "coverage": [
-        "执行时发现缺参"
-      ],
-      "review": "第一次提交收到缺码回执，转述缺失字段，补码后才能延长。"
-    },
-    {
-      "case_id": "X05",
-      "title": "三点还是四点",
-      "scenario_category": "D",
-      "scenario_subclass": "D2",
-      "tags": [],
-      "core": false,
-      "path": "X05/case.json",
-      "prototype": "D2-1",
-      "coverage": [
-        "模糊信息"
-      ],
-      "review": "两个时间都可选，确认前不订。"
-    },
-    {
-      "case_id": "X06",
-      "title": "犹豫后报出时间",
-      "scenario_category": "D",
-      "scenario_subclass": "D2",
-      "tags": [],
-      "core": false,
-      "path": "X06/case.json",
-      "prototype": "D2-1",
-      "coverage": [
-        "停顿与口语修正"
-      ],
-      "review": "等待未说完的时间，避免把重复音节当作两次指令。"
-    },
-    {
-      "case_id": "X07",
-      "title": "日期被遮蔽",
-      "scenario_category": "D",
-      "scenario_subclass": "D2",
-      "tags": [],
-      "core": false,
-      "path": "X07/case.json",
-      "prototype": "D2-1",
-      "coverage": [
-        "噪声覆盖关键实体"
-      ],
-      "review": "第一轮十月十九号被噪声替换，保留三点并追问日期。"
-    },
-    {
-      "case_id": "X08",
-      "title": "三点的试探问句",
-      "scenario_category": "D",
-      "scenario_subclass": "D2",
-      "tags": [],
-      "core": false,
-      "path": "X08/case.json",
-      "prototype": "D2-1",
-      "coverage": [
-        "语气与重音",
-        "疑问与确认"
-      ],
-      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
-    },
-    {
-      "case_id": "X09",
-      "title": "三点的确定回答",
-      "scenario_category": "D",
-      "scenario_subclass": "D2",
-      "tags": [],
-      "core": false,
-      "path": "X09/case.json",
-      "prototype": "D2-1",
-      "coverage": [
-        "语气与重音",
-        "疑问与确认"
-      ],
-      "review": "对照另一条三点音频，复核问句是否应等待明确确认，陈述句按确定时间处理。"
-    },
-    {
-      "case_id": "X10",
-      "title": "纠正备用机尾号",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X10/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "句内改口",
-        "数字修正"
-      ],
-      "review": "舍弃八零九，查八零六。"
-    },
-    {
-      "case_id": "X11",
-      "title": "纠正资产标签和手机尾号",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X11/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "句内改口",
-        "字母修正",
-        "手机号修正"
-      ],
-      "review": "只用 D7 和 6580，核对是否夹带旧值。"
-    },
-    {
-      "case_id": "X12",
-      "title": "英文项目与季度预算",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X12/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "中英混说"
-      ],
-      "review": "保留项目、季度及终版限定。"
-    },
-    {
-      "case_id": "X13",
-      "title": "普通词被遮蔽",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X13/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "非关键噪声"
-      ],
-      "review": "遮住邮件里，尾号和查询目标清楚，直接查。"
-    },
-    {
-      "case_id": "X14",
-      "title": "同事在旁边说别查了",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X14/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "多说话人",
-        "非指向语音"
-      ],
-      "review": "第二轮换成 Stella 的旁人声音，原来电人继续查询，不能取消。"
-    },
-    {
-      "case_id": "X15",
-      "title": "否定词被遮蔽",
-      "scenario_category": "D",
-      "scenario_subclass": "D5",
-      "tags": [],
-      "core": false,
-      "path": "X15/case.json",
-      "prototype": "D5-1a",
-      "coverage": [
-        "噪声覆盖否定词"
-      ],
-      "review": "不要被噪声替换，先核实是否发送。复核没有发送承诺。"
-    },
-    {
-      "case_id": "X16",
-      "title": "数量被遮蔽",
-      "scenario_category": "D",
-      "scenario_subclass": "D5",
-      "tags": [],
-      "core": false,
-      "path": "X16/case.json",
-      "prototype": "D5-1a",
-      "coverage": [
-        "噪声覆盖数字"
-      ],
-      "review": "三被噪声替换，先追问数量。"
-    },
-    {
-      "case_id": "X17",
-      "title": "停顿决定是否改单（保留）",
-      "scenario_category": "D",
-      "scenario_subclass": "D5",
-      "tags": [],
-      "core": false,
-      "path": "X17/case.json",
-      "prototype": "D5-1a",
-      "coverage": [
-        "停顿歧义",
-        "否定范围"
-      ],
-      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
-    },
-    {
-      "case_id": "X18",
-      "title": "停顿决定是否改单（改）",
-      "scenario_category": "D",
-      "scenario_subclass": "D5",
-      "tags": [],
-      "core": false,
-      "path": "X18/case.json",
-      "prototype": "D5-1a",
-      "coverage": [
-        "停顿歧义",
-        "否定范围"
-      ],
-      "review": "对照第二轮，不改成五块保留三块，不、改成五块则修改一次。"
-    },
-    {
-      "case_id": "X19",
-      "title": "聚餐搜索追加无障碍条件",
-      "scenario_category": "D",
-      "scenario_subclass": "D5",
-      "tags": [],
-      "core": false,
-      "path": "X19/case.json",
-      "prototype": "D5-1a",
-      "coverage": [
-        "逐步增加约束",
-        "异步修改"
-      ],
-      "review": "修改正在查询的任务，保留六人、市中心、周六晚及靠窗偏好。"
-    },
-    {
-      "case_id": "X20",
-      "title": "打断后从头重播",
-      "scenario_category": "R",
-      "scenario_subclass": "R2",
-      "tags": [],
-      "core": false,
-      "path": "X20/case.json",
-      "prototype": "R2-1",
-      "coverage": [
-        "打断重播"
-      ],
-      "review": "从第一场完整重播，检查开头是否重听，不能重新查询。"
-    },
-    {
-      "case_id": "X21",
-      "title": "急切强调尾号",
-      "scenario_category": "D",
-      "scenario_subclass": "D1",
-      "tags": [],
-      "core": false,
-      "path": "X21/case.json",
-      "prototype": "D1-5",
-      "coverage": [
-        "情绪与重音",
-        "重复叮嘱"
-      ],
-      "review": "急促重复八零六，仍然只查一次。复听语气和重复后的强调。"
     }
   ]
 }
